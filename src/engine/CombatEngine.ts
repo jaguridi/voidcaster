@@ -36,6 +36,8 @@ export interface CombatState {
   combatLog: string[];
   isCombatOver: boolean;
   result: 'VICTORY' | 'DEFEAT' | null;
+  emergencyCloakUsed?: boolean;
+  creditsGained?: number;
 }
 
 export class CombatEngine {
@@ -130,8 +132,10 @@ export class CombatEngine {
     this.state.cardsPlayedThisTurn = 0;
     this.state.attacksPlayedThisTurn = 0;
 
-    // In Dawncaster / roguelikes: shields dissipate at the start of the round
-    this.state.playerShield = 0;
+    // In Dawncaster / roguelikes: shields dissipate at the start of rounds (except combat setup on turn 1)
+    if (!isFirstTurn) {
+      this.state.playerShield = 0;
+    }
 
     // Reset Energy (+ Focus bonus if any)
     const focusBonus = this.state.playerStatuses.FOCUS || 0;
@@ -139,6 +143,12 @@ export class CombatEngine {
     if (focusBonus > 0) {
       this.state.playerStatuses.FOCUS = 0;
       this.addLog(`[Enfoque]: +${focusBonus} de Energía este turno.`);
+    }
+
+    // Reserve Cell meta/implant check on turn 1
+    if (isFirstTurn && this.state.implants.some(i => i.effectId === 'STARTING_ENERGY' || i.id === 'RESERVE_CELL')) {
+      this.state.energy += 1;
+      this.addLog('Implante [Célula de Reserva]: +1 Energía inicial en Turno 1.');
     }
 
     // Cooldown decrement for weapon
@@ -159,6 +169,14 @@ export class CombatEngine {
       this.damagePlayer(burnDmg, 'BURN');
       this.state.playerStatuses.BURN = Math.max(0, burnDmg - 1);
       this.addLog(`[Quemadura]: Sufres ${burnDmg} daño de calor.`);
+    }
+
+    // Resolve Player Corrosion
+    if ((this.state.playerStatuses.CORROSION || 0) > 0) {
+      const corrDmg = this.state.playerStatuses.CORROSION!;
+      this.damagePlayer(corrDmg, 'CORROSION');
+      this.state.playerStatuses.CORROSION = Math.max(0, corrDmg - 1);
+      this.addLog(`[Corrosión de Nanitos]: Sufres ${corrDmg} daño por nanobots.`);
     }
 
     // Draw cards: standard 4 cards (+1 if Cyber-Operative first turn)
@@ -257,6 +275,33 @@ export class CombatEngine {
     if (card.damage && card.damage > 0) {
       let finalDamage = card.damage;
 
+      // Semantic Card Bonuses:
+      if (card.baseId === 'THERMAL_LANCE' && (this.state.enemy.statuses.BURN || 0) > 0) {
+        finalDamage += 6;
+        this.applyStatusToEnemy('BURN', 2);
+        this.addLog('[Lanza Térmica]: +6 daño y +2 Quemadura contra objetivo ardiendo.');
+      }
+
+      if (card.baseId === 'SEISMIC_SLAM' && this.state.enemy.shield > 0) {
+        finalDamage = 26;
+        this.addLog('[Impacto Sísmico]: ¡26 de daño demoledor contra blindaje cargado!');
+      }
+
+      if (card.baseId === 'GAUSS_SNIPER_SHOT' && this.state.enemy.shield > 0) {
+        finalDamage += 8;
+        this.addLog('[Francotirador Gauss]: +8 daño perforante extra contra blindaje.');
+      }
+
+      if (card.baseId === 'ELDRITCH_RESONANCE' && this.state.playerHp < this.state.playerMaxHp * 0.5) {
+        finalDamage = 16;
+        this.addLog('[Resonancia Eldritch]: ¡Daño duplicado a 16 por salud crítica!');
+      }
+
+      if (card.baseId === 'ZERO_DAY_EXPLOIT' && this.state.enemy.hp < this.state.enemy.maxHp * 0.5) {
+        finalDamage = 30;
+        this.addLog('[Zero-Day Exploit]: ¡Ejecución militar de 30 daño activada!');
+      }
+
       // Overclock bonus
       const overclock = this.state.playerStatuses.OVERCLOCK || 0;
       if (overclock > 0) {
@@ -285,7 +330,7 @@ export class CombatEngine {
       }
 
       // Execute keyword
-      if (card.keywords?.includes('EXECUTE') && this.state.enemy.hp < this.state.enemy.maxHp * 0.3) {
+      if (card.keywords?.includes('EXECUTE') && card.baseId !== 'ZERO_DAY_EXPLOIT' && this.state.enemy.hp < this.state.enemy.maxHp * 0.3) {
         finalDamage = Math.round(finalDamage * 2);
         this.addLog('¡[EJECUTAR]: Daño crítico duplicado por baja salud enemiga!');
       }
@@ -293,13 +338,65 @@ export class CombatEngine {
       const isPierce = card.keywords?.includes('PIERCE') || false;
       const actualDmg = this.damageEnemy(finalDamage, isPierce);
 
-      // Siphon keyword
+      // Siphon keyword (Only heals when actual HP damage penetrates shields)
       if (card.keywords?.includes('SIPHON') || this.state.implants.some(i => i.effectId === 'SIPHON_BONUS')) {
-        const bonus = this.state.implants.some(i => i.effectId === 'SIPHON_BONUS') ? 2 : 0;
-        const siphonHeal = Math.max(1, Math.round(actualDmg * 0.5) + bonus);
-        this.healPlayer(siphonHeal);
-        this.addLog(`[Sifón]: Drenas +${siphonHeal} HP del objetivo.`);
+        if (actualDmg > 0) {
+          const bonus = this.state.implants.some(i => i.effectId === 'SIPHON_BONUS') ? 2 : 0;
+          const siphonHeal = Math.max(1, Math.round(actualDmg * 0.4) + bonus);
+          this.healPlayer(siphonHeal);
+          this.addLog(`[Sifón]: Drenas +${siphonHeal} HP del objetivo.`);
+        }
       }
+
+      // PSIONIC_DRAIN (heal 8 on kill)
+      if (card.baseId === 'PSIONIC_DRAIN' && this.state.enemy.hp <= 0) {
+        this.healPlayer(8);
+        this.addLog('[Drenaje Psiónico]: +8 HP cosechados por eliminación del enemigo.');
+      }
+    }
+
+    // Special Card Actions:
+    // SHRAPNEL_BURST (deals 4 damage twice)
+    if (card.baseId === 'SHRAPNEL_BURST') {
+      this.damageEnemy(4, false);
+      this.damageEnemy(4, false);
+      this.addLog('[Ráfaga de Metralla]: 2 impactos sucesivos de metralla.');
+    }
+
+    // GLITCH_CASCADE (doubles corrosion and shock on enemy)
+    if (card.baseId === 'GLITCH_CASCADE') {
+      if ((this.state.enemy.statuses.CORROSION || 0) > 0) {
+        this.state.enemy.statuses.CORROSION! *= 2;
+        this.addLog(`[Cascada de Glitch]: Corrosión duplicada a ${this.state.enemy.statuses.CORROSION}.`);
+      }
+      if ((this.state.enemy.statuses.SHOCK || 0) > 0) {
+        this.state.enemy.statuses.SHOCK! *= 2;
+        this.addLog(`[Cascada de Glitch]: Sobrecarga EMP duplicada a ${this.state.enemy.statuses.SHOCK}.`);
+      }
+    }
+
+    // SYSTEM_PURGE (removes 1 debuff from player)
+    if (card.baseId === 'SYSTEM_PURGE') {
+      const debuffs: StatusEffectType[] = ['CORROSION', 'SHOCK', 'WEAK', 'VULNERABLE', 'BURN'];
+      for (const d of debuffs) {
+        if ((this.state.playerStatuses[d] || 0) > 0) {
+          delete this.state.playerStatuses[d];
+          this.addLog(`[Purga de Sistema]: Eliminaste estado negativo [${d}].`);
+          break;
+        }
+      }
+    }
+
+    // PHASE_FIREWALL (cloaks against next status/attack)
+    if (card.baseId === 'PHASE_FIREWALL') {
+      this.state.playerStatuses.CLOAK = (this.state.playerStatuses.CLOAK || 0) + 1;
+      this.addLog('[Cortafuegos de Fase]: Evasión de estados hostiles activa.');
+    }
+
+    // SCRAP_MAGNET (+12 credits)
+    if (card.baseId === 'SCRAP_MAGNET') {
+      this.state.creditsGained = (this.state.creditsGained || 0) + 12;
+      this.addLog('[Electroimán de Chatarra]: +12 Créditos saqueados de la nave.');
     }
 
     // 2. Resolve Shield
@@ -309,13 +406,21 @@ export class CombatEngine {
       this.addLog(`[Escudo]: +${card.shield} de protección.`);
     }
 
-    // 3. Resolve Healing
+    // 3. Resolve Healing & Self-Sacrifice
     if (card.heal) {
       if (card.heal > 0) {
-        this.healPlayer(card.heal);
+        // ECLIPSE_BARRIER (heals only if HP < 50%)
+        if (card.baseId === 'ECLIPSE_BARRIER') {
+          if (this.state.playerHp < this.state.playerMaxHp * 0.5) {
+            this.healPlayer(card.heal);
+            this.addLog('[Barrera de Eclipse]: Sanación por umbral umbrío (+4 HP).');
+          }
+        } else {
+          this.healPlayer(card.heal);
+        }
       } else {
-        // Self sacrifice damage
-        this.damagePlayer(Math.abs(card.heal), 'VOID');
+        // Real self sacrifice: bypasses shield and evasion completely!
+        this.sacrificePlayerHp(Math.abs(card.heal));
       }
     }
 
@@ -327,7 +432,15 @@ export class CombatEngine {
 
     // 5. Resolve Card Draw
     if (card.drawCards) {
-      this.drawCards(card.drawCards);
+      // FIREWALL_BURST (draws only if implants > 0)
+      if (card.baseId === 'FIREWALL_BURST') {
+        if (this.state.implants.length > 0) {
+          this.drawCards(card.drawCards);
+          this.addLog('[Estallido de Cortafuegos]: Robas 1 carta gracias a tus implantes activos.');
+        }
+      } else {
+        this.drawCards(card.drawCards);
+      }
     }
 
     // 6. Apply Enemy Statuses
@@ -392,8 +505,20 @@ export class CombatEngine {
     SoundFX.critHit();
 
     if (this.state.weapon.damage) {
+      let finalWeaponDmg = this.state.weapon.damage;
+      if ((this.state.enemy.statuses.VULNERABLE || 0) > 0) {
+        finalWeaponDmg = Math.round(finalWeaponDmg * 1.25);
+      }
+      if ((this.state.enemy.statuses.SHOCK || 0) > 0) {
+        finalWeaponDmg = Math.round(finalWeaponDmg * 1.5);
+        this.state.enemy.statuses.SHOCK = Math.max(0, (this.state.enemy.statuses.SHOCK || 1) - 1);
+        this.addLog('[EMP]: ¡Impacto de arma aumentado por sobrecarga!');
+      }
+      if ((this.state.playerStatuses.WEAK || 0) > 0) {
+        finalWeaponDmg = Math.round(finalWeaponDmg * 0.75);
+      }
       const isPierce = this.state.weapon.id === 'GAUSS_SIDEARM';
-      this.damageEnemy(this.state.weapon.damage, isPierce);
+      this.damageEnemy(finalWeaponDmg, isPierce);
     }
 
     if (this.state.weapon.shield) {
@@ -493,6 +618,18 @@ export class CombatEngine {
       SoundFX.plasmaBlast();
     }
 
+    // Emergency Cloak implant check on lethal damage
+    if (this.state.playerHp <= 0 && this.state.implants.some(i => i.effectId === 'EMERGENCY_CLOAK') && !this.state.emergencyCloakUsed) {
+      this.state.emergencyCloakUsed = true;
+      this.state.playerHp = 1;
+      this.state.playerStatuses.CLOAK = (this.state.playerStatuses.CLOAK || 0) + 1;
+      this.addLog('¡[PROYECTOR DE EMERGENCIA ACTIVADO]: Daño mortal prevenido! HP fijado en 1 y obtienes Camuflaje Cuántico.');
+      ParticleFX.addDamageText(200, 520, 'SALVADO', 'HEAL');
+      SoundFX.shield();
+      this.notify();
+      return;
+    }
+
     // Reactive Armor Implant: Gain 5 shield on taking HP damage
     if (unblockedHpDamage > 0) {
       const hasReactive = this.state.implants.some(i => i.effectId === 'DAMAGE_TO_SHIELD');
@@ -502,6 +639,15 @@ export class CombatEngine {
       }
     }
 
+    this.checkCombatEnd();
+  }
+
+  /** Direct HP sacrifice that bypasses shields and evasion (for Entropic cards and Malware) */
+  public sacrificePlayerHp(amount: number) {
+    if (this.state.isCombatOver) return;
+    this.state.playerHp = Math.max(0, this.state.playerHp - amount);
+    ParticleFX.addDamageText(200, 520, amount, 'DAMAGE');
+    this.addLog(`[Sacrificio Vital]: Pagas ${amount} HP directamente de tu reserva.`);
     this.checkCombatEnd();
   }
 
@@ -533,6 +679,14 @@ export class CombatEngine {
     this.state.isPlayerTurn = false;
     this.addLog('--- Fin del Turno del Jugador ---');
 
+    // Trigger Malware Glitch if kept in hand
+    const glitchCards = this.state.hand.filter(c => c.baseId === 'MALWARE_GLITCH' || c.id.includes('MALWARE_GLITCH'));
+    if (glitchCards.length > 0) {
+      const glitchDmg = glitchCards.length * 2;
+      this.sacrificePlayerHp(glitchDmg);
+      this.addLog(`[Malware Glitch]: Pierdes ${glitchDmg} HP por retener datos corruptos.`);
+    }
+
     // Discard non-retain cards
     const retainedCards: Card[] = [];
     this.state.hand.forEach(card => {
@@ -543,6 +697,14 @@ export class CombatEngine {
       }
     });
     this.state.hand = retainedCards;
+
+    // Player debuff decay (Weak & Vulnerable decay by 1 stack per round)
+    if ((this.state.playerStatuses.WEAK || 0) > 0) {
+      this.state.playerStatuses.WEAK = Math.max(0, this.state.playerStatuses.WEAK! - 1);
+    }
+    if ((this.state.playerStatuses.VULNERABLE || 0) > 0) {
+      this.state.playerStatuses.VULNERABLE = Math.max(0, this.state.playerStatuses.VULNERABLE! - 1);
+    }
 
     this.notify();
 
@@ -581,6 +743,16 @@ export class CombatEngine {
         if ((enemy.statuses.OVERCLOCK || 0) > 0) {
           baseDmg += enemy.statuses.OVERCLOCK!;
           enemy.statuses.OVERCLOCK = 0;
+        }
+        // Player Vulnerable
+        if ((this.state.playerStatuses.VULNERABLE || 0) > 0) {
+          baseDmg = Math.round(baseDmg * 1.25);
+        }
+        // Player Shock (EMP): Enemy deals +25% damage and consumes 1 shock stack
+        if ((this.state.playerStatuses.SHOCK || 0) > 0) {
+          baseDmg = Math.round(baseDmg * 1.25);
+          this.state.playerStatuses.SHOCK = Math.max(0, this.state.playerStatuses.SHOCK! - 1);
+          this.addLog('[EMP]: ¡Impacto aumentado por sobrecarga en tus circuitos!');
         }
 
         this.damagePlayer(baseDmg, 'ENEMY_ATTACK');
@@ -636,6 +808,14 @@ export class CombatEngine {
       ParticleFX.addDamageText(200, 170, corrDmg, 'CORROSION');
     }
 
+    // Enemy debuff decay
+    if ((enemy.statuses.WEAK || 0) > 0) {
+      enemy.statuses.WEAK = Math.max(0, enemy.statuses.WEAK! - 1);
+    }
+    if ((enemy.statuses.VULNERABLE || 0) > 0) {
+      enemy.statuses.VULNERABLE = Math.max(0, enemy.statuses.VULNERABLE! - 1);
+    }
+
     // Advance Enemy Intent Sequence
     enemy.intentIndex = (enemy.intentIndex + 1) % enemy.intentSequence.length;
     enemy.currentIntent = { ...enemy.intentSequence[enemy.intentIndex] };
@@ -660,6 +840,19 @@ export class CombatEngine {
 
   /** Check if combat has reached victory or defeat */
   private checkCombatEnd() {
+    if (this.state.isCombatOver) return;
+
+    // Player death check is terminal
+    if (this.state.playerHp <= 0) {
+      this.state.isCombatOver = true;
+      this.state.result = 'DEFEAT';
+      this.addLog('¡Sistemas colapsados! Has sido derrotado.');
+      SoundFX.defeat();
+      this.notify();
+      return;
+    }
+
+    // Enemy death check
     if (this.state.enemy.hp <= 0) {
       this.state.isCombatOver = true;
       this.state.result = 'VICTORY';
@@ -672,10 +865,8 @@ export class CombatEngine {
         this.healPlayer(8);
         this.addLog('Implante [Válvula Adrenal]: +8 HP al eliminar al objetivo.');
       }
-    } else if (this.state.playerHp <= 0) {
-      this.state.isCombatOver = true;
-      this.state.result = 'DEFEAT';
-      this.addLog('¡Sistemas colapsados! Has sido derrotado.');
+      this.notify();
+      return;
     }
   }
 }

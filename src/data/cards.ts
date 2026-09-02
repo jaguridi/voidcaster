@@ -408,9 +408,8 @@ export const CARD_DATABASE: Record<string, Card> = {
     type: 'ATTACK',
     rarity: 'COMMON',
     target: 'ENEMY',
-    description: 'Inflige 6 de daño entrópico. Absorbe 2 de vida (Sifón).',
+    description: 'Inflige 6 de daño entrópico con SIFÓN VITAL (absorbe 40% de vida al dañar).',
     damage: 6,
-    heal: 2,
     keywords: ['SIPHON'],
     flavorText: 'Un fragmento de nada que reclama existencia al rozar la carne.',
     costInShop: 35
@@ -1562,14 +1561,15 @@ export const CARD_DATABASE: Record<string, Card> = {
  * Creates an upgraded version of a card (e.g., Level +1 or Level +2)
  */
 export function upgradeCard(card: Card): Card {
-  const newLevel = (card.level || 0) + 1;
-  const upgradedId = `${card.baseId}_plus_${newLevel}`;
+  const newLevel = Math.min(2, (card.level || 0) + 1);
+  const uniqueSuffix = Math.random().toString(36).substring(2, 7);
+  const upgradedId = `${card.baseId}_plus_${newLevel}_${uniqueSuffix}`;
 
   const upgraded: Card = {
     ...card,
     id: upgradedId,
     level: newLevel,
-    name: `${card.name} +${newLevel}`
+    name: `${card.name.replace(/ \+\d+$/, '')} +${newLevel}`
   };
 
   if (upgraded.damage) {

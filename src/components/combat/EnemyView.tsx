@@ -14,6 +14,7 @@ import {
 
 interface EnemyViewProps {
   enemy: Enemy;
+  playerStatuses?: Partial<Record<StatusEffectType, number>>;
 }
 
 const renderStatusBadge = (type: StatusEffectType, value: number) => {
@@ -73,10 +74,26 @@ const renderStatusBadge = (type: StatusEffectType, value: number) => {
   );
 };
 
-export const EnemyView: React.FC<EnemyViewProps> = ({ enemy }) => {
+export const EnemyView: React.FC<EnemyViewProps> = ({ enemy, playerStatuses }) => {
   const hpPercent = Math.max(0, Math.min(100, (enemy.hp / enemy.maxHp) * 100));
   const isAttack = enemy.currentIntent.type === 'ATTACK';
-  const isHeavyAttack = isAttack && (enemy.currentIntent.value || 0) >= 14;
+
+  // Calculate true modified damage
+  let predictedDamage: number | null = null;
+  if (isAttack && enemy.currentIntent.value) {
+    let dmg = enemy.currentIntent.value;
+    if ((enemy.statuses.WEAK || 0) > 0) dmg = Math.round(dmg * 0.75);
+    if ((enemy.statuses.OVERCLOCK || 0) > 0) dmg += enemy.statuses.OVERCLOCK!;
+    if ((playerStatuses?.VULNERABLE || 0) > 0) dmg = Math.round(dmg * 1.25);
+    if ((playerStatuses?.SHOCK || 0) > 0) dmg = Math.round(dmg * 1.25);
+    predictedDamage = dmg;
+  }
+
+  const isHeavyAttack = isAttack && (predictedDamage ?? enemy.currentIntent.value ?? 0) >= 14;
+
+  const intentDisplay = isAttack && predictedDamage !== null
+    ? `${enemy.currentIntent.description.replace(/\(\d+.*?\)/, '').trim()} (${predictedDamage} de daño previsto)`
+    : enemy.currentIntent.description;
 
   return (
     <div className="relative w-full max-w-md mx-auto flex flex-col items-center px-4 pt-2">
@@ -102,7 +119,7 @@ export const EnemyView: React.FC<EnemyViewProps> = ({ enemy }) => {
           )}
         </span>
         <span className="font-bold">
-          INTENCIÓN: {enemy.currentIntent.description}
+          INTENCIÓN: {intentDisplay}
         </span>
       </div>
 

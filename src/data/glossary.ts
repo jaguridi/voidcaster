@@ -31,7 +31,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'KEYWORD',
     tag: 'Letalidad',
     color: '#f59e0b',
-    description: 'Inflige un 50% de daño adicional si la salud actual del enemigo está por debajo del 50% de su salud máxima.'
+    description: 'Duplica el daño total del ataque si la salud actual del enemigo está por debajo del 30% de su HP máximo.'
   },
   PURGE: {
     id: 'PURGE',
@@ -65,7 +65,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'STATUS',
     tag: 'Ácido Molecular',
     color: '#10b981',
-    description: 'Nanobots que devoran blindajes y tejidos. Causa daño directo al final del turno y se reduce en 1 por turno.'
+    description: 'Nanobots que devoran blindajes y tejidos. Causa daño directo y se reduce en 1 acumulación por turno.'
   },
   SHOCK: {
     id: 'SHOCK',
@@ -73,7 +73,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'STATUS',
     tag: 'Disrupción Eléctrica',
     color: '#eab308',
-    description: 'El pulso electromagnético interfiere con los circuitos. Reduce el daño del próximo ataque del objetivo en un 25%.'
+    description: 'Interferencia en circuitos. El enemigo recibe un 50% más de daño (+75% con Superconductor) o el jugador recibe +25% de daño. Se consume 1 acumulación por impacto.'
   },
   WEAK: {
     id: 'WEAK',
@@ -81,7 +81,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'STATUS',
     tag: 'Reducción de Ataque',
     color: '#94a3b8',
-    description: 'Afecta la capacidad motriz y de puntería. El objetivo inflige un 25% menos de daño con todas sus cartas y ataques.'
+    description: 'Afecta la capacidad motriz y de puntería. El objetivo inflige un 25% menos de daño. Decae 1 acumulación por ronda.'
   },
   VULNERABLE: {
     id: 'VULNERABLE',
@@ -89,7 +89,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'STATUS',
     tag: 'Blindaje Expuesto',
     color: '#ef4444',
-    description: 'Las defensas estructurales están comprometidas. El objetivo recibe un 50% más de daño de todos los impactos de ataque.'
+    description: 'Las defensas estructurales están comprometidas. El objetivo recibe un 25% más de daño de todos los ataques. Decae 1 acumulación por ronda.'
   },
   CLOAK: {
     id: 'CLOAK',
@@ -114,6 +114,22 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     tag: 'Curación Automática',
     color: '#34d399',
     description: 'Inyectores de crio-gel y nanobots curativos. Restaura vida al inicio de cada turno de combate.'
+  },
+  REGENERATION: {
+    id: 'REGENERATION',
+    name: 'Regeneración Celular',
+    category: 'STATUS',
+    tag: 'Curación Automática',
+    color: '#34d399',
+    description: 'Inyectores de crio-gel y nanobots curativos. Restaura vida al inicio de cada turno de combate.'
+  },
+  FOCUS: {
+    id: 'FOCUS',
+    name: 'Enfoque Cuántico',
+    category: 'STATUS',
+    tag: 'Energía Extra',
+    color: '#3b82f6',
+    description: 'Canalización de flujo. Otorga +1 de energía extra por acumulación al inicio del próximo turno.'
   },
 
   // AFFINITIES

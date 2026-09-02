@@ -19,6 +19,7 @@ export const CyberForgeModal: React.FC = () => {
     credits,
     deck,
     implants,
+    corruptionLevel,
     buyCardInShop,
     buyImplantInShop,
     upgradeCardInDeck,
@@ -27,6 +28,10 @@ export const CyberForgeModal: React.FC = () => {
   } = useGame();
 
   const [activeTab, setActiveTab] = useState<'BUY' | 'UPGRADE' | 'PURGE'>('BUY');
+
+  const inflation = corruptionLevel >= 3 ? 1.3 : 1.0;
+  const upgradeCost = Math.round(35 * inflation);
+  const purgeCost = Math.round(45 * inflation);
 
   // Merchant catalog (static generation per visit)
   const [shopCards] = useState<Card[]>(() => {
@@ -57,7 +62,7 @@ export const CyberForgeModal: React.FC = () => {
               Bahía de Fabricación Clandestina
             </h1>
             <p className="text-[11px] font-mono text-slate-400">
-              Mejoras de firmware, armamento de contrabando y purga de memoria
+              Mejoras de firmware, armamento de contrabando y purga de memoria {corruptionLevel >= 3 && <span className="text-rose-400 font-bold">(+30% Inflación por Corrupción)</span>}
             </p>
           </div>
         </div>
@@ -101,7 +106,7 @@ export const CyberForgeModal: React.FC = () => {
           }`}
         >
           <Sparkles className="w-4 h-4" />
-          <span>Mejorar Carta (35 Créditos)</span>
+          <span>Mejorar ({upgradeCost} C)</span>
         </button>
 
         <button
@@ -113,7 +118,7 @@ export const CyberForgeModal: React.FC = () => {
           }`}
         >
           <Trash2 className="w-4 h-4" />
-          <span>Purgar Carta (40 Créditos)</span>
+          <span>Purgar ({purgeCost} C)</span>
         </button>
       </div>
 
@@ -130,7 +135,7 @@ export const CyberForgeModal: React.FC = () => {
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {shopImplants.map((imp) => {
-                    const price = imp.costInShop || 75;
+                    const price = Math.round((imp.costInShop || 75) * inflation);
                     const canAfford = credits >= price;
                     const alreadyOwned = implants.some(i => i.id === imp.id);
 
@@ -177,7 +182,7 @@ export const CyberForgeModal: React.FC = () => {
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {shopCards.map((card) => {
-                  const price = card.costInShop || 40;
+                  const price = Math.round((card.costInShop || 40) * inflation);
                   const canAfford = credits >= price;
 
                   return (
@@ -205,25 +210,32 @@ export const CyberForgeModal: React.FC = () => {
         {activeTab === 'UPGRADE' && (
           <div>
             <p className="text-xs font-mono text-slate-400 mb-3 text-center">
-              Selecciona una carta de tu mazo para aumentar permanentemente su efectividad (+1 Nivel).
+              Selecciona una carta de tu mazo para aumentar permanentemente su efectividad (máximo +2).
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {deck.map((card) => (
-                <div key={card.id} className="flex flex-col items-center gap-2">
-                  <CardView card={card} compact />
-                  <button
-                    onClick={() => upgradeCardInDeck(card.id)}
-                    disabled={credits < 35}
-                    className={`w-full py-1.5 rounded-lg border font-mono text-xs font-bold transition ${
-                      credits >= 35
-                        ? 'bg-cyan-600 hover:bg-cyan-500 text-slate-950 border-cyan-400 shadow cursor-pointer active:scale-95'
-                        : 'bg-slate-950 border-slate-800 text-slate-600 cursor-not-allowed'
-                    }`}
-                  >
-                    Mejorar (35 C)
-                  </button>
-                </div>
-              ))}
+              {deck.map((card) => {
+                const isMaxLevel = (card.level || 0) >= 2;
+                const canUpgrade = credits >= upgradeCost && !isMaxLevel;
+
+                return (
+                  <div key={card.id} className="flex flex-col items-center gap-2">
+                    <CardView card={card} compact />
+                    <button
+                      onClick={() => upgradeCardInDeck(card.id)}
+                      disabled={!canUpgrade}
+                      className={`w-full py-1.5 rounded-lg border font-mono text-xs font-bold transition ${
+                        isMaxLevel
+                          ? 'bg-slate-950 border-slate-800 text-slate-600 cursor-not-allowed'
+                          : canUpgrade
+                            ? 'bg-cyan-600 hover:bg-cyan-500 text-slate-950 border-cyan-400 shadow cursor-pointer active:scale-95'
+                            : 'bg-slate-950 border-slate-800 text-slate-600 cursor-not-allowed'
+                      }`}
+                    >
+                      {isMaxLevel ? 'Nivel Máx (+2)' : `Mejorar (${upgradeCost} C)`}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -234,22 +246,26 @@ export const CyberForgeModal: React.FC = () => {
               Elimina permanentemente una carta obsoleta o malware infeccioso de tu mazo neural.
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {deck.map((card) => (
-                <div key={card.id} className="flex flex-col items-center gap-2">
-                  <CardView card={card} compact />
-                  <button
-                    onClick={() => removeCardFromDeck(card.id)}
-                    disabled={credits < 40 || deck.length <= 5}
-                    className={`w-full py-1.5 rounded-lg border font-mono text-xs font-bold transition ${
-                      credits >= 40 && deck.length > 5
-                        ? 'bg-rose-600 hover:bg-rose-500 text-white border-rose-400 shadow cursor-pointer active:scale-95'
-                        : 'bg-slate-950 border-slate-800 text-slate-600 cursor-not-allowed'
-                    }`}
-                  >
-                    Purgar (40 C)
-                  </button>
-                </div>
-              ))}
+              {deck.map((card) => {
+                const canPurge = credits >= purgeCost && deck.length > 4;
+
+                return (
+                  <div key={card.id} className="flex flex-col items-center gap-2">
+                    <CardView card={card} compact />
+                    <button
+                      onClick={() => removeCardFromDeck(card.id)}
+                      disabled={!canPurge}
+                      className={`w-full py-1.5 rounded-lg border font-mono text-xs font-bold transition ${
+                        canPurge
+                          ? 'bg-rose-600 hover:bg-rose-500 text-white border-rose-400 shadow cursor-pointer active:scale-95'
+                          : 'bg-slate-950 border-slate-800 text-slate-600 cursor-not-allowed'
+                      }`}
+                    >
+                      Purgar ({purgeCost} C)
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}

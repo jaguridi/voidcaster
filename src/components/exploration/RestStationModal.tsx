@@ -14,10 +14,10 @@ export const RestStationModal: React.FC = () => {
   } = useGame();
 
   const [mode, setMode] = useState<'CHOICE' | 'UPGRADE'>('CHOICE');
-  const healAmount = Math.round(playerMaxHp * 0.35);
+  const healAmount = Math.round(playerMaxHp * 0.25);
 
   const handleCardUpgrade = (cardId: string) => {
-    upgradeCardInDeck(cardId);
+    upgradeCardInDeck(cardId, true);
     leaveRestOrShop();
   };
 

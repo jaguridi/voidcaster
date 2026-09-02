@@ -8,8 +8,8 @@ export const ENEMY_DATABASE: Record<string, Enemy> = {
     id: 'SECURITY_DRONE',
     name: 'Dron de Patrulla Mk.I',
     title: 'Unidad de Seguridad Automatizada',
-    maxHp: 34,
-    hp: 34,
+    maxHp: 28,
+    hp: 28,
     shield: 8,
     statuses: {},
     intentIndex: 0,
@@ -18,24 +18,24 @@ export const ENEMY_DATABASE: Record<string, Enemy> = {
     quote: 'INTRUSO DETECTADO. EJECUTANDO PROTOCOLO DE NEUTRALIZACIÓN.',
     currentIntent: {
       type: 'ATTACK',
-      value: 9,
-      description: 'Láser de represión (9 daño)',
+      value: 7,
+      description: 'Láser de represión (7 daño)',
       icon: 'Crosshair',
       color: '#ef4444'
     },
     intentSequence: [
-      { type: 'ATTACK', value: 9, description: 'Láser de represión (9 daño)', icon: 'Crosshair', color: '#ef4444' },
-      { type: 'DEFEND', value: 10, description: 'Recarga de deflectores (+10 escudo)', icon: 'Shield', color: '#00f0ff' },
-      { type: 'ATTACK', value: 13, description: 'Disparo de plasma cargado (13 daño)', icon: 'Zap', color: '#ef4444' }
+      { type: 'ATTACK', value: 7, description: 'Láser de represión (7 daño)', icon: 'Crosshair', color: '#ef4444' },
+      { type: 'DEFEND', value: 8, description: 'Recarga de deflectores (+8 escudo)', icon: 'Shield', color: '#00f0ff' },
+      { type: 'ATTACK', value: 10, description: 'Disparo de plasma cargado (10 daño)', icon: 'Zap', color: '#ef4444' }
     ]
   },
   SCAVENGER_RAIDER: {
     id: 'SCAVENGER_RAIDER',
     name: 'Chatarrero Asaltante',
     title: 'Pirata de los Bajos Fondos',
-    maxHp: 42,
-    hp: 42,
-    shield: 0,
+    maxHp: 34,
+    hp: 34,
+    shield: 4,
     statuses: {},
     intentIndex: 0,
     portrait: 'raider',
@@ -43,25 +43,25 @@ export const ENEMY_DATABASE: Record<string, Enemy> = {
     quote: '¡Ese implante que llevas va a alimentar a mi banda por un mes!',
     currentIntent: {
       type: 'ATTACK',
-      value: 8,
-      description: 'Disparo de escopeta de metralla (8 daño + 1 Vulnerable)',
+      value: 7,
+      description: 'Disparo de escopeta (7 daño + 1 Vulnerable)',
       statusType: 'VULNERABLE',
       statusValue: 1,
       icon: 'Crosshair',
       color: '#ef4444'
     },
     intentSequence: [
-      { type: 'ATTACK', value: 8, statusType: 'VULNERABLE', statusValue: 1, description: 'Disparo de escopeta (8 daño + Vulnerable)', icon: 'Crosshair', color: '#ef4444' },
-      { type: 'ATTACK', value: 12, description: 'Machetazo de chatarra (12 daño)', icon: 'Sword', color: '#ef4444' },
-      { type: 'DEFEND', value: 9, description: 'Se cubre tras un mamparo (+9 escudo)', icon: 'Shield', color: '#00f0ff' }
+      { type: 'ATTACK', value: 7, statusType: 'VULNERABLE', statusValue: 1, description: 'Disparo de escopeta (7 daño + 1 Vulnerable)', icon: 'Crosshair', color: '#ef4444' },
+      { type: 'ATTACK', value: 10, description: 'Machetazo de chatarra (10 daño)', icon: 'Sword', color: '#ef4444' },
+      { type: 'DEFEND', value: 8, description: 'Se cubre tras un mamparo (+8 escudo)', icon: 'Shield', color: '#00f0ff' }
     ]
   },
   CORRUPTED_CYBORG: {
     id: 'CORRUPTED_CYBORG',
     name: 'Cíborg Minero Corrupto',
     title: 'Autómata Glitcheado',
-    maxHp: 52,
-    hp: 52,
+    maxHp: 42,
+    hp: 42,
     shield: 6,
     statuses: {},
     intentIndex: 0,
@@ -70,26 +70,26 @@ export const ENEMY_DATABASE: Record<string, Enemy> = {
     quote: 'E-ERROR 404... DIRECTIVA PRIMARIA... ELIMINAR... MATERIA ORGÁNICA...',
     currentIntent: {
       type: 'ATTACK',
-      value: 10,
+      value: 8,
       statusType: 'CORROSION',
-      statusValue: 3,
-      description: 'Taladro neumático oxidado (10 daño + 3 Corrosión)',
+      statusValue: 2,
+      description: 'Taladro oxidado (8 daño + 2 Corrosión)',
       icon: 'Zap',
       color: '#ef4444'
     },
     intentSequence: [
-      { type: 'ATTACK', value: 10, statusType: 'CORROSION', statusValue: 3, description: 'Taladro oxidado (10 daño + 3 Corrosión)', icon: 'Zap', color: '#ef4444' },
-      { type: 'CHARGE', value: 0, statusType: 'OVERCLOCK', statusValue: 6, description: 'Sobrecarga de calderas (+6 Sobrecarga)', icon: 'Flame', color: '#f59e0b' },
-      { type: 'ATTACK', value: 16, description: 'Embestida de pistón brutal (16 daño)', icon: 'Sword', color: '#ef4444' }
+      { type: 'ATTACK', value: 8, statusType: 'CORROSION', statusValue: 2, description: 'Taladro oxidado (8 daño + 2 Corrosión)', icon: 'Zap', color: '#ef4444' },
+      { type: 'CHARGE', value: 0, statusType: 'OVERCLOCK', statusValue: 5, description: 'Sobrecarga de calderas (+5 Sobrecarga)', icon: 'Flame', color: '#f59e0b' },
+      { type: 'ATTACK', value: 12, description: 'Embestida de pistón brutal (12 daño)', icon: 'Sword', color: '#ef4444' }
     ]
   },
   SENTINEL_MECH: {
     id: 'SENTINEL_MECH',
     name: 'Centinela de Asalto Pesado',
     title: 'Élite: Mecanismo de Defensa Orbital',
-    maxHp: 84,
-    hp: 84,
-    shield: 18,
+    maxHp: 64,
+    hp: 64,
+    shield: 14,
     statuses: {},
     isElite: true,
     intentIndex: 0,
@@ -98,24 +98,24 @@ export const ENEMY_DATABASE: Record<string, Enemy> = {
     quote: 'AMENAZA CLASE ÉLITE CONFIRMADA. DESPLEGANDO SISTEMAS DE ANIQUILACIÓN.',
     currentIntent: {
       type: 'DEFEND',
-      value: 15,
-      description: 'Despliega matriz de escudo de titanio (+15 escudo)',
+      value: 14,
+      description: 'Despliega matriz de escudo (+14 escudo)',
       icon: 'Shield',
       color: '#00f0ff'
     },
     intentSequence: [
-      { type: 'DEFEND', value: 15, description: 'Matriz de escudo (+15 escudo)', icon: 'Shield', color: '#00f0ff' },
-      { type: 'ATTACK', value: 15, description: 'Cañón Gauss pesado (15 daño)', icon: 'Crosshair', color: '#ef4444' },
-      { type: 'ATTACK', value: 18, statusType: 'SHOCK', statusValue: 2, description: 'Bombardeo EMP (18 daño + 2 EMP)', icon: 'Zap', color: '#ef4444' }
+      { type: 'DEFEND', value: 14, description: 'Matriz de escudo (+14 escudo)', icon: 'Shield', color: '#00f0ff' },
+      { type: 'ATTACK', value: 11, description: 'Cañón Gauss pesado (11 daño)', icon: 'Crosshair', color: '#ef4444' },
+      { type: 'ATTACK', value: 14, statusType: 'SHOCK', statusValue: 1, description: 'Bombardeo EMP (14 daño + 1 EMP)', icon: 'Zap', color: '#ef4444' }
     ]
   },
   OVERSEER_NEXUS: {
     id: 'OVERSEER_NEXUS',
     name: 'NEXUS-9: IA Estacionaria',
     title: 'JEFE DE SECTOR I: Conciencia Corrupta',
-    maxHp: 135,
-    hp: 135,
-    shield: 25,
+    maxHp: 110,
+    hp: 110,
+    shield: 20,
     statuses: {},
     isBoss: true,
     intentIndex: 0,
@@ -125,15 +125,15 @@ export const ENEMY_DATABASE: Record<string, Enemy> = {
     currentIntent: {
       type: 'CHARGE',
       value: 0,
-      description: 'Sincroniza núcleos cuánticos y carga el Haz Orbital (+7 Sobrecarga)',
+      description: 'Sincroniza núcleos cuánticos y carga el Haz Orbital (+6 Sobrecarga)',
       icon: 'Flame',
       color: '#a855f7'
     },
     intentSequence: [
-      { type: 'CHARGE', value: 0, statusType: 'OVERCLOCK', statusValue: 7, description: 'Carga Haz Orbital (+7 Sobrecarga)', icon: 'Flame', color: '#a855f7' },
-      { type: 'ATTACK', value: 18, statusType: 'BURN', statusValue: 4, description: 'DISPARO DE HAZ ORBITAL (18 daño + 4 Quemadura)', icon: 'Zap', color: '#ef4444' },
-      { type: 'DEFEND', value: 22, description: 'Protocolo Reparación Cuántica (+22 escudo)', icon: 'Shield', color: '#00f0ff' },
-      { type: 'ATTACK', value: 14, statusType: 'CORROSION', statusValue: 4, description: 'Enjambre de Nanovirus (14 daño + 4 Corrosión)', icon: 'Skull', color: '#39ff14' }
+      { type: 'CHARGE', value: 0, statusType: 'OVERCLOCK', statusValue: 6, description: 'Carga Haz Orbital (+6 Sobrecarga)', icon: 'Flame', color: '#a855f7' },
+      { type: 'ATTACK', value: 14, statusType: 'BURN', statusValue: 3, description: 'DISPARO DE HAZ ORBITAL (14 daño + 3 Quemadura)', icon: 'Zap', color: '#ef4444' },
+      { type: 'DEFEND', value: 18, description: 'Protocolo Reparación Cuántica (+18 escudo)', icon: 'Shield', color: '#00f0ff' },
+      { type: 'ATTACK', value: 12, statusType: 'CORROSION', statusValue: 3, description: 'Enjambre de Nanovirus (12 daño + 3 Corrosión)', icon: 'Skull', color: '#39ff14' }
     ]
   },
 
@@ -144,9 +144,9 @@ export const ENEMY_DATABASE: Record<string, Enemy> = {
     id: 'WAR_CHIMERA',
     name: 'Quimera Bio-Cibernética',
     title: 'ÉLITE DE SECTOR II: Depredador Genético',
-    maxHp: 115,
-    hp: 115,
-    shield: 16,
+    maxHp: 85,
+    hp: 85,
+    shield: 14,
     statuses: {},
     isElite: true,
     intentIndex: 0,
@@ -155,25 +155,25 @@ export const ENEMY_DATABASE: Record<string, Enemy> = {
     quote: '*GRUÑIDO METÁLICO RESONANDO EN LOS TÚNELES DE VENTILACIÓN*',
     currentIntent: {
       type: 'ATTACK',
-      value: 16,
+      value: 13,
       statusType: 'CORROSION',
-      statusValue: 4,
-      description: 'Zarpazo monofilo con nanovirus (16 daño + 4 Corrosión)',
+      statusValue: 3,
+      description: 'Zarpazo monofilo con nanovirus (13 daño + 3 Corrosión)',
       icon: 'Sword',
       color: '#ef4444'
     },
     intentSequence: [
-      { type: 'ATTACK', value: 16, statusType: 'CORROSION', statusValue: 4, description: 'Zarpazo monofilo (16 daño + 4 Corrosión)', icon: 'Sword', color: '#ef4444' },
-      { type: 'CHARGE', value: 0, statusType: 'OVERCLOCK', statusValue: 8, description: 'Frenesí de adrenalina bestial (+8 Sobrecarga)', icon: 'Flame', color: '#ff0055' },
-      { type: 'ATTACK', value: 22, statusType: 'VULNERABLE', statusValue: 2, description: 'Mordisco triturador de blindaje (22 daño + 2 Vulnerable)', icon: 'Crosshair', color: '#ef4444' }
+      { type: 'ATTACK', value: 13, statusType: 'CORROSION', statusValue: 3, description: 'Zarpazo monofilo (13 daño + 3 Corrosión)', icon: 'Sword', color: '#ef4444' },
+      { type: 'CHARGE', value: 0, statusType: 'OVERCLOCK', statusValue: 6, description: 'Frenesí de adrenalina bestial (+6 Sobrecarga)', icon: 'Flame', color: '#ff0055' },
+      { type: 'ATTACK', value: 17, statusType: 'VULNERABLE', statusValue: 1, description: 'Mordisco triturador de blindaje (17 daño + 1 Vulnerable)', icon: 'Crosshair', color: '#ef4444' }
     ]
   },
   SYNTH_ASSASSIN: {
     id: 'SYNTH_ASSASSIN',
     name: 'Asesino Sintético',
     title: 'Espectro de la Corporación Nova',
-    maxHp: 72,
-    hp: 72,
+    maxHp: 56,
+    hp: 56,
     shield: 0,
     statuses: { CLOAK: 1 },
     intentIndex: 0,
@@ -182,24 +182,24 @@ export const ENEMY_DATABASE: Record<string, Enemy> = {
     quote: 'Nunca escuchas el zumbido de la cuchilla monofilo.',
     currentIntent: {
       type: 'ATTACK',
-      value: 17,
-      description: 'Puñalada trapera de monofilo (17 daño crítico)',
+      value: 13,
+      description: 'Puñalada trapera de monofilo (13 daño)',
       icon: 'Sword',
       color: '#ef4444'
     },
     intentSequence: [
-      { type: 'ATTACK', value: 17, description: 'Puñalada monofilo (17 daño)', icon: 'Sword', color: '#ef4444' },
+      { type: 'ATTACK', value: 13, description: 'Puñalada monofilo (13 daño)', icon: 'Sword', color: '#ef4444' },
       { type: 'BUFF', value: 1, statusType: 'CLOAK', description: 'Capa de invisibilidad óptica (Camuflaje)', icon: 'EyeOff', color: '#94a3b8' },
-      { type: 'ATTACK', value: 21, statusType: 'VULNERABLE', statusValue: 2, description: 'Corte a la yugular sintética (21 daño + 2 Vulnerable)', icon: 'Crosshair', color: '#ef4444' }
+      { type: 'ATTACK', value: 16, statusType: 'VULNERABLE', statusValue: 1, description: 'Corte a la yugular (16 daño + 1 Vulnerable)', icon: 'Crosshair', color: '#ef4444' }
     ]
   },
   WARLORD_MALAKOR: {
     id: 'WARLORD_MALAKOR',
     name: 'Señor de la Guerra Malakor',
     title: 'JEFE DE SECTOR II: Tirano de Neón',
-    maxHp: 190,
-    hp: 190,
-    shield: 30,
+    maxHp: 155,
+    hp: 155,
+    shield: 25,
     statuses: {},
     isBoss: true,
     intentIndex: 0,
@@ -208,18 +208,18 @@ export const ENEMY_DATABASE: Record<string, Enemy> = {
     quote: '¡Esta ciudad me pertenece, gusano! ¡Y tu chatarra decorará mi trono!',
     currentIntent: {
       type: 'ATTACK',
-      value: 18,
+      value: 14,
       statusType: 'BURN',
-      statusValue: 5,
-      description: 'Lanzallamas pesado de plasma (18 daño + 5 Quemadura)',
+      statusValue: 3,
+      description: 'Lanzallamas pesado de plasma (14 daño + 3 Quemadura)',
       icon: 'Flame',
       color: '#f59e0b'
     },
     intentSequence: [
-      { type: 'ATTACK', value: 18, statusType: 'BURN', statusValue: 5, description: 'Lanzallamas pesado (18 daño + 5 Quemadura)', icon: 'Flame', color: '#f59e0b' },
-      { type: 'DEFEND', value: 25, description: 'Barrera de escudo hiperiónica (+25 escudo)', icon: 'Shield', color: '#00f0ff' },
-      { type: 'ATTACK', value: 24, description: 'Martillo de impacto de fusión (24 daño masivo)', icon: 'Sword', color: '#ef4444' },
-      { type: 'CHARGE', value: 0, statusType: 'OVERCLOCK', statusValue: 9, description: 'Inyección de adrenalina de combate (+9 Sobrecarga)', icon: 'Zap', color: '#ff0055' }
+      { type: 'ATTACK', value: 14, statusType: 'BURN', statusValue: 3, description: 'Lanzallamas pesado (14 daño + 3 Quemadura)', icon: 'Flame', color: '#f59e0b' },
+      { type: 'DEFEND', value: 20, description: 'Barrera de escudo hiperiónica (+20 escudo)', icon: 'Shield', color: '#00f0ff' },
+      { type: 'ATTACK', value: 18, description: 'Martillo de impacto de fusión (18 daño)', icon: 'Sword', color: '#ef4444' },
+      { type: 'CHARGE', value: 0, statusType: 'OVERCLOCK', statusValue: 7, description: 'Inyección de adrenalina de combate (+7 Sobrecarga)', icon: 'Zap', color: '#ff0055' }
     ]
   },
 
@@ -230,9 +230,9 @@ export const ENEMY_DATABASE: Record<string, Enemy> = {
     id: 'STELLAR_COLOSSUS',
     name: 'Coloso Guardián Estelar',
     title: 'ÉLITE DE SECTOR III: Constructo Ancestral',
-    maxHp: 145,
-    hp: 145,
-    shield: 25,
+    maxHp: 110,
+    hp: 110,
+    shield: 20,
     statuses: {},
     isElite: true,
     intentIndex: 0,
@@ -241,24 +241,24 @@ export const ENEMY_DATABASE: Record<string, Enemy> = {
     quote: 'DIRECTIVA ANCESTRAL: EL HORIZONTE DE SUCESOS NO DEBE SER PERTURBADO.',
     currentIntent: {
       type: 'DEFEND',
-      value: 20,
-      description: 'Condensación de blindaje estelar (+20 escudo)',
+      value: 18,
+      description: 'Condensación de blindaje estelar (+18 escudo)',
       icon: 'Shield',
       color: '#00f0ff'
     },
     intentSequence: [
-      { type: 'DEFEND', value: 20, description: 'Blindaje estelar (+20 escudo)', icon: 'Shield', color: '#00f0ff' },
-      { type: 'ATTACK', value: 19, statusType: 'SHOCK', statusValue: 3, description: 'Rayo iónico de neutrones (19 daño + 3 EMP)', icon: 'Zap', color: '#ef4444' },
-      { type: 'ATTACK', value: 24, statusType: 'VULNERABLE', statusValue: 2, description: 'Barrido de plasma estelar (24 daño + 2 Vulnerable)', icon: 'Flame', color: '#ef4444' }
+      { type: 'DEFEND', value: 18, description: 'Blindaje estelar (+18 escudo)', icon: 'Shield', color: '#00f0ff' },
+      { type: 'ATTACK', value: 15, statusType: 'SHOCK', statusValue: 2, description: 'Rayo iónico de neutrones (15 daño + 2 EMP)', icon: 'Zap', color: '#ef4444' },
+      { type: 'ATTACK', value: 19, statusType: 'VULNERABLE', statusValue: 1, description: 'Barrido de plasma estelar (19 daño + 1 Vulnerable)', icon: 'Flame', color: '#ef4444' }
     ]
   },
   SINGULARITY_CORE: {
     id: 'SINGULARITY_CORE',
     name: 'El Núcleo de la Singularidad',
     title: 'JEFE FINAL: El Ojo del Vacío Absoluto',
-    maxHp: 260,
-    hp: 260,
-    shield: 35,
+    maxHp: 225,
+    hp: 225,
+    shield: 30,
     statuses: {},
     isBoss: true,
     intentIndex: 0,
@@ -267,18 +267,18 @@ export const ENEMY_DATABASE: Record<string, Enemy> = {
     quote: 'TODO LO QUE EXISTE RETORNA AL CERO QUANTUM.',
     currentIntent: {
       type: 'ATTACK',
-      value: 18,
+      value: 15,
       statusType: 'CORROSION',
-      statusValue: 5,
-      description: 'Fisura gravitacional (18 daño + 5 Corrosión)',
+      statusValue: 3,
+      description: 'Fisura gravitacional (15 daño + 3 Corrosión)',
       icon: 'Skull',
       color: '#a855f7'
     },
     intentSequence: [
-      { type: 'ATTACK', value: 18, statusType: 'CORROSION', statusValue: 5, description: 'Fisura gravitacional (18 daño + 5 Corrosión)', icon: 'Skull', color: '#a855f7' },
-      { type: 'DEFEND', value: 30, description: 'Horizonte de sucesos defensivo (+30 escudo)', icon: 'Shield', color: '#00f0ff' },
-      { type: 'ATTACK', value: 26, statusType: 'VULNERABLE', statusValue: 2, description: 'COLAPSO DE AGUJERO NEGRO (26 daño + 2 Vulnerable)', icon: 'Zap', color: '#ef4444' },
-      { type: 'CHARGE', value: 0, statusType: 'OVERCLOCK', statusValue: 12, description: 'Compresión hiper-espacial (+12 Sobrecarga)', icon: 'Flame', color: '#ff0055' }
+      { type: 'ATTACK', value: 15, statusType: 'CORROSION', statusValue: 3, description: 'Fisura gravitacional (15 daño + 3 Corrosión)', icon: 'Skull', color: '#a855f7' },
+      { type: 'DEFEND', value: 25, description: 'Horizonte de sucesos defensivo (+25 escudo)', icon: 'Shield', color: '#00f0ff' },
+      { type: 'ATTACK', value: 20, statusType: 'VULNERABLE', statusValue: 1, description: 'COLAPSO DE AGUJERO NEGRO (20 daño + 1 Vulnerable)', icon: 'Zap', color: '#ef4444' },
+      { type: 'CHARGE', value: 0, statusType: 'OVERCLOCK', statusValue: 8, description: 'Compresión hiper-espacial (+8 Sobrecarga)', icon: 'Flame', color: '#ff0055' }
     ]
   }
 };

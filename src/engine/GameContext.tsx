@@ -88,7 +88,7 @@ interface GameContextType {
   closeEventModal: () => void;
   
   // Shop & Rest actions
-  upgradeCardInDeck: (cardId: string) => boolean;
+  upgradeCardInDeck: (cardId: string, isFree?: boolean) => boolean;
   removeCardFromDeck: (cardId: string) => boolean;
   buyCardInShop: (card: Card) => boolean;
   buyImplantInShop: (implant: CyberwareImplant) => boolean;
@@ -187,23 +187,23 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   /** Persist active run to localStorage */
-  const persistActiveRun = (customScreen?: GameScreen) => {
+  const persistActiveRun = (customScreen?: GameScreen, overrides?: Partial<ActiveRunSaveData>) => {
     if (!selectedClass) return;
     try {
       const saveData: ActiveRunSaveData = {
-        screen: customScreen || screen,
+        screen: customScreen || overrides?.screen || screen,
         classId: selectedClass.id,
-        sectorId: currentSectorId,
-        floor: currentFloor,
-        deck,
-        playerHp,
-        playerMaxHp,
-        credits,
-        implants,
-        corruptionLevel,
-        floorChoices,
-        currentEnemy: currentEnemy || undefined,
-        stats
+        sectorId: overrides?.sectorId ?? currentSectorId,
+        floor: overrides?.floor ?? currentFloor,
+        deck: overrides?.deck ?? deck,
+        playerHp: overrides?.playerHp ?? playerHp,
+        playerMaxHp: overrides?.playerMaxHp ?? playerMaxHp,
+        credits: overrides?.credits ?? credits,
+        implants: overrides?.implants ?? implants,
+        corruptionLevel: overrides?.corruptionLevel ?? corruptionLevel,
+        floorChoices: overrides?.floorChoices ?? floorChoices,
+        currentEnemy: overrides?.currentEnemy ?? (currentEnemy || undefined),
+        stats: overrides?.stats ?? stats
       };
       localStorage.setItem(SAVE_RUN_STORAGE_KEY, JSON.stringify(saveData));
       setSavedRunData(saveData);
@@ -294,21 +294,39 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   /** Start a fresh game applying Meta-Upgrades and Corruption */
   const startRun = (classId: string, level: number = corruptionLevel) => {
     clearActiveRun();
-    const chosenClass = CHARACTER_CLASSES.find(c => c.id === classId) || CHARACTER_CLASSES[0];
-    setSelectedClass(chosenClass);
+    const templateClass = CHARACTER_CLASSES.find(c => c.id === classId) || CHARACTER_CLASSES[0];
+    const chosenClass: CharacterClass = JSON.parse(JSON.stringify(templateClass));
 
     // Meta-Upgrade Bonuses
     const hpBonus = (metaState.upgrades['HULL_REINFORCEMENT'] || 0) * 6;
     const shieldBonus = (metaState.upgrades['SHIELD_CAPACITOR'] || 0) * 4;
     const creditBonus = (metaState.upgrades['STARTING_CREDITS'] || 0) * 25;
     const weaponOverclock = (metaState.upgrades['WEAPON_OVERCLOCK'] || 0) * 2;
+    const hasReserveCell = (metaState.upgrades['RESERVE_CELL'] || 0) > 0;
 
     const finalMaxHp = chosenClass.maxHp + hpBonus;
+    chosenClass.maxHp = finalMaxHp;
     chosenClass.startingShield = chosenClass.startingShield + shieldBonus;
+    setSelectedClass(chosenClass);
+
     setPlayerHp(finalMaxHp);
     setPlayerMaxHp(finalMaxHp);
     setCredits(45 + creditBonus);
-    setImplants([]);
+
+    const initialImplants: CyberwareImplant[] = [];
+    if (hasReserveCell) {
+      initialImplants.push({
+        id: 'RESERVE_CELL',
+        name: 'Célula de Reserva Cuántica',
+        description: '+1 de Energía en el Turno 1 de cada combate.',
+        rarity: 'RARE',
+        icon: 'Zap',
+        trigger: 'TURN_START',
+        effectId: 'STARTING_ENERGY'
+      });
+    }
+    setImplants(initialImplants);
+
     setCurrentSectorId(1);
     setCurrentFloor(1);
     setCorruptionLevel(level);
@@ -523,7 +541,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   /** Completes current active node and returns to map for more exploration (or advances if boss / all complete) */
-  const completeActiveNodeAndReturnOrAdvance = () => {
+  const completeActiveNodeAndReturnOrAdvance = (overrides?: Partial<ActiveRunSaveData>) => {
     let updatedChoices = [...floorChoices];
     if (activeNodeId) {
       updatedChoices = updatedChoices.map(node => 
@@ -537,11 +555,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const allCompleted = updatedChoices.every(n => n.isCompleted);
 
     if (isBoss || allCompleted) {
-      advanceFloor();
+      advanceFloor({ floorChoices: updatedChoices, ...overrides });
     } else {
       // Return to Sector Map so the player can explore remaining nodes on this floor!
       setScreen('SECTOR_MAP');
-      persistActiveRun('SECTOR_MAP');
+      persistActiveRun('SECTOR_MAP', {
+        floorChoices: updatedChoices,
+        ...overrides
+      });
     }
   };
 
@@ -553,29 +574,34 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const claimCardReward = (card: Card) => {
     SoundFX.click();
-    setDeck(prev => [...prev, card]);
+    const newDeck = [...deck, card];
+    setDeck(newDeck);
 
+    let newImplants = implants;
     if (implantReward) {
-      setImplants(prev => [...prev, implantReward]);
+      newImplants = [...implants, implantReward];
+      setImplants(newImplants);
       setStats(prev => ({ ...prev, implantsCollected: prev.implantsCollected + 1 }));
       setImplantReward(null);
     }
 
-    completeActiveNodeAndReturnOrAdvance();
+    completeActiveNodeAndReturnOrAdvance({ deck: newDeck, implants: newImplants });
   };
 
   const skipReward = () => {
     SoundFX.click();
+    let newImplants = implants;
     if (implantReward) {
-      setImplants(prev => [...prev, implantReward]);
+      newImplants = [...implants, implantReward];
+      setImplants(newImplants);
       setStats(prev => ({ ...prev, implantsCollected: prev.implantsCollected + 1 }));
       setImplantReward(null);
     }
-    completeActiveNodeAndReturnOrAdvance();
+    completeActiveNodeAndReturnOrAdvance({ implants: newImplants });
   };
 
   /** Advance to next floor or next Sector and auto-save */
-  const advanceFloor = () => {
+  const advanceFloor = (overrides?: Partial<ActiveRunSaveData>) => {
     const nextFloor = currentFloor + 1;
     if (nextFloor > 6) {
       const nextSector = currentSectorId + 1;
@@ -589,14 +615,23 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const choices = generateFloorChoices(nextSector, 1);
         setFloorChoices(choices);
         setScreen('SECTOR_MAP');
-        persistActiveRun('SECTOR_MAP');
+        persistActiveRun('SECTOR_MAP', {
+          sectorId: nextSector,
+          floor: 1,
+          floorChoices: choices,
+          ...overrides
+        });
       }
     } else {
       setCurrentFloor(nextFloor);
       const choices = generateFloorChoices(currentSectorId, nextFloor);
       setFloorChoices(choices);
       setScreen('SECTOR_MAP');
-      persistActiveRun('SECTOR_MAP');
+      persistActiveRun('SECTOR_MAP', {
+        floor: nextFloor,
+        floorChoices: choices,
+        ...overrides
+      });
     }
   };
 
@@ -608,28 +643,56 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     setEventOutcome(outcome.storyText);
 
+    let updatedCredits = credits;
+    let updatedHp = playerHp;
+    let updatedDeck = [...deck];
+    let updatedImplants = [...implants];
+
     if (outcome.creditsDelta) {
-      setCredits(prev => Math.max(0, prev + outcome.creditsDelta!));
+      updatedCredits = Math.max(0, updatedCredits + outcome.creditsDelta);
+      setCredits(updatedCredits);
     }
     if (outcome.hpDelta) {
-      setPlayerHp(prev => {
-        const updated = Math.min(playerMaxHp, prev + outcome.hpDelta!);
-        if (updated <= 0) {
-          handleGameOver();
-        }
-        return updated;
-      });
+      updatedHp = Math.min(playerMaxHp, updatedHp + outcome.hpDelta);
+      setPlayerHp(updatedHp);
+      if (updatedHp <= 0) {
+        handleGameOver();
+        return;
+      }
     }
     if (outcome.gainCardId) {
       const newCard = createCardInstance(outcome.gainCardId);
-      setDeck(prev => [...prev, newCard]);
+      updatedDeck.push(newCard);
+      setDeck(updatedDeck);
     }
     if (outcome.gainImplantId && IMPLANTS_DATABASE[outcome.gainImplantId]) {
       const newImp = IMPLANTS_DATABASE[outcome.gainImplantId];
-      if (!implants.some(i => i.id === newImp.id)) {
-        setImplants(prev => [...prev, newImp]);
+      if (!updatedImplants.some(i => i.id === newImp.id)) {
+        updatedImplants.push(newImp);
+        setImplants(updatedImplants);
       }
     }
+    if (outcome.removeCardPrompt) {
+      // Remove malware first, or first basic strike if deck > 4
+      const malwareIndex = updatedDeck.findIndex(c => c.type === 'MALWARE');
+      if (malwareIndex !== -1) {
+        updatedDeck = updatedDeck.filter((_, idx) => idx !== malwareIndex);
+        setDeck(updatedDeck);
+      } else if (updatedDeck.length > 4) {
+        const strikeIndex = updatedDeck.findIndex(c => c.baseId === 'KINETIC_STRIKE');
+        if (strikeIndex !== -1) {
+          updatedDeck = updatedDeck.filter((_, idx) => idx !== strikeIndex);
+          setDeck(updatedDeck);
+        }
+      }
+    }
+
+    persistActiveRun(undefined, {
+      credits: updatedCredits,
+      playerHp: updatedHp,
+      deck: updatedDeck,
+      implants: updatedImplants
+    });
   };
 
   const closeEventModal = () => {
@@ -638,26 +701,56 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Upgrading a card in deck
-  const upgradeCardInDeck = (cardId: string): boolean => {
+  const upgradeCardInDeck = (cardId: string, isFree: boolean = false): boolean => {
     const cardIndex = deck.findIndex(c => c.id === cardId);
     if (cardIndex === -1) return false;
 
     const targetCard = deck[cardIndex];
+    if ((targetCard.level || 0) >= 2) {
+      SoundFX.errorBuzz();
+      return false; // Capped at Level 2!
+    }
+
+    let cost = isFree ? 0 : 35;
+    if (!isFree && corruptionLevel >= 3) cost = Math.round(cost * 1.3);
+
+    if (credits < cost) {
+      SoundFX.errorBuzz();
+      return false;
+    }
+
     const upgraded = upgradeCard(targetCard);
     const newDeck = [...deck];
     newDeck[cardIndex] = upgraded;
+    const newCredits = credits - cost;
+    setCredits(newCredits);
     setDeck(newDeck);
     SoundFX.click();
-    persistActiveRun();
+    persistActiveRun(undefined, { deck: newDeck, credits: newCredits });
     return true;
   };
 
   // Removing a card from deck (Purge)
   const removeCardFromDeck = (cardId: string): boolean => {
-    if (deck.length <= 4) return false;
-    setDeck(prev => prev.filter(c => c.id !== cardId));
+    if (deck.length <= 4) {
+      SoundFX.errorBuzz();
+      return false;
+    }
+
+    let cost = 45;
+    if (corruptionLevel >= 3) cost = Math.round(cost * 1.3);
+
+    if (credits < cost) {
+      SoundFX.errorBuzz();
+      return false;
+    }
+
+    const newDeck = deck.filter(c => c.id !== cardId);
+    const newCredits = credits - cost;
+    setCredits(newCredits);
+    setDeck(newDeck);
     SoundFX.click();
-    persistActiveRun();
+    persistActiveRun(undefined, { deck: newDeck, credits: newCredits });
     return true;
   };
 
@@ -670,10 +763,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       SoundFX.errorBuzz();
       return false;
     }
-    setCredits(prev => prev - cost);
-    setDeck(prev => [...prev, card]);
+    const newCredits = credits - cost;
+    const newDeck = [...deck, card];
+    setCredits(newCredits);
+    setDeck(newDeck);
     SoundFX.click();
-    persistActiveRun();
+    persistActiveRun(undefined, { credits: newCredits, deck: newDeck });
     return true;
   };
 
@@ -685,10 +780,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       SoundFX.errorBuzz();
       return false;
     }
-    setCredits(prev => prev - cost);
-    setImplants(prev => [...prev, implant]);
+    const newCredits = credits - cost;
+    const newImplants = [...implants, implant];
+    setCredits(newCredits);
+    setImplants(newImplants);
     SoundFX.click();
-    persistActiveRun();
+    persistActiveRun(undefined, { credits: newCredits, implants: newImplants });
     return true;
   };
 

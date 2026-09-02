@@ -124,7 +124,7 @@ export const CombatScreen: React.FC = () => {
       {/* Main Arena: Enemy View & Combat Log */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-start py-2 overflow-y-auto">
         {/* Enemy Zone */}
-        <EnemyView enemy={enemy} />
+        <EnemyView enemy={enemy} playerStatuses={playerStatuses} />
 
         {/* Dynamic Combat Log Toast Banner */}
         {combatLog.length > 0 && (

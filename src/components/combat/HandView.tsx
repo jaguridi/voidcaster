@@ -55,7 +55,7 @@ export const HandView: React.FC<HandViewProps> = ({
             [Mano vacía - Pasa de turno o roba cartas]
           </div>
         ) : (
-          <div className="flex flex-wrap sm:flex-nowrap items-end justify-center gap-1.5 sm:gap-2 max-w-full px-1">
+          <div className="flex flex-nowrap items-end justify-start sm:justify-center gap-2 w-full overflow-x-auto pb-2 px-2 scrollbar-thin scrollbar-thumb-cyan-500/30 snap-x">
             {hand.map((card) => {
               const playable = canPlayCard(card);
               const cost = getCardEffectiveCost(card);
@@ -63,7 +63,7 @@ export const HandView: React.FC<HandViewProps> = ({
               return (
                 <div 
                   key={card.id} 
-                  className="transition-all duration-200 hover:z-20 transform hover:-translate-y-4"
+                  className="shrink-0 snap-center transition-all duration-200 hover:z-20 transform hover:-translate-y-3 active:scale-95"
                 >
                   <CardView
                     card={card}
