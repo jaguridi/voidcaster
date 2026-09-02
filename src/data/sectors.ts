@@ -118,18 +118,25 @@ export function generateFloorChoices(sectorId: number, floor: number): SectorNod
   }
 
   if (floor === 3) {
-    // Choice between Event or Shop or Combat
+    // Sector-specific narrative encounters
+    const eventMap: Record<number, { id: string; name: string; desc: string }> = {
+      1: { id: 'CYBER_BLACK_MARKET', name: 'El Contrabandista de las Sombras', desc: 'Comercio encubierto con tecnología militar prohibida.' },
+      2: { id: 'CYBER_DOC', name: 'Clínica Clandestina del Ripperdoc', desc: 'Cirujana ilegal con implantes reactivos y nanobots de grado quirúrgico.' },
+      3: { id: 'QUANTUM_ANOMALY', name: 'Fisura de Materia Oscura', desc: 'Una aberración gravitacional flotando en el pasillo que desafía la física.' }
+    };
+    const ev = eventMap[sectorId] || eventMap[1];
+
     return [
       {
         id: `node_s${sectorId}_f${floor}_event`,
         floor,
         type: 'EVENT',
-        name: 'El Contrabandista de las Sombras',
-        description: 'Comercio encubierto con tecnología prohibida.',
-        eventId: 'CYBER_BLACK_MARKET',
+        name: ev.name,
+        description: ev.desc,
+        eventId: ev.id,
         isCompleted: false,
         isAvailable: true,
-        icon: 'Users'
+        icon: 'Radio'
       },
       {
         id: `node_s${sectorId}_f${floor}_combat`,

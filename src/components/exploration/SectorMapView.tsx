@@ -2,6 +2,7 @@ import React from 'react';
 import { useGame } from '../../engine/GameContext';
 import { SectorNode } from '../../types/game';
 import { SECTORS } from '../../data/sectors';
+import { SectorBackdrop } from '../common/SectorBackdrop';
 import { 
   Crosshair, 
   Skull, 
@@ -58,9 +59,8 @@ export const SectorMapView: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#06080f] flex flex-col justify-between py-4 px-4 relative overflow-hidden">
-      {/* Background Cyber Grid */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-cyan-950/20 via-slate-950 to-black pointer-events-none" />
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b08_1px,transparent_1px),linear-gradient(to_bottom,#1e293b08_1px,transparent_1px)] bg-[size:3rem_3rem] pointer-events-none" />
+      {/* Thematic Act/Sector Backdrop */}
+      <SectorBackdrop sectorId={currentSectorId} />
 
       {/* Top Header Navigation */}
       <header className="relative z-10 w-full max-w-2xl mx-auto flex items-center justify-between pb-3 border-b border-slate-800/80">

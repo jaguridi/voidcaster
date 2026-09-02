@@ -101,9 +101,15 @@ class AutoTacticianBot {
   }
 }
 
-function simulateSingleRun(classId: string): { won: boolean; floorReached: number; killer?: string; totalTurns: number } {
+function simulateSingleRun(classId: string, corruptionLevel: number = 0): { won: boolean; floorReached: number; killer?: string; totalTurns: number } {
   const chosenClass = CHARACTER_CLASSES.find(c => c.id === classId)!;
   let deck = chosenClass.startingDeck.map(id => createCardInstance(id));
+  
+  // Corruption 2: Malware in starting deck
+  if (corruptionLevel >= 2) {
+    deck.push(createCardInstance('MALWARE_GLITCH'));
+  }
+
   let hp = chosenClass.maxHp;
   let implants: CyberwareImplant[] = [];
   let currentSector = 1;
@@ -115,7 +121,7 @@ function simulateSingleRun(classId: string): { won: boolean; floorReached: numbe
     const globalFloor = (currentSector - 1) * 6 + floorIndex;
     const choices = generateFloorChoices(currentSector, floorIndex);
 
-    // AI selects best node: if HP < 45%, prioritize Rest or Event
+    // AI selects best node: if HP < 45%, prioritize Rest
     let chosenNode = choices[0];
     if (hp < chosenClass.maxHp * 0.45) {
       const restOrMed = choices.find(c => c.type === 'REST' || c.eventId === 'ABANDONED_MED_BAY');
@@ -126,16 +132,40 @@ function simulateSingleRun(classId: string): { won: boolean; floorReached: numbe
       hp = Math.min(chosenClass.maxHp, hp + Math.round(chosenClass.maxHp * 0.35));
     } else if (chosenNode.type === 'COMBAT' || chosenNode.type === 'ELITE' || chosenNode.type === 'BOSS') {
       const enemyId = chosenNode.enemyId || 'SECURITY_DRONE';
-      const enemy = createEnemyInstance(enemyId);
+      let enemy = createEnemyInstance(enemyId);
 
-      let combatState: CombatState | null = null;
+      // Corruption 1: Enemies deal +15% damage
+      if (corruptionLevel >= 1) {
+        enemy.intentSequence = enemy.intentSequence.map(intent => {
+          if (intent.type === 'ATTACK' && intent.value) {
+            return { ...intent, value: Math.round(intent.value * 1.15) };
+          }
+          return intent;
+        });
+        enemy.currentIntent = { ...enemy.intentSequence[0] };
+      }
+
+      // Corruption 4: Elites gain +25% HP
+      if (corruptionLevel >= 4 && enemy.isElite) {
+        enemy.maxHp = Math.round(enemy.maxHp * 1.25);
+        enemy.hp = enemy.maxHp;
+        enemy.statuses.OVERCLOCK = 5;
+      }
+
+      // Corruption 5: Boss Singularity Core gains +50 HP
+      if (corruptionLevel >= 5 && enemy.isBoss && enemy.id === 'SINGULARITY_CORE') {
+        enemy.maxHp += 50;
+        enemy.hp = enemy.maxHp;
+        enemy.shield += 25;
+      }
+
       const engine = new CombatEngine(
         chosenClass,
         deck,
         enemy,
         implants,
         hp,
-        (st) => { combatState = st; }
+        () => {}
       );
 
       let fightTurns = 0;
@@ -154,7 +184,7 @@ function simulateSingleRun(classId: string): { won: boolean; floorReached: numbe
         return { won: false, floorReached: globalFloor, killer: enemy.name, totalTurns };
       }
 
-      // Victory draft: draft a synergistic card
+      // Victory draft
       const availableCards = Object.values(CARD_DATABASE).filter(c => c.type !== 'MALWARE');
       const preferred = availableCards.find(c => c.energyType === chosenClass.primaryEnergy && c.rarity !== 'COMMON') || availableCards[0];
       deck.push(createCardInstance(preferred.baseId));
@@ -178,8 +208,8 @@ function simulateSingleRun(classId: string): { won: boolean; floorReached: numbe
   return { won: hp > 0, floorReached: 18, totalTurns };
 }
 
-export function runFullSimulation(runsPerClass: number = 75): SimulationReport {
-  console.log(`\n⚙️ Ejecutando simulación Monte-Carlo de ${runsPerClass * 4} partidas completas...`);
+export function runFullSimulation(runsPerClass: number = 30, corruptionLevel: number = 0): SimulationReport {
+  console.log(`\n⚙️ Simulación Monte-Carlo | Nivel de Corrupción: ${corruptionLevel} (${runsPerClass * 4} partidas)`);
 
   const classStats: Record<string, { runs: number; wins: number; avgFloor: number; winRate: number }> = {};
   const killerStats: Record<string, number> = {};
@@ -192,7 +222,7 @@ export function runFullSimulation(runsPerClass: number = 75): SimulationReport {
     let floorSum = 0;
 
     for (let i = 0; i < runsPerClass; i++) {
-      const result = simulateSingleRun(cls.id);
+      const result = simulateSingleRun(cls.id, corruptionLevel);
       floorSum += result.floorReached;
       totalTurnsSum += result.totalTurns;
 
@@ -221,27 +251,28 @@ export function runFullSimulation(runsPerClass: number = 75): SimulationReport {
     avgTurnsPerFight: parseFloat((totalTurnsSum / totalRuns).toFixed(1))
   };
 
-  console.log('\n========================================================');
-  console.log('📊 REPORTE DE BALANCE Y SIMULACIÓN MONTE-CARLO');
-  console.log('========================================================');
-  console.log(`Partidas Simuladas: ${report.totalRuns}`);
-  console.log(`Victorias Totales:  ${report.victories} (${report.winRate}% Tasa de Victoria Global)`);
-  console.log(`Turnos Promedio:    ${report.avgTurnsPerFight} turnos por partida\n`);
-
-  console.log('Rendimiento por Clase:');
+  console.log('--------------------------------------------------------');
+  console.log(`Victorias: ${report.victories}/${report.totalRuns} (${report.winRate}% winrate) | Turnos prom.: ${report.avgTurnsPerFight}`);
   Object.entries(report.classStats).forEach(([className, st]) => {
-    console.log(`  • ${className.padEnd(20)}: ${st.winRate}% winrate | Piso promedio: ${st.avgFloor}/18`);
+    console.log(`  • ${className.padEnd(20)}: ${st.winRate}% | Piso prom: ${st.avgFloor}/18`);
   });
 
-  console.log('\nEnemigos Más Letales (Top Causas de Muerte):');
   const sortedKillers = Object.entries(report.killerStats).sort((a, b) => b[1] - a[1]);
-  sortedKillers.slice(0, 5).forEach(([killer, count]) => {
-    const pct = ((count / report.totalRuns) * 100).toFixed(1);
-    console.log(`  ⚠️ ${killer.padEnd(28)}: ${count} muertes (${pct}%)`);
-  });
-  console.log('========================================================\n');
+  if (sortedKillers.length > 0) {
+    console.log('  Top Causas de Muerte:');
+    sortedKillers.slice(0, 3).forEach(([killer, count]) => {
+      console.log(`    ⚠️ ${killer}: ${count} muertes`);
+    });
+  }
+  console.log('--------------------------------------------------------');
 
   return report;
 }
 
-runFullSimulation(50);
+console.log('\n========================================================');
+console.log('🧪 MATRIZ COMPLETA DE QA & DIFICULTAD ESCALONADA');
+console.log('========================================================');
+runFullSimulation(25, 0); // Standard
+runFullSimulation(25, 2); // Infección de Firmware
+runFullSimulation(25, 5); // Colapso de la Singularidad
+

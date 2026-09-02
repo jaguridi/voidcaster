@@ -61,10 +61,10 @@ export const CARD_DATABASE: Record<string, Card> = {
     type: 'PROTOCOL',
     rarity: 'COMMON',
     target: 'SELF',
-    description: 'Genera 8 de Escudo balístico.',
-    shield: 8,
-    flavorText: 'Placas de polímero compuesto reforzadas con nanotubos.',
-    costInShop: 30
+    description: 'Genera 10 de Escudo. Absorbe metralla enemiga.',
+    shield: 10,
+    flavorText: 'Blindaje balístico templado en los hornos de la estación.',
+    costInShop: 35
   },
   FORTIFY_EXO: {
     id: 'FORTIFY_EXO',

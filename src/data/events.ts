@@ -5,6 +5,11 @@ export const STORY_EVENTS: Record<string, StoryEvent> = {
     id: 'DERELICT_AI_CORE',
     title: 'Terminal de IA Abandonada',
     location: 'Cubierta de Servidores Primarios - Sector 1',
+    speakerName: 'Sub-Rutina Echo-4',
+    speakerTitle: 'Fragmento de Inteligencia Artificial Confinada',
+    speakerQuote: '...ADVERTENCIA: PROTOCOLO DE PURGA INICIADO... NECESITO UN ANFITRIÓN ANTES DEL BORRADO CUÁNTICO...',
+    speakerAvatarId: 'ai_core',
+    speakerColor: '#00f0ff',
     description: 'Una torre de servidores cuánticos parpadea en la penumbra. Una voz sintetizada y temblorosa emite un código de socorro en bucle a través del intercomunicador local.',
     image: 'ai_core',
     options: [
@@ -47,7 +52,12 @@ export const STORY_EVENTS: Record<string, StoryEvent> = {
   CYBER_BLACK_MARKET: {
     id: 'CYBER_BLACK_MARKET',
     title: 'El Contrabandista de las Sombras',
-    location: 'Esclusa de Despresurización Cero',
+    location: 'Esclusa de Despresurización Cero - Sector 2',
+    speakerName: 'Kaelen "Monofilo" Vance',
+    speakerTitle: 'Traficante de Ciberarmas Militares',
+    speakerQuote: 'Camina despacio, operario. La patrulla corporativa pasará en dos minutos. Si tienes créditos, tengo tecnología que aún no existe en el catálogo oficial.',
+    speakerAvatarId: 'smuggler',
+    speakerColor: '#f59e0b',
     description: 'Una figura encapuchada con implantes ópticos multifocales emerge tras unos contenedores presurizados. Te ofrece un intercambio rápido antes de que la patrulla de seguridad regrese.',
     image: 'black_market',
     options: [
@@ -84,13 +94,18 @@ export const STORY_EVENTS: Record<string, StoryEvent> = {
   ABANDONED_MED_BAY: {
     id: 'ABANDONED_MED_BAY',
     title: 'Bahía Médica en Cuarentena',
-    location: 'Laboratorio Bio-Genético',
-    description: 'Cápsulas de éxtasis rotas ensucian el suelo de esterilización. Una única cápsula de rejuvenecimiento celular sigue zumbando con energía de reserva.',
+    location: 'Laboratorio Bio-Genético - Nivel Clínico',
+    speakerName: 'Unidad Quirúrgica MED-404',
+    speakerTitle: 'Androide Médico en Protocolo de Emergencia',
+    speakerQuote: 'SIGNOS VITALES DETECTADOS. REGISTRANDO DAÑO ESTRUCTURAL EN EL RECEPTOR... INICIANDO DIAGNÓSTICO DE REJUVENECIMIENTO.',
+    speakerAvatarId: 'med_android',
+    speakerColor: '#10b981',
+    description: 'Cápsulas de éxtasis rotas ensucian el suelo de esterilización. Una única cápsula de rejuvenecimiento celular sigue zumbando con energía de reserva bajo la atenta mirada de un androide médico.',
     image: 'med_bay',
     options: [
       {
         id: 'opt_heal_full',
-        text: 'Entrar a la cámara de rejuvenecimiento celular',
+        text: 'Entrar a la cámara de rejuvenecimiento celular (Restaurar 25 HP)',
         successOutcome: {
           storyText: 'El gel criogénico sella tus heridas y repara los microcircuitos dañados. ¡Recuperas 25 de HP!',
           hpDelta: 25
@@ -114,10 +129,57 @@ export const STORY_EVENTS: Record<string, StoryEvent> = {
       }
     ]
   },
+  CYBER_DOC: {
+    id: 'CYBER_DOC',
+    title: 'La Clínica Clandestina del Ripperdoc',
+    location: 'Túneles de Desecho - Sector 2',
+    speakerName: 'Dra. Valerie Cross',
+    speakerTitle: 'Ex-Cirujana en Jefe de Nova Corp / Ripperdoc',
+    speakerQuote: 'Tranquilo, chico. He soldado más bio-aleaciones en espinas dorsales de las que puedes imaginar. Si no te asusta el olor a titanio cauterizado, te dejaré listo para la guerra.',
+    speakerAvatarId: 'ripperdoc',
+    speakerColor: '#ef4444',
+    description: 'En una cámara esterilizada improvisada con luces quirúrgicas parpadeantes, una mujer con un brazo cibernético de alta precisión afila un bisturí láser de micro-frecuencia.',
+    image: 'ripperdoc',
+    options: [
+      {
+        id: 'opt_doc_armor',
+        text: 'Instalar Placas de Blindaje Reactivo (Pagar 60 créditos)',
+        requirementText: 'Requiere 60 créditos',
+        check: { type: 'CREDITS', value: 60 },
+        successOutcome: {
+          storyText: 'La Dra. Cross atornilla placas de carbono templado en tus puntos vitales. ¡Obtienes el implante Blindaje Reactivo!',
+          creditsDelta: -60,
+          gainImplantId: 'REACTIVE_ARMOR_TILES'
+        }
+      },
+      {
+        id: 'opt_doc_calibration',
+        text: 'Inyectar calibrador de nanitos regenerativos (+15 HP, -20 créditos)',
+        check: { type: 'CREDITS', value: 20 },
+        successOutcome: {
+          storyText: 'Un líquido esmeralda tibio revitaliza tu red vascular.',
+          creditsDelta: -20,
+          hpDelta: 15
+        }
+      },
+      {
+        id: 'opt_doc_leave',
+        text: 'Agradecer y continuar sin intervenciones',
+        successOutcome: {
+          storyText: '"Vuelve si no te desintegran antes", dice la doctora mientras regresa a sus herramientas.'
+        }
+      }
+    ]
+  },
   QUANTUM_ANOMALY: {
     id: 'QUANTUM_ANOMALY',
     title: 'Fisura de Materia Oscura',
-    location: 'Túnel de Confinamiento Gravitacional',
+    location: 'Túnel de Confinamiento Gravitacional - Sector 3',
+    speakerName: 'La Presencia del Horizonte',
+    speakerTitle: 'Entidad Nacida del Colapso Gravitatorio',
+    speakerQuote: '...NO HAY VACÍO... SOLO ENERGÍA QUE ESPERA SER ABSORBIDA... DANOS TU SANGRE Y TE ENTREGAREMOS LA VERDAD...',
+    speakerAvatarId: 'void_entity',
+    speakerColor: '#a855f7',
     description: 'Una esfera de oscuridad absoluta levita en el centro del pasillo, devorando la luz de las lámparas fluorescentes. Escuchas susurros en frecuencias que tu cerebro no debería ser capaz de percibir.',
     image: 'singularity_rift',
     options: [

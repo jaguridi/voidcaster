@@ -166,6 +166,11 @@ export interface StoryEvent {
   title: string;
   location: string;
   description: string;
+  speakerName?: string;
+  speakerTitle?: string;
+  speakerQuote?: string;
+  speakerAvatarId?: 'ai_core' | 'smuggler' | 'ripperdoc' | 'med_android' | 'void_entity' | 'broker';
+  speakerColor?: string;
   image: string;
   options: StoryEventOption[];
 }

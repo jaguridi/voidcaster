@@ -4,6 +4,7 @@ import { EnemyView } from './EnemyView';
 import { PlayerRig } from './PlayerRig';
 import { HandView } from './HandView';
 import { ParticleCanvas } from './ParticleCanvas';
+import { SectorBackdrop } from '../common/SectorBackdrop';
 import { 
   Coins, 
   Layers, 
@@ -62,9 +63,8 @@ export const CombatScreen: React.FC = () => {
 
   return (
     <div className="relative w-full min-h-screen bg-[#06080e] flex flex-col justify-between overflow-hidden">
-      {/* Dynamic Background Grid & Ambient Glow */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-cyan-950/20 via-slate-950/60 to-[#04060a] pointer-events-none" />
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b10_1px,transparent_1px),linear-gradient(to_bottom,#1e293b10_1px,transparent_1px)] bg-[size:4rem_4rem] pointer-events-none" />
+      {/* Thematic Act/Sector Backdrop */}
+      <SectorBackdrop sectorId={currentSectorId} />
 
       {/* FX Particle Canvas */}
       <ParticleCanvas />
