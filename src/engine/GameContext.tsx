@@ -693,7 +693,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const restHeal = () => {
-    const healVal = Math.round(playerMaxHp * 0.35);
+    const healVal = Math.round(playerMaxHp * 0.25);
     setPlayerHp(prev => Math.min(playerMaxHp, prev + healVal));
     SoundFX.heal();
     completeActiveNodeAndReturnOrAdvance();

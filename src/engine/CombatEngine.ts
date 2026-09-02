@@ -130,6 +130,9 @@ export class CombatEngine {
     this.state.cardsPlayedThisTurn = 0;
     this.state.attacksPlayedThisTurn = 0;
 
+    // In Dawncaster / roguelikes: shields dissipate at the start of the round
+    this.state.playerShield = 0;
+
     // Reset Energy (+ Focus bonus if any)
     const focusBonus = this.state.playerStatuses.FOCUS || 0;
     this.state.energy = this.state.maxEnergy + focusBonus;
@@ -404,7 +407,7 @@ export class CombatEngine {
 
     // Void harvester weapon heals
     if (this.state.weapon.id === 'VOID_HARVESTER') {
-      this.healPlayer(4);
+      this.healPlayer(2);
     }
 
     this.checkCombatEnd();
@@ -558,6 +561,8 @@ export class CombatEngine {
     if (this.state.isCombatOver) return;
 
     const enemy = this.state.enemy;
+    // Enemy shield expires at turn start
+    enemy.shield = 0;
     const intent = enemy.currentIntent;
 
     this.addLog(`[${enemy.name}] ejecuta: ${intent.description}`);

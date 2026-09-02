@@ -129,7 +129,7 @@ function simulateSingleRun(classId: string, corruptionLevel: number = 0): { won:
     }
 
     if (chosenNode.type === 'REST') {
-      hp = Math.min(chosenClass.maxHp, hp + Math.round(chosenClass.maxHp * 0.35));
+      hp = Math.min(chosenClass.maxHp, hp + Math.round(chosenClass.maxHp * 0.25));
     } else if (chosenNode.type === 'COMBAT' || chosenNode.type === 'ELITE' || chosenNode.type === 'BOSS') {
       const enemyId = chosenNode.enemyId || 'SECURITY_DRONE';
       let enemy = createEnemyInstance(enemyId);
@@ -184,10 +184,11 @@ function simulateSingleRun(classId: string, corruptionLevel: number = 0): { won:
         return { won: false, floorReached: globalFloor, killer: enemy.name, totalTurns };
       }
 
-      // Victory draft
-      const availableCards = Object.values(CARD_DATABASE).filter(c => c.type !== 'MALWARE');
-      const preferred = availableCards.find(c => c.energyType === chosenClass.primaryEnergy && c.rarity !== 'COMMON') || availableCards[0];
-      deck.push(createCardInstance(preferred.baseId));
+      // Victory 3-card realistic draft (simulates actual in-game card selection)
+      const allDraftable = Object.values(CARD_DATABASE).filter(c => c.type !== 'MALWARE');
+      const sample3 = [...allDraftable].sort(() => Math.random() - 0.5).slice(0, 3);
+      const picked = sample3.find(c => c.energyType === chosenClass.primaryEnergy || c.energyType === 'NEUTRAL') || sample3[0];
+      deck.push(createCardInstance(picked.baseId));
 
       // Elite/Boss bonus implant
       if (chosenNode.type === 'ELITE' || chosenNode.type === 'BOSS') {

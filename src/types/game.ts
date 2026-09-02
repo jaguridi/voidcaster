@@ -2,7 +2,7 @@ export type EnergyType = 'KINETIC' | 'PLASMA' | 'CYBER' | 'VOID' | 'NEUTRAL';
 
 export type CardRarity = 'COMMON' | 'UNCOMMON' | 'RARE' | 'LEGENDARY';
 
-export type CardType = 'ATTACK' | 'PROTOCOL' | 'DEPLOYABLE' | 'IMPLANT' | 'MALWARE';
+export type CardType = 'ATTACK' | 'PROTOCOL' | 'DEPLOYABLE' | 'TACTICAL' | 'IMPLANT' | 'MALWARE';
 
 export type TargetType = 'ENEMY' | 'SELF' | 'ALL_ENEMIES';
 
