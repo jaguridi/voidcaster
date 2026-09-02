@@ -1,0 +1,110 @@
+import { CyberwareImplant } from '../types/game';
+
+export const IMPLANTS_DATABASE: Record<string, CyberwareImplant> = {
+  NANITE_SUB_DERMAL: {
+    id: 'NANITE_SUB_DERMAL',
+    name: 'Malla Subdérmica de Nanitos',
+    description: 'Inicia cada combate con 10 de Escudo protector desplegado automáticamente.',
+    rarity: 'COMMON',
+    icon: 'Shield',
+    trigger: 'COMBAT_START',
+    value: 10,
+    effectId: 'START_SHIELD',
+    costInShop: 60
+  },
+  TACTICAL_AUTO_LOADER: {
+    id: 'TACTICAL_AUTO_LOADER',
+    name: 'Alimentador Automático Táctico',
+    description: 'El primer Ataque que juegas en cada turno cuesta 1 menos de energía (mínimo 0).',
+    rarity: 'RARE',
+    icon: 'Zap',
+    trigger: 'TURN_START',
+    effectId: 'FIRST_ATTACK_DISCOUNT',
+    costInShop: 120
+  },
+  PLASMA_RECIRCULATOR: {
+    id: 'PLASMA_RECIRCULATOR',
+    name: 'Recirculador Térmico',
+    description: 'Cada vez que aplicas Quemadura a un enemigo, obtienes 3 de Escudo.',
+    rarity: 'UNCOMMON',
+    icon: 'Flame',
+    trigger: 'ON_CARD_PLAY',
+    value: 3,
+    effectId: 'BURN_TO_SHIELD',
+    costInShop: 85
+  },
+  EMP_SUPERCONDUCTOR: {
+    id: 'EMP_SUPERCONDUCTOR',
+    name: 'Superconductor EMP',
+    description: 'Los enemigos bajo efecto de Descarga/EMP reciben +75% de daño en vez de +50%.',
+    rarity: 'UNCOMMON',
+    icon: 'Cpu',
+    trigger: 'ON_CARD_PLAY',
+    effectId: 'BOOST_EMP',
+    costInShop: 90
+  },
+  ADRENAL_SURGE_VALVE: {
+    id: 'ADRENAL_SURGE_VALVE',
+    name: 'Válvula Neuro-Adrenal',
+    description: 'Al derrotar a un enemigo, recupera 8 de HP y gana 1 de Energía inmediatamente.',
+    rarity: 'RARE',
+    icon: 'Heart',
+    trigger: 'ON_KILL',
+    value: 8,
+    effectId: 'KILL_HEAL_ENERGY',
+    costInShop: 110
+  },
+  REACTIVE_ARMOR_TILES: {
+    id: 'REACTIVE_ARMOR_TILES',
+    name: 'Placas Reactivas Chobham',
+    description: 'Cuando recibes daño directo a la salud (HP), ganas 5 de Escudo inmediatamente.',
+    rarity: 'UNCOMMON',
+    icon: 'Layers',
+    trigger: 'ON_TAKE_DAMAGE',
+    value: 5,
+    effectId: 'DAMAGE_TO_SHIELD',
+    costInShop: 80
+  },
+  VOID_CORE_SIPHON: {
+    id: 'VOID_CORE_SIPHON',
+    name: 'Sifón de Núcleo del Vacío',
+    description: 'Todos los ataques curan 2 de HP adicionales al impactar la salud enemiga.',
+    rarity: 'RARE',
+    icon: 'Skull',
+    trigger: 'ON_CARD_PLAY',
+    value: 2,
+    effectId: 'SIPHON_BONUS',
+    costInShop: 115
+  },
+  PIRATE_DATA_SNIFFER: {
+    id: 'PIRATE_DATA_SNIFFER',
+    name: 'Sniffer de Cripto-Créditos',
+    description: 'Ganas +40% de créditos adicionales al finalizar cada combate.',
+    rarity: 'COMMON',
+    icon: 'Coins',
+    trigger: 'ON_KILL',
+    effectId: 'BONUS_CREDITS',
+    costInShop: 50
+  },
+  TITANIUM_ENDO_SKELETON: {
+    id: 'TITANIUM_ENDO_SKELETON',
+    name: 'Endoesqueleto de Titanio',
+    description: 'Aumenta tu salud máxima en +18 HP y cura 18 HP de inmediato.',
+    rarity: 'COMMON',
+    icon: 'Activity',
+    trigger: 'COMBAT_START',
+    value: 18,
+    effectId: 'MAX_HP_BOOST',
+    costInShop: 75
+  },
+  HOLOGRAM_EMERGENCY_PROJECTION: {
+    id: 'HOLOGRAM_EMERGENCY_PROJECTION',
+    name: 'Proyector Holográfico de Emergencia',
+    description: 'Si tu salud cae por debajo del 30%, obtienes 1 Camuflaje y 12 de Escudo.',
+    rarity: 'LEGENDARY',
+    icon: 'EyeOff',
+    trigger: 'ON_TAKE_DAMAGE',
+    effectId: 'EMERGENCY_CLOAK',
+    costInShop: 150
+  }
+};
