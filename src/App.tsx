@@ -12,6 +12,7 @@ import { VictoryModal } from './components/meta/VictoryModal';
 import { DeckInspectorModal } from './components/meta/DeckInspectorModal';
 import { ImplantsModal } from './components/meta/ImplantsModal';
 import { QuantumTerminalModal } from './components/meta/QuantumTerminalModal';
+import { CardInspectorModal } from './components/meta/CardInspectorModal';
 
 const MainView: React.FC = () => {
   const { screen } = useGame();
@@ -33,6 +34,7 @@ const MainView: React.FC = () => {
       <DeckInspectorModal />
       <ImplantsModal />
       <QuantumTerminalModal />
+      <CardInspectorModal />
     </div>
   );
 };

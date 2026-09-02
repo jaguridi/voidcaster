@@ -49,12 +49,15 @@ interface GameContextType {
   isDeckModalOpen: boolean;
   isImplantsModalOpen: boolean;
   isQuantumModalOpen: boolean;
+  inspectedCard: Card | null;
   openDeckModal: () => void;
   closeDeckModal: () => void;
   openImplantsModal: () => void;
   closeImplantsModal: () => void;
   openQuantumModal: () => void;
   closeQuantumModal: () => void;
+  openCardInspector: (card: Card) => void;
+  closeCardInspector: () => void;
 
   // Audio
   isMuted: boolean;
@@ -74,6 +77,7 @@ interface GameContextType {
   // Actions
   startRun: (classId: string, level?: number) => void;
   selectNode: (node: SectorNode) => void;
+  advanceToNextFloor: () => void;
   playCard: (cardId: string) => void;
   useWeapon: () => void;
   endTurn: () => void;
@@ -134,6 +138,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isDeckModalOpen, setIsDeckModalOpen] = useState<boolean>(false);
   const [isImplantsModalOpen, setIsImplantsModalOpen] = useState<boolean>(false);
   const [isQuantumModalOpen, setIsQuantumModalOpen] = useState<boolean>(false);
+  const [inspectedCard, setInspectedCard] = useState<Card | null>(null);
+  const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState<boolean>(false);
 
   // Meta-Progression
@@ -363,6 +369,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   /** Player chooses which node to visit on the current floor */
   const selectNode = (node: SectorNode) => {
+    if (node.isCompleted) return;
+    setActiveNodeId(node.id);
     SoundFX.click();
 
     switch (node.type) {
@@ -514,6 +522,35 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setScreen('REWARD');
   };
 
+  /** Completes current active node and returns to map for more exploration (or advances if boss / all complete) */
+  const completeActiveNodeAndReturnOrAdvance = () => {
+    let updatedChoices = [...floorChoices];
+    if (activeNodeId) {
+      updatedChoices = updatedChoices.map(node => 
+        node.id === activeNodeId ? { ...node, isCompleted: true } : node
+      );
+      setFloorChoices(updatedChoices);
+    }
+
+    const currentNode = floorChoices.find(n => n.id === activeNodeId);
+    const isBoss = currentNode?.type === 'BOSS' || currentFloor === 6;
+    const allCompleted = updatedChoices.every(n => n.isCompleted);
+
+    if (isBoss || allCompleted) {
+      advanceFloor();
+    } else {
+      // Return to Sector Map so the player can explore remaining nodes on this floor!
+      setScreen('SECTOR_MAP');
+      persistActiveRun('SECTOR_MAP');
+    }
+  };
+
+  /** Advance to next floor upon player choice or clearing everything */
+  const advanceToNextFloor = () => {
+    SoundFX.click();
+    advanceFloor();
+  };
+
   const claimCardReward = (card: Card) => {
     SoundFX.click();
     setDeck(prev => [...prev, card]);
@@ -524,7 +561,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setImplantReward(null);
     }
 
-    advanceFloor();
+    completeActiveNodeAndReturnOrAdvance();
   };
 
   const skipReward = () => {
@@ -534,7 +571,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setStats(prev => ({ ...prev, implantsCollected: prev.implantsCollected + 1 }));
       setImplantReward(null);
     }
-    advanceFloor();
+    completeActiveNodeAndReturnOrAdvance();
   };
 
   /** Advance to next floor or next Sector and auto-save */
@@ -597,7 +634,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const closeEventModal = () => {
     setEventOutcome(null);
-    advanceFloor();
+    completeActiveNodeAndReturnOrAdvance();
   };
 
   // Upgrading a card in deck
@@ -659,12 +696,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const healVal = Math.round(playerMaxHp * 0.35);
     setPlayerHp(prev => Math.min(playerMaxHp, prev + healVal));
     SoundFX.heal();
-    advanceFloor();
+    completeActiveNodeAndReturnOrAdvance();
   };
 
   const leaveRestOrShop = () => {
     SoundFX.click();
-    advanceFloor();
+    completeActiveNodeAndReturnOrAdvance();
   };
 
   const restartRun = () => {
@@ -703,6 +740,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         closeImplantsModal: () => setIsImplantsModalOpen(false),
         openQuantumModal: () => setIsQuantumModalOpen(true),
         closeQuantumModal: () => setIsQuantumModalOpen(false),
+        inspectedCard,
+        openCardInspector: (c: Card) => setInspectedCard(c),
+        closeCardInspector: () => setInspectedCard(null),
         isMuted,
         toggleMute,
         stats,
@@ -714,6 +754,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         abandonSavedRun,
         startRun,
         selectNode,
+        advanceToNextFloor,
         playCard,
         useWeapon,
         endTurn,

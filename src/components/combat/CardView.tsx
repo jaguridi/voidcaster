@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Card, EnergyType } from '../../types/game';
 import { 
   Crosshair, 
@@ -9,8 +9,10 @@ import {
   Skull, 
   Layers, 
   Sparkles,
-  Radio
+  Radio,
+  Info
 } from 'lucide-react';
+import { useGame } from '../../engine/GameContext';
 
 interface CardViewProps {
   card: Card;
@@ -83,12 +85,50 @@ export const CardView: React.FC<CardViewProps> = ({
   compact = false,
   onClick
 }) => {
+  const { openCardInspector } = useGame();
   const theme = getEnergyTheme(card.energyType);
   const cost = effectiveCost !== undefined ? effectiveCost : card.energyCost;
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isLongPress = useRef(false);
+
+  const startPress = () => {
+    isLongPress.current = false;
+    timerRef.current = setTimeout(() => {
+      isLongPress.current = true;
+      openCardInspector(card);
+    }, 380);
+  };
+
+  const cancelPress = () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  const handleClick = () => {
+    if (isLongPress.current) {
+      isLongPress.current = false;
+      return;
+    }
+    if (isPlayable && onClick) {
+      onClick();
+    }
+  };
 
   return (
     <div
-      onClick={isPlayable || !onClick ? onClick : undefined}
+      onClick={handleClick}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        openCardInspector(card);
+      }}
+      onTouchStart={startPress}
+      onTouchEnd={cancelPress}
+      onTouchMove={cancelPress}
+      onMouseDown={startPress}
+      onMouseUp={cancelPress}
+      onMouseLeave={cancelPress}
       className={`relative select-none transition-all duration-200 transform rounded-xl border-2 bg-gradient-to-b ${theme.bgGradient} ${theme.border} ${
         compact 
           ? 'w-40 h-56 p-2 text-xs' 
@@ -96,17 +136,17 @@ export const CardView: React.FC<CardViewProps> = ({
       } ${
         isPlayable 
           ? `cursor-pointer ${theme.activeGlow} hover:-translate-y-3 hover:scale-105 active:scale-95` 
-          : 'opacity-85 filter saturate-90'
+          : 'opacity-85 filter saturate-90 cursor-help'
       } flex flex-col justify-between overflow-hidden shadow-2xl backdrop-blur-md`}
     >
       {/* High-tech circuit corner overlays */}
       <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-white/20 pointer-events-none rounded-tr-lg" />
       <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-white/20 pointer-events-none rounded-bl-lg" />
 
-      {/* Top Header: Energy Cost & Title */}
+      {/* Top Header: Energy Cost & Title & Inspector Trigger */}
       <div className="flex items-start justify-between gap-1 z-10">
         {/* Cost Hexagon */}
-        <div className={`flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg border-2 font-bold font-mono text-base sm:text-lg shadow-lg ${theme.badge} ${
+        <div className={`flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg border-2 font-bold font-mono text-base sm:text-lg shadow-lg shrink-0 ${theme.badge} ${
           effectiveCost !== undefined && effectiveCost < card.energyCost ? 'text-green-400 border-green-400' : ''
         }`}>
           {cost}
@@ -114,8 +154,22 @@ export const CardView: React.FC<CardViewProps> = ({
 
         {/* Title & Level */}
         <div className="flex-1 text-right">
-          <div className="font-bold tracking-wide text-slate-100 font-cyber leading-tight text-xs sm:text-sm line-clamp-2">
-            {card.name}
+          <div className="flex items-center justify-end gap-1">
+            <div className="font-bold tracking-wide text-slate-100 font-cyber leading-tight text-xs sm:text-sm line-clamp-2">
+              {card.name}
+            </div>
+            {/* Quick Inspect Icon Button */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openCardInspector(card);
+              }}
+              title="Inspeccionar efectos y mecánicas (Mantener presionado)"
+              className="p-0.5 rounded text-slate-400 hover:text-cyan-300 hover:bg-slate-800 transition shrink-0"
+            >
+              <Info className="w-3.5 h-3.5" />
+            </button>
           </div>
           <div className="flex items-center justify-end gap-1 text-[10px] uppercase font-mono tracking-wider text-slate-400">
             <span>{card.type}</span>
