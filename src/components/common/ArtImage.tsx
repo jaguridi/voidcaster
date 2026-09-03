@@ -11,11 +11,24 @@ import React, { useEffect, useMemo, useState } from 'react';
  *     `<img>` is a 1×1 transparent probe positioned out of flow, so it cannot
  *     shift a single pixel of layout. Once an image loads, the probe becomes
  *     the real `<img className={className}>` and the fallback disappears.
- *  2. **One 404 per URL per session.** Failed URLs go into a module-level Set,
- *     so a card that appears fifty times does not fire fifty requests for the
- *     same missing file.
+ *  2. **One 404 per URL per 30 s.** Failed URLs go into a module-level map with
+ *     a timestamp, so a card that appears fifty times does not fire fifty
+ *     requests for the same missing file, while a transient network error
+ *     (dev-server restart, flaky connection) is retried later.
  */
-const failedUrls = new Set<string>();
+const failedUrls = new Map<string, number>();
+/** A failure is forgotten after this long, so a dev-server restart or a flaky
+ *  connection cannot hide an existing image for the rest of the session. */
+const FAILURE_TTL_MS = 30_000;
+const hasFailed = (url: string): boolean => {
+  const at = failedUrls.get(url);
+  if (at === undefined) return false;
+  if (Date.now() - at > FAILURE_TTL_MS) {
+    failedUrls.delete(url);
+    return false;
+  }
+  return true;
+};
 
 /** 1×1, invisible, out of flow: loads the file without touching the layout. */
 const PROBE_STYLE: React.CSSProperties = {
@@ -59,7 +72,7 @@ export const ArtImage: React.FC<ArtImageProps> = ({
   }, [key]);
 
   const src = useMemo(
-    () => sources.find((url) => !failedUrls.has(url)),
+    () => sources.find((url) => !hasFailed(url)),
     // `attempt` is intentionally part of the deps: it is the retry trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [key, attempt]
@@ -81,7 +94,7 @@ export const ArtImage: React.FC<ArtImageProps> = ({
         draggable={false}
         onLoad={() => setLoadedSrc(src)}
         onError={() => {
-          failedUrls.add(src);
+          failedUrls.set(src, Date.now());
           setAttempt((a) => a + 1);
         }}
         className={isLoaded ? className : undefined}
