@@ -73,3 +73,34 @@
 .card-perspective {
   perspective: 1000px;
 }
+
+/* Touch ergonomics: kill the 300ms double-tap delay but keep pinch-to-zoom.
+   The viewport meta no longer blocks zooming, so accessibility scaling works. */
+button,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+/* Minimum comfortable touch target (enemy selection, end turn, weapon, talents) */
+.tap-target {
+  min-height: 40px;
+  min-width: 40px;
+}
+
+/* Horizontal scrollers that should not show a scrollbar (hand, enemy row) */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Targeted-enemy halo */
+@keyframes target-pulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(0, 240, 255, 0.35); }
+  50% { box-shadow: 0 0 22px rgba(0, 240, 255, 0.7); }
+}
+.target-pulse {
+  animation: target-pulse 1.8s ease-in-out infinite;
+}

@@ -46,11 +46,11 @@ export const IMPLANTS_DATABASE: Record<string, CyberwareImplant> = {
   ADRENAL_SURGE_VALVE: {
     id: 'ADRENAL_SURGE_VALVE',
     name: 'Válvula Neuro-Adrenal',
-    description: 'Al derrotar a un enemigo, recupera 8 de HP y gana 1 de Energía inmediatamente.',
+    description: 'Al derrotar a un enemigo, recuperas 5 de HP inmediatamente.',
     rarity: 'RARE',
     icon: 'Heart',
     trigger: 'ON_KILL',
-    value: 8,
+    value: 5,
     effectId: 'KILL_HEAL_ENERGY',
     costInShop: 110
   },
@@ -89,13 +89,27 @@ export const IMPLANTS_DATABASE: Record<string, CyberwareImplant> = {
   TITANIUM_ENDO_SKELETON: {
     id: 'TITANIUM_ENDO_SKELETON',
     name: 'Endoesqueleto de Titanio',
-    description: 'Aumenta tu salud máxima en +18 HP y cura 18 HP de inmediato.',
+    description: 'Al instalarlo aumenta tu salud máxima en +18 y recuperas 18 HP. Efecto único al adquirirlo, no se repite cada combate.',
     rarity: 'COMMON',
     icon: 'Activity',
     trigger: 'COMBAT_START',
     value: 18,
     effectId: 'MAX_HP_BOOST',
     costInShop: 75
+  },
+  // --------------------------------------------------------------------------
+  // Story implants (SPEC-v4 §3). `ECHO_*` ids are excluded from every reward and
+  // merchant pool: they can only be granted by the Echo-4 chain.
+  // --------------------------------------------------------------------------
+  ECHO_HOST: {
+    id: 'ECHO_HOST',
+    name: 'Echo-4 alojada',
+    description: 'Al iniciar cada combate, todos los enemigos reciben 1 de Débil.',
+    rarity: 'RARE',
+    icon: 'Ghost',
+    trigger: 'COMBAT_START',
+    value: 1,
+    effectId: 'ECHO_HOST'
   },
   HOLOGRAM_EMERGENCY_PROJECTION: {
     id: 'HOLOGRAM_EMERGENCY_PROJECTION',

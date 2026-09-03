@@ -1,25 +1,71 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { 
-  GameScreen, 
-  CharacterClass, 
-  Card, 
-  Enemy, 
-  CyberwareImplant, 
-  StoryEvent, 
-  SectorNode, 
+// ============================================================================
+// VOIDCASTER v4 — GameContext (save schema v2)
+// ----------------------------------------------------------------------------
+// Owns the run: seed, sector/floor navigation, XP/levels/talents, rewards,
+// shop inventory, saves. All procedural generation is seeded (SPEC 6):
+//   floor rng  = createRng(hashSeed(seed, sectorId, floor))
+//   node rng   = createRng(hashSeed(seed, sectorId, floor, nodeId)).fork(label)
+// so a reload reproduces exactly the same encounter / rewards / shop.
+//
+// v4 additions (SPEC-v4 §1, §3, §4, §5):
+//   - `storyFlags`: the Echo-4 chain state; drives floor generation, encounter
+//     variants and event option availability. Persisted, reset on `startRun`.
+//   - `alert`: 0..5, raised by completing a second-or-later COMBAT/ELITE/EVENT
+//     node on the same floor; scales enemies through `instantiateEncounter`.
+//     Persisted, reset on `startRun` and on every new sector.
+//   - Forge actions: enchant, transform and weapon purchase.
+// Every mutation keeps the ref-first discipline: refs are updated synchronously
+// and `persistActiveRun` then writes the resulting state to the save.
+// ============================================================================
+
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import {
+  GameScreen,
+  CharacterClass,
+  Card,
+  Enemy,
+  EncounterDefinition,
+  CyberwareImplant,
+  StoryEvent,
+  SectorNode,
   RunStatistics,
   StoryEventOption,
   MetaProgressionState,
-  ActiveRunSaveData
+  ActiveRunSaveData,
+  ShopInventory,
+  Talent,
+  StoryFlags,
+  EnchantmentId,
+  EnchantmentDefinition,
+  Weapon
 } from '../types/game';
 import { CHARACTER_CLASSES } from '../data/classes';
-import { CARD_DATABASE, createCardInstance, upgradeCard } from '../data/cards';
-import { createEnemyInstance } from '../data/enemies';
+import { createCardInstance, upgradeCard } from '../data/cards';
 import { IMPLANTS_DATABASE } from '../data/implants';
 import { STORY_EVENTS } from '../data/events';
 import { SECTORS, generateFloorChoices } from '../data/sectors';
 import { CORRUPTION_LEVELS } from '../data/corruption';
+import {
+  getEncounter,
+  instantiateEncounter,
+  getEncounterRewards,
+  resolveEncounterVariant
+} from '../data/encounters';
+import {
+  ENCHANTMENTS,
+  ENCHANT_PRICE,
+  TRANSFORM_PRICE,
+  canEnchant,
+  applyEnchantment,
+  rollEnchantmentOffers,
+  transformCard
+} from '../data/enchantments';
+import { flagConditionHolds } from '../data/story';
+import { WEAPONS } from '../data/weapons';
+import { TALENTS, XP_THRESHOLDS, MAX_LEVEL, getLevelForXp, rollTalentChoices } from '../data/talents';
+import { generateCardRewards, generateShopInventory, generateImplantChoices } from '../data/rewards';
 import { CombatEngine, CombatState } from './CombatEngine';
+import { Rng, createRng, hashSeed, randomRunSeed } from './rng';
 import { SoundFX } from '../audio/SoundFX';
 
 interface GameContextType {
@@ -34,16 +80,37 @@ interface GameContextType {
   implants: CyberwareImplant[];
   corruptionLevel: number;
   setCorruptionLevel: (level: number) => void;
-  
+
+  /** Run seed: every procedural roll of this run derives from it. */
+  seed: number;
+
+  /** v4 (SPEC §3): persistent story state of the Echo-4 chain. */
+  storyFlags: StoryFlags;
+  /** v4 (SPEC §4): 0..5; enemies gain +4% attack and maxHp per point. */
+  alert: number;
+
+  // Progression
+  xp: number;
+  level: number;
+  talents: Talent[];
+  pendingLevelUps: number;
+  talentChoices: Talent[];
+  /** Progress inside the current level; null at MAX_LEVEL. */
+  xpToNextLevel: { current: number; required: number } | null;
+
   // Active states
-  currentEnemy: Enemy | null;
+  currentEncounter: EncounterDefinition | null;
+  currentEnemies: Enemy[];
+  /** Credits/XP a victory will award (BONUS_CREDITS included); set the moment combat is won. */
+  combatRewards: { credits: number; xp: number } | null;
   currentEvent: StoryEvent | null;
   eventOutcome: string | null;
   combatEngine: CombatEngine | null;
   combatState: CombatState | null;
   floorChoices: SectorNode[];
   cardRewardChoices: Card[];
-  implantReward: CyberwareImplant | null;
+  implantRewardChoices: CyberwareImplant[];
+  shopInventory: ShopInventory | null;
 
   // Modals
   isDeckModalOpen: boolean;
@@ -78,15 +145,18 @@ interface GameContextType {
   startRun: (classId: string, level?: number) => void;
   selectNode: (node: SectorNode) => void;
   advanceToNextFloor: () => void;
-  playCard: (cardId: string) => void;
-  useWeapon: () => void;
+  selectTarget: (instanceId: string) => void;
+  playCard: (cardId: string, targetId?: string) => void;
+  useWeapon: (targetId?: string) => void;
   endTurn: () => void;
   proceedAfterCombat: () => void;
+  claimImplantReward: (implantId: string | null) => void;
   claimCardReward: (card: Card) => void;
   skipReward: () => void;
+  chooseTalent: (talentId: string) => void;
   resolveEventChoice: (option: StoryEventOption) => void;
   closeEventModal: () => void;
-  
+
   // Shop & Rest actions
   upgradeCardInDeck: (cardId: string, isFree?: boolean) => boolean;
   removeCardFromDeck: (cardId: string) => boolean;
@@ -95,16 +165,60 @@ interface GameContextType {
   restHeal: () => void;
   leaveRestOrShop: () => void;
   restartRun: () => void;
+
+  // Forge actions (v4, SPEC §1 and §5)
+  /** Offers for a deck card; rolled once and persisted so a reload never rerolls. */
+  getEnchantmentOffers: (cardId: string) => EnchantmentDefinition[];
+  enchantCardInDeck: (cardId: string, enchantmentId: EnchantmentId) => boolean;
+  transformCardInDeck: (cardId: string) => boolean;
+  buyWeaponInShop: (weaponId: string) => boolean;
 }
 
 const META_STORAGE_KEY = 'voidcaster_meta_state_v1';
-const SAVE_RUN_STORAGE_KEY = 'voidcaster_saved_run_v1';
+const SAVE_RUN_STORAGE_KEY = 'voidcaster_saved_run_v2';
+const LEGACY_SAVE_RUN_STORAGE_KEY = 'voidcaster_saved_run_v1';
+const REST_HEAL_FRACTION = 0.3;
+/**
+ * Recovery granted when a sector boss falls and the next sector begins.
+ * v4 balance pass: 0.15 -> 0.10 (SPEC-v4 §7). Only runs that actually reach
+ * sector 2/3 collect it, so trimming it costs the strongest routes about 10 HP
+ * per transition without touching the runs that already die inside sector 1.
+ * `scripts/simulate.ts` mirrors this constant.
+ */
+const SECTOR_TRANSITION_HEAL_FRACTION = 0.1;
+const TITANIUM_EFFECT_ID = 'MAX_HP_BOOST';
+
+/** v4 SPEC §4: the alert level never exceeds this. */
+const MAX_ALERT = 5;
+/** Node types whose completion can raise the alert level. */
+const ALERT_NODE_TYPES: SectorNode['type'][] = ['COMBAT', 'ELITE', 'EVENT'];
+/**
+ * v4 SPEC §5: fallback forge price for a weapon offer without `costInShop`.
+ * The enchant/transform prices come from `data/enchantments` so the forge UI and
+ * the context always charge and display the same number.
+ */
+const DEFAULT_WEAPON_COST = 90;
+/** Every forge price is multiplied by 1.3 from this corruption level up. */
+const PRICE_SURCHARGE_LEVEL = 3;
+const PRICE_SURCHARGE = 1.3;
 
 const initialMetaState: MetaProgressionState = {
   voidShards: 50, // Starting bonus for early experimentation
   totalShardsEarned: 50,
   upgrades: {}
 };
+
+const emptyStats = (startingCredits: number): RunStatistics => ({
+  damageDealt: 0,
+  cardsPlayed: 0,
+  enemiesDefeated: 0,
+  creditsEarned: startingCredits,
+  turnsTaken: 0,
+  implantsCollected: 0,
+  xpEarned: 0,
+  highestLevel: 1,
+  highestAlert: 0
+});
 
 const GameContext = createContext<GameContextType | undefined>(undefined);
 
@@ -119,10 +233,23 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [credits, setCredits] = useState<number>(45);
   const [implants, setImplants] = useState<CyberwareImplant[]>([]);
   const [corruptionLevel, setCorruptionLevel] = useState<number>(0);
+  const [seed, setSeed] = useState<number>(0);
+
+  // v4 run state
+  const [storyFlags, setStoryFlags] = useState<StoryFlags>({});
+  const [alert, setAlert] = useState<number>(0);
+
+  // Progression
+  const [xp, setXp] = useState<number>(0);
+  const [level, setLevel] = useState<number>(1);
+  const [talents, setTalents] = useState<Talent[]>([]);
+  const [pendingLevelUps, setPendingLevelUps] = useState<number>(0);
+  const [talentChoices, setTalentChoices] = useState<Talent[]>([]);
 
   // Navigation & Encounters
   const [floorChoices, setFloorChoices] = useState<SectorNode[]>([]);
-  const [currentEnemy, setCurrentEnemy] = useState<Enemy | null>(null);
+  const [currentEncounter, setCurrentEncounter] = useState<EncounterDefinition | null>(null);
+  const [currentEnemies, setCurrentEnemies] = useState<Enemy[]>([]);
   const [currentEvent, setCurrentEvent] = useState<StoryEvent | null>(null);
   const [eventOutcome, setEventOutcome] = useState<string | null>(null);
 
@@ -130,9 +257,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [combatEngine, setCombatEngine] = useState<CombatEngine | null>(null);
   const [combatState, setCombatState] = useState<CombatState | null>(null);
 
-  // Rewards
+  // Rewards & shop
   const [cardRewardChoices, setCardRewardChoices] = useState<Card[]>([]);
-  const [implantReward, setImplantReward] = useState<CyberwareImplant | null>(null);
+  const [implantRewardChoices, setImplantRewardChoices] = useState<CyberwareImplant[]>([]);
+  const [shopInventory, setShopInventory] = useState<ShopInventory | null>(null);
+  const [combatRewards, setCombatRewards] = useState<{ credits: number; xp: number } | null>(null);
 
   // Modals & Audio
   const [isDeckModalOpen, setIsDeckModalOpen] = useState<boolean>(false);
@@ -152,25 +281,87 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
 
-  // Saved Run
+  // Saved Run (v1 saves are dropped on load)
   const [savedRunData, setSavedRunData] = useState<ActiveRunSaveData | null>(() => {
     try {
+      localStorage.removeItem(LEGACY_SAVE_RUN_STORAGE_KEY);
       const saved = localStorage.getItem(SAVE_RUN_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : null;
+      if (!saved) return null;
+      const parsed = JSON.parse(saved) as ActiveRunSaveData;
+      if (!parsed || parsed.version !== 2) {
+        localStorage.removeItem(SAVE_RUN_STORAGE_KEY);
+        return null;
+      }
+      return parsed;
     } catch {
       return null;
     }
   });
 
-  // Run statistics
-  const [stats, setStats] = useState<RunStatistics>({
-    damageDealt: 0,
-    cardsPlayed: 0,
-    enemiesDefeated: 0,
-    creditsEarned: 45,
-    turnsTaken: 0,
-    implantsCollected: 0
-  });
+  const [stats, setStats] = useState<RunStatistics>(emptyStats(45));
+
+  // Refs to avoid stale closures in saves and async operations
+  const selectedClassRef = useRef<CharacterClass | null>(selectedClass);
+  const deckRef = useRef<Card[]>(deck);
+  const playerHpRef = useRef<number>(playerHp);
+  const playerMaxHpRef = useRef<number>(playerMaxHp);
+  const creditsRef = useRef<number>(credits);
+  const implantsRef = useRef<CyberwareImplant[]>(implants);
+  const corruptionLevelRef = useRef<number>(corruptionLevel);
+  const seedRef = useRef<number>(seed);
+  const storyFlagsRef = useRef<StoryFlags>(storyFlags);
+  const alertRef = useRef<number>(alert);
+  const sectorIdRef = useRef<number>(currentSectorId);
+  const floorRef = useRef<number>(currentFloor);
+  const floorChoicesRef = useRef<SectorNode[]>(floorChoices);
+  const currentEncounterRef = useRef<EncounterDefinition | null>(currentEncounter);
+  const currentEventRef = useRef<StoryEvent | null>(currentEvent);
+  const eventOutcomeRef = useRef<string | null>(eventOutcome);
+  const activeNodeIdRef = useRef<string | null>(activeNodeId);
+  const xpRef = useRef<number>(xp);
+  const levelRef = useRef<number>(level);
+  const talentsRef = useRef<Talent[]>(talents);
+  const pendingLevelUpsRef = useRef<number>(pendingLevelUps);
+  const talentChoicesRef = useRef<Talent[]>(talentChoices);
+  const cardRewardChoicesRef = useRef<Card[]>(cardRewardChoices);
+  const implantRewardChoicesRef = useRef<CyberwareImplant[]>(implantRewardChoices);
+  const shopInventoryRef = useRef<ShopInventory | null>(shopInventory);
+  const statsRef = useRef<RunStatistics>(stats);
+  const screenRef = useRef<GameScreen>(screen);
+  const combatEngineRef = useRef<CombatEngine | null>(null);
+  const runOverProcessedRef = useRef<boolean>(false);
+  const hasRestActionTakenRef = useRef<boolean>(false);
+  const victoryProcessedRef = useRef<boolean>(false);
+  const combatRewardsRef = useRef<{ credits: number; xp: number } | null>(null);
+
+  useEffect(() => { selectedClassRef.current = selectedClass; }, [selectedClass]);
+  useEffect(() => { deckRef.current = deck; }, [deck]);
+  useEffect(() => { playerHpRef.current = playerHp; }, [playerHp]);
+  useEffect(() => { playerMaxHpRef.current = playerMaxHp; }, [playerMaxHp]);
+  useEffect(() => { creditsRef.current = credits; }, [credits]);
+  useEffect(() => { implantsRef.current = implants; }, [implants]);
+  useEffect(() => { corruptionLevelRef.current = corruptionLevel; }, [corruptionLevel]);
+  useEffect(() => { seedRef.current = seed; }, [seed]);
+  useEffect(() => { storyFlagsRef.current = storyFlags; }, [storyFlags]);
+  useEffect(() => { alertRef.current = alert; }, [alert]);
+  useEffect(() => { sectorIdRef.current = currentSectorId; }, [currentSectorId]);
+  useEffect(() => { floorRef.current = currentFloor; }, [currentFloor]);
+  useEffect(() => { floorChoicesRef.current = floorChoices; }, [floorChoices]);
+  useEffect(() => { currentEncounterRef.current = currentEncounter; }, [currentEncounter]);
+  useEffect(() => { currentEventRef.current = currentEvent; }, [currentEvent]);
+  useEffect(() => { eventOutcomeRef.current = eventOutcome; }, [eventOutcome]);
+  useEffect(() => { activeNodeIdRef.current = activeNodeId; }, [activeNodeId]);
+  useEffect(() => { xpRef.current = xp; }, [xp]);
+  useEffect(() => { levelRef.current = level; }, [level]);
+  useEffect(() => { talentsRef.current = talents; }, [talents]);
+  useEffect(() => { pendingLevelUpsRef.current = pendingLevelUps; }, [pendingLevelUps]);
+  useEffect(() => { talentChoicesRef.current = talentChoices; }, [talentChoices]);
+  useEffect(() => { cardRewardChoicesRef.current = cardRewardChoices; }, [cardRewardChoices]);
+  useEffect(() => { implantRewardChoicesRef.current = implantRewardChoices; }, [implantRewardChoices]);
+  useEffect(() => { shopInventoryRef.current = shopInventory; }, [shopInventory]);
+  useEffect(() => { statsRef.current = stats; }, [stats]);
+  useEffect(() => { screenRef.current = screen; }, [screen]);
+  useEffect(() => { combatEngineRef.current = combatEngine; }, [combatEngine]);
 
   // Save meta state to LocalStorage
   useEffect(() => {
@@ -186,24 +377,113 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsMuted(muted);
   };
 
-  /** Persist active run to localStorage */
+  // --------------------------------------------------------------------------
+  // Seeded generators
+  // --------------------------------------------------------------------------
+
+  /** Deterministic rng for the layout of a floor. */
+  const floorRng = (sectorId: number, floor: number): Rng =>
+    createRng(hashSeed(seedRef.current, sectorId, floor));
+
+  /**
+   * Deterministic rng for one use of one node. Forked with a label so the
+   * encounter roll, the reward roll and the shop roll are independent of each
+   * other and of the order in which they happen (resume-safe).
+   */
+  const nodeRng = (nodeId: string, label: string, sectorId?: number, floor?: number): Rng =>
+    createRng(
+      hashSeed(seedRef.current, sectorId ?? sectorIdRef.current, floor ?? floorRef.current, nodeId)
+    ).fork(label);
+
+  /** getEncounter throws on unknown ids; a broken save must not break the run. */
+  const safeGetEncounter = (id: string | null | undefined): EncounterDefinition | null => {
+    if (!id) return null;
+    try {
+      return getEncounter(id) ?? null;
+    } catch (e) {
+      console.warn('Unknown encounter id:', id, e);
+      return null;
+    }
+  };
+
+  /**
+   * v4 SPEC §3: the story flags can swap an encounter for one of its variants
+   * (`variantOf` + `requires`). The resolved definition is what drives the
+   * enemies, the rewards and the persisted `currentEncounterId`; resolving an
+   * already-resolved id is a no-op, so resuming mid-combat is stable.
+   */
+  const resolveEncounterForFlags = (id: string | null | undefined): EncounterDefinition | null => {
+    const base = safeGetEncounter(id);
+    if (!base) return null;
+    try {
+      return resolveEncounterVariant(base.id, storyFlagsRef.current) ?? base;
+    } catch (e) {
+      console.warn('Could not resolve encounter variant:', base.id, e);
+      return base;
+    }
+  };
+
+  /** Forge prices carry a 30% surcharge from corruption 3 up (SPEC §1). */
+  const forgePrice = (base: number): number =>
+    corruptionLevelRef.current >= PRICE_SURCHARGE_LEVEL ? Math.round(base * PRICE_SURCHARGE) : base;
+
+  /**
+   * v4 SPEC §3: an option gated by `requires` is hidden unless the flags hold.
+   * Filtering happens once, when the event opens, so the persisted event and the
+   * one the player sees are the same. Never returns an event with no options.
+   */
+  const withAvailableOptions = (event: StoryEvent): StoryEvent => {
+    if (!event.options.some(o => o.requires)) return event;
+    const options = event.options.filter(o => flagConditionHolds(storyFlagsRef.current, o.requires));
+    return options.length > 0 ? { ...event, options } : event;
+  };
+
+  // --------------------------------------------------------------------------
+  // Persistence
+  // --------------------------------------------------------------------------
+
   const persistActiveRun = (customScreen?: GameScreen, overrides?: Partial<ActiveRunSaveData>) => {
-    if (!selectedClass) return;
+    const activeClass = overrides?.selectedClass ?? selectedClassRef.current ?? selectedClass;
+    if (!activeClass) return;
     try {
       const saveData: ActiveRunSaveData = {
-        screen: customScreen || overrides?.screen || screen,
-        classId: selectedClass.id,
-        sectorId: overrides?.sectorId ?? currentSectorId,
-        floor: overrides?.floor ?? currentFloor,
-        deck: overrides?.deck ?? deck,
-        playerHp: overrides?.playerHp ?? playerHp,
-        playerMaxHp: overrides?.playerMaxHp ?? playerMaxHp,
-        credits: overrides?.credits ?? credits,
-        implants: overrides?.implants ?? implants,
-        corruptionLevel: overrides?.corruptionLevel ?? corruptionLevel,
-        floorChoices: overrides?.floorChoices ?? floorChoices,
-        currentEnemy: overrides?.currentEnemy ?? (currentEnemy || undefined),
-        stats: overrides?.stats ?? stats
+        version: 2,
+        screen: customScreen || overrides?.screen || screenRef.current,
+        classId: activeClass.id,
+        selectedClass: activeClass,
+        seed: overrides?.seed ?? seedRef.current,
+        sectorId: overrides?.sectorId ?? sectorIdRef.current,
+        floor: overrides?.floor ?? floorRef.current,
+        deck: overrides?.deck ?? deckRef.current,
+        playerHp: overrides?.playerHp ?? playerHpRef.current,
+        playerMaxHp: overrides?.playerMaxHp ?? playerMaxHpRef.current,
+        credits: overrides?.credits ?? creditsRef.current,
+        implants: overrides?.implants ?? implantsRef.current,
+        corruptionLevel: overrides?.corruptionLevel ?? corruptionLevelRef.current,
+        floorChoices: overrides?.floorChoices ?? floorChoicesRef.current,
+        xp: overrides?.xp ?? xpRef.current,
+        level: overrides?.level ?? levelRef.current,
+        talents: overrides?.talents ?? talentsRef.current,
+        pendingLevelUps: overrides?.pendingLevelUps ?? pendingLevelUpsRef.current,
+        talentChoices: overrides?.talentChoices ?? talentChoicesRef.current,
+        currentEncounterId:
+          overrides?.currentEncounterId !== undefined
+            ? overrides.currentEncounterId
+            : currentEncounterRef.current?.id ?? null,
+        currentEvent:
+          overrides?.currentEvent !== undefined ? overrides.currentEvent : currentEventRef.current,
+        eventOutcome:
+          overrides?.eventOutcome !== undefined ? overrides.eventOutcome : eventOutcomeRef.current,
+        activeNodeId:
+          overrides?.activeNodeId !== undefined ? overrides.activeNodeId : activeNodeIdRef.current,
+        shopInventory:
+          overrides?.shopInventory !== undefined ? overrides.shopInventory : shopInventoryRef.current,
+        cardRewardChoices: overrides?.cardRewardChoices ?? cardRewardChoicesRef.current,
+        implantRewardChoices: overrides?.implantRewardChoices ?? implantRewardChoicesRef.current,
+        stats: overrides?.stats ?? statsRef.current,
+        // v4: refs are always updated before persisting, so the defaults are current.
+        storyFlags: overrides?.storyFlags ?? storyFlagsRef.current,
+        alert: overrides?.alert ?? alertRef.current
       };
       localStorage.setItem(SAVE_RUN_STORAGE_KEY, JSON.stringify(saveData));
       setSavedRunData(saveData);
@@ -212,7 +492,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  /** Clear saved run upon death or victory */
   const clearActiveRun = () => {
     try {
       localStorage.removeItem(SAVE_RUN_STORAGE_KEY);
@@ -222,7 +501,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  /** Buy a persistent Meta-Upgrade */
   const buyMetaUpgrade = (upgradeId: string, cost: number): boolean => {
     if (metaState.voidShards < cost) {
       SoundFX.errorBuzz();
@@ -232,70 +510,225 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setMetaState(prev => ({
       ...prev,
       voidShards: prev.voidShards - cost,
-      upgrades: {
-        ...prev.upgrades,
-        [upgradeId]: currentLvl + 1
-      }
+      upgrades: { ...prev.upgrades, [upgradeId]: currentLvl + 1 }
     }));
     SoundFX.heal();
     return true;
   };
 
-  /** Resume an ongoing saved run from LocalStorage */
+  // --------------------------------------------------------------------------
+  // Combat wiring
+  // --------------------------------------------------------------------------
+
+  /**
+   * Exactly what a victory will hand out, computed the moment combat ends so the
+   * victory overlay can show the same numbers `proceedAfterCombat` awards.
+   */
+  const computeCombatRewards = (state: CombatState): { credits: number; xp: number } | null => {
+    const encounter = currentEncounterRef.current;
+    if (!encounter) return null;
+    const base = getEncounterRewards(encounter.id);
+    let credits = base.credits + (state.creditsGained ?? 0);
+    if (implantsRef.current.some(i => i.effectId === 'BONUS_CREDITS')) {
+      credits = Math.round(credits * 1.4);
+    }
+    return { credits, xp: base.xp };
+  };
+
+  const buildCombatEngine = (
+    cls: CharacterClass,
+    enemies: Enemy[],
+    nodeId: string,
+    sectorId: number,
+    floor: number
+  ): CombatEngine => {
+    const engine = new CombatEngine({
+      characterClass: cls,
+      deck: deckRef.current,
+      enemies,
+      implants: implantsRef.current,
+      talents: talentsRef.current,
+      currentHp: playerHpRef.current,
+      maxHp: playerMaxHpRef.current,
+      rng: nodeRng(nodeId, 'combat', sectorId, floor),
+      onStateChange: newState => {
+        setCombatState({ ...newState });
+        setPlayerHp(newState.playerHp);
+        playerHpRef.current = newState.playerHp;
+        if (newState.isCombatOver && newState.result === 'VICTORY' && !combatRewardsRef.current) {
+          const rewards = computeCombatRewards(newState);
+          if (rewards) {
+            combatRewardsRef.current = rewards;
+            setCombatRewards(rewards);
+          }
+        }
+        if (newState.isCombatOver && newState.result === 'DEFEAT') {
+          handleGameOver();
+        }
+      }
+    });
+    return engine;
+  };
+
+  const startCombat = (
+    encounter: EncounterDefinition,
+    nodeId: string,
+    sectorId: number,
+    floor: number
+  ) => {
+    // `encounter` is already the flag-resolved definition (see resolveEncounterForFlags).
+    const enemies = instantiateEncounter(
+      encounter.id,
+      corruptionLevelRef.current,
+      nodeRng(nodeId, 'encounter', sectorId, floor),
+      alertRef.current
+    );
+    setCurrentEncounter(encounter);
+    currentEncounterRef.current = encounter;
+    setCurrentEnemies(enemies);
+    victoryProcessedRef.current = false;
+    combatRewardsRef.current = null;
+    setCombatRewards(null);
+
+    const engine = buildCombatEngine(selectedClassRef.current!, enemies, nodeId, sectorId, floor);
+    setCombatEngine(engine);
+    combatEngineRef.current = engine;
+    setCombatState({ ...engine.getState() });
+    setScreen('COMBAT');
+  };
+
+  // --------------------------------------------------------------------------
+  // Resume / start / abandon
+  // --------------------------------------------------------------------------
+
   const resumeSavedRun = () => {
-    if (!savedRunData) return;
-    const cls = CHARACTER_CLASSES.find(c => c.id === savedRunData.classId) || CHARACTER_CLASSES[0];
+    if (!savedRunData || savedRunData.version !== 2) return;
+    const data = savedRunData;
+    const cls: CharacterClass = data.selectedClass
+      ? JSON.parse(JSON.stringify(data.selectedClass))
+      : JSON.parse(
+          JSON.stringify(CHARACTER_CLASSES.find(c => c.id === data.classId) || CHARACTER_CLASSES[0])
+        );
+
     setSelectedClass(cls);
-    setCurrentSectorId(savedRunData.sectorId);
-    setCurrentFloor(savedRunData.floor);
-    setDeck(savedRunData.deck);
-    setPlayerHp(savedRunData.playerHp);
-    setPlayerMaxHp(savedRunData.playerMaxHp);
-    setCredits(savedRunData.credits);
-    setImplants(savedRunData.implants);
-    setCorruptionLevel(savedRunData.corruptionLevel || 0);
-    setFloorChoices(savedRunData.floorChoices || generateFloorChoices(savedRunData.sectorId, savedRunData.floor));
-    setStats(savedRunData.stats);
+    selectedClassRef.current = cls;
+    setSeed(data.seed);
+    seedRef.current = data.seed;
+    setCurrentSectorId(data.sectorId);
+    sectorIdRef.current = data.sectorId;
+    setCurrentFloor(data.floor);
+    floorRef.current = data.floor;
+    setDeck(data.deck);
+    deckRef.current = data.deck;
+    setPlayerHp(data.playerHp);
+    playerHpRef.current = data.playerHp;
+    setPlayerMaxHp(data.playerMaxHp);
+    playerMaxHpRef.current = data.playerMaxHp;
+    setCredits(data.credits);
+    creditsRef.current = data.credits;
+    setImplants(data.implants);
+    implantsRef.current = data.implants;
+    setCorruptionLevel(data.corruptionLevel || 0);
+    corruptionLevelRef.current = data.corruptionLevel || 0;
+    // v4: saves written before these fields existed resume with the neutral values.
+    const loadedFlags: StoryFlags = data.storyFlags ?? {};
+    setStoryFlags(loadedFlags);
+    storyFlagsRef.current = loadedFlags;
+    const loadedAlert = Math.min(MAX_ALERT, Math.max(0, data.alert ?? 0));
+    setAlert(loadedAlert);
+    alertRef.current = loadedAlert;
+    setXp(data.xp || 0);
+    xpRef.current = data.xp || 0;
+    setLevel(data.level || 1);
+    levelRef.current = data.level || 1;
+    setTalents(data.talents || []);
+    talentsRef.current = data.talents || [];
+    setPendingLevelUps(data.pendingLevelUps || 0);
+    pendingLevelUpsRef.current = data.pendingLevelUps || 0;
+    setTalentChoices(data.talentChoices || []);
+    talentChoicesRef.current = data.talentChoices || [];
+    setCardRewardChoices(data.cardRewardChoices || []);
+    cardRewardChoicesRef.current = data.cardRewardChoices || [];
+    setImplantRewardChoices(data.implantRewardChoices || []);
+    implantRewardChoicesRef.current = data.implantRewardChoices || [];
+    setShopInventory(data.shopInventory || null);
+    shopInventoryRef.current = data.shopInventory || null;
+
+    const loadedChoices =
+      data.floorChoices && data.floorChoices.length > 0
+        ? data.floorChoices
+        : generateFloorChoices(
+            data.sectorId,
+            data.floor,
+            floorRng(data.sectorId, data.floor),
+            data.corruptionLevel || 0,
+            loadedFlags
+          );
+    setFloorChoices(loadedChoices);
+    floorChoicesRef.current = loadedChoices;
+    setStats(data.stats);
+    statsRef.current = data.stats;
+    setActiveNodeId(data.activeNodeId || null);
+    activeNodeIdRef.current = data.activeNodeId || null;
+    runOverProcessedRef.current = false;
+    hasRestActionTakenRef.current = false;
 
     SoundFX.click();
     SoundFX.startAmbientDrone();
 
-    // If saved mid-combat
-    if (savedRunData.screen === 'COMBAT' && savedRunData.currentEnemy) {
-      setCurrentEnemy(savedRunData.currentEnemy);
-      const engine = new CombatEngine(
-        cls,
-        savedRunData.deck,
-        savedRunData.currentEnemy,
-        savedRunData.implants,
-        savedRunData.playerHp,
-        (newState) => {
-          setCombatState({ ...newState });
-          setPlayerHp(newState.playerHp);
-          if (newState.isCombatOver && newState.result === 'DEFEAT') {
-            handleGameOver();
-          }
-        }
-      );
-      setCombatEngine(engine);
-      setCombatState(engine.getState());
-      setScreen('COMBAT');
-    } else {
-      setScreen(savedRunData.screen || 'SECTOR_MAP');
+    // Mid-combat saves restart the fight with the very same encounter roll.
+    // The persisted id is already flag-resolved; resolving again is a no-op.
+    if (data.screen === 'COMBAT' && data.currentEncounterId && data.activeNodeId) {
+      const encounter = resolveEncounterForFlags(data.currentEncounterId);
+      if (encounter) {
+        startCombat(encounter, data.activeNodeId, data.sectorId, data.floor);
+        return;
+      }
     }
+
+    if (data.screen === 'EVENT' && data.currentEvent) {
+      const ev = withAvailableOptions(data.currentEvent);
+      setCurrentEvent(ev);
+      currentEventRef.current = ev;
+      setEventOutcome(data.eventOutcome || null);
+      eventOutcomeRef.current = data.eventOutcome || null;
+      setScreen('EVENT');
+      return;
+    }
+
+    if (data.screen === 'MERCHANT' && !data.shopInventory && data.activeNodeId) {
+      const inventory = generateShopInventory(
+        nodeRng(data.activeNodeId, 'shop', data.sectorId, data.floor),
+        cls.id,
+        data.implants.map(i => i.id),
+        cls.weapon.id
+      );
+      setShopInventory(inventory);
+      shopInventoryRef.current = inventory;
+    }
+
+    if (data.screen === 'COMBAT') {
+      // Encounter could not be restored: fall back to the map.
+      setScreen('SECTOR_MAP');
+      return;
+    }
+
+    setScreen(data.screen || 'SECTOR_MAP');
   };
 
-  /** Discard active run */
   const abandonSavedRun = () => {
     clearActiveRun();
     SoundFX.click();
   };
 
-  /** Start a fresh game applying Meta-Upgrades and Corruption */
   const startRun = (classId: string, level: number = corruptionLevel) => {
     clearActiveRun();
     const templateClass = CHARACTER_CLASSES.find(c => c.id === classId) || CHARACTER_CLASSES[0];
     const chosenClass: CharacterClass = JSON.parse(JSON.stringify(templateClass));
+
+    const runSeed = randomRunSeed();
+    setSeed(runSeed);
+    seedRef.current = runSeed;
 
     // Meta-Upgrade Bonuses
     const hpBonus = (metaState.upgrades['HULL_REINFORCEMENT'] || 0) * 6;
@@ -307,11 +740,21 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const finalMaxHp = chosenClass.maxHp + hpBonus;
     chosenClass.maxHp = finalMaxHp;
     chosenClass.startingShield = chosenClass.startingShield + shieldBonus;
+    chosenClass.weapon = {
+      ...chosenClass.weapon,
+      damage: chosenClass.weapon.damage ? chosenClass.weapon.damage + weaponOverclock : undefined,
+      shield: chosenClass.weapon.shield ? chosenClass.weapon.shield + weaponOverclock : undefined
+    };
     setSelectedClass(chosenClass);
+    selectedClassRef.current = chosenClass;
 
     setPlayerHp(finalMaxHp);
+    playerHpRef.current = finalMaxHp;
     setPlayerMaxHp(finalMaxHp);
-    setCredits(45 + creditBonus);
+    playerMaxHpRef.current = finalMaxHp;
+    const startCredits = 45 + creditBonus;
+    setCredits(startCredits);
+    creditsRef.current = startCredits;
 
     const initialImplants: CyberwareImplant[] = [];
     if (hasReserveCell) {
@@ -326,485 +769,1074 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
     }
     setImplants(initialImplants);
+    implantsRef.current = initialImplants;
 
     setCurrentSectorId(1);
+    sectorIdRef.current = 1;
     setCurrentFloor(1);
+    floorRef.current = 1;
     setCorruptionLevel(level);
+    corruptionLevelRef.current = level;
 
-    // Starting weapon with overclock bonus
-    const startingWeapon = {
-      ...chosenClass.weapon,
-      damage: chosenClass.weapon.damage ? chosenClass.weapon.damage + weaponOverclock : undefined,
-      shield: chosenClass.weapon.shield ? chosenClass.weapon.shield + weaponOverclock : undefined
-    };
-    chosenClass.weapon = startingWeapon;
+    // v4 run state reset (SPEC §3 and §4)
+    setStoryFlags({});
+    storyFlagsRef.current = {};
+    setAlert(0);
+    alertRef.current = 0;
+
+    // Progression reset
+    setXp(0);
+    xpRef.current = 0;
+    setLevel(1);
+    levelRef.current = 1;
+    setTalents([]);
+    talentsRef.current = [];
+    setPendingLevelUps(0);
+    pendingLevelUpsRef.current = 0;
+    setTalentChoices([]);
+    talentChoicesRef.current = [];
+    setCardRewardChoices([]);
+    cardRewardChoicesRef.current = [];
+    setImplantRewardChoices([]);
+    implantRewardChoicesRef.current = [];
+    setShopInventory(null);
+    shopInventoryRef.current = null;
+    setCurrentEncounter(null);
+    currentEncounterRef.current = null;
+    setCurrentEnemies([]);
+    setCombatEngine(null);
+    combatEngineRef.current = null;
+    setCombatState(null);
+    setCombatRewards(null);
+    combatRewardsRef.current = null;
+    setCurrentEvent(null);
+    currentEventRef.current = null;
+    setEventOutcome(null);
+    eventOutcomeRef.current = null;
+    setActiveNodeId(null);
+    activeNodeIdRef.current = null;
 
     // Starting deck (+ Malware if Corruption >= 2)
-    let initialDeck = chosenClass.startingDeck.map(baseId => createCardInstance(baseId));
+    const initialDeck = chosenClass.startingDeck.map(baseId => createCardInstance(baseId));
     if (level >= 2) {
       initialDeck.push(createCardInstance('MALWARE_GLITCH'));
     }
     setDeck(initialDeck);
+    deckRef.current = initialDeck;
 
-    // Floor choices
-    const choices = generateFloorChoices(1, 1);
+    const choices = generateFloorChoices(1, 1, createRng(hashSeed(runSeed, 1, 1)), level, {});
     setFloorChoices(choices);
+    floorChoicesRef.current = choices;
 
-    setStats({
-      damageDealt: 0,
-      cardsPlayed: 0,
-      enemiesDefeated: 0,
-      creditsEarned: 45 + creditBonus,
-      turnsTaken: 0,
-      implantsCollected: 0
-    });
+    const initialStats = emptyStats(startCredits);
+    setStats(initialStats);
+    statsRef.current = initialStats;
+
+    runOverProcessedRef.current = false;
+    hasRestActionTakenRef.current = false;
+    victoryProcessedRef.current = false;
 
     SoundFX.click();
     SoundFX.startAmbientDrone();
     setScreen('SECTOR_MAP');
+    screenRef.current = 'SECTOR_MAP';
+
+    persistActiveRun('SECTOR_MAP', {
+      classId: chosenClass.id,
+      selectedClass: chosenClass,
+      seed: runSeed,
+      deck: initialDeck,
+      playerHp: finalMaxHp,
+      playerMaxHp: finalMaxHp,
+      credits: startCredits,
+      implants: initialImplants,
+      floorChoices: choices,
+      sectorId: 1,
+      floor: 1,
+      corruptionLevel: level,
+      xp: 0,
+      level: 1,
+      talents: [],
+      pendingLevelUps: 0,
+      talentChoices: [],
+      cardRewardChoices: [],
+      implantRewardChoices: [],
+      shopInventory: null,
+      currentEncounterId: null,
+      currentEvent: null,
+      eventOutcome: null,
+      activeNodeId: null,
+      stats: initialStats,
+      storyFlags: {},
+      alert: 0
+    });
   };
 
-  /** Award Void Shards based on run accomplishments and Corruption multiplier */
   const awardVoidShards = (isVictory: boolean) => {
-    const mult = CORRUPTION_LEVELS.find(c => c.level === corruptionLevel)?.shardMultiplier || 1.0;
-    const baseShards = (stats.enemiesDefeated * 4) + (stats.cardsPlayed * 0.4) + (currentFloor * 3) + (isVictory ? 75 : 10);
+    const mult = CORRUPTION_LEVELS.find(c => c.level === corruptionLevelRef.current)?.shardMultiplier || 1.0;
+    const s = statsRef.current;
+    const baseShards =
+      s.enemiesDefeated * 4 + s.cardsPlayed * 0.4 + floorRef.current * 3 + (isVictory ? 75 : 10);
     const earned = Math.round(baseShards * mult);
-
     setMetaState(prev => ({
       ...prev,
       voidShards: prev.voidShards + earned,
       totalShardsEarned: prev.totalShardsEarned + earned
     }));
-
     return earned;
   };
 
   const handleGameOver = () => {
+    if (runOverProcessedRef.current) return;
+    runOverProcessedRef.current = true;
     awardVoidShards(false);
     clearActiveRun();
     setTimeout(() => setScreen('GAME_OVER'), 1200);
   };
 
-  /** Player chooses which node to visit on the current floor */
+  // --------------------------------------------------------------------------
+  // Implant acquisition (Titanium is applied once, here — never per combat)
+  // --------------------------------------------------------------------------
+
+  const acquireImplant = (implant: CyberwareImplant): { implants: CyberwareImplant[]; maxHp: number; hp: number } => {
+    const current = implantsRef.current;
+    if (current.some(i => i.id === implant.id)) {
+      return { implants: current, maxHp: playerMaxHpRef.current, hp: playerHpRef.current };
+    }
+    const newImplants = [...current, implant];
+    setImplants(newImplants);
+    implantsRef.current = newImplants;
+    setStats(prev => {
+      const next = { ...prev, implantsCollected: prev.implantsCollected + 1 };
+      statsRef.current = next;
+      return next;
+    });
+
+    let maxHp = playerMaxHpRef.current;
+    let hp = playerHpRef.current;
+    if (implant.effectId === TITANIUM_EFFECT_ID) {
+      const bonus = implant.value ?? 18;
+      maxHp += bonus;
+      hp = Math.min(maxHp, hp + bonus);
+      setPlayerMaxHp(maxHp);
+      playerMaxHpRef.current = maxHp;
+      setPlayerHp(hp);
+      playerHpRef.current = hp;
+    }
+    return { implants: newImplants, maxHp, hp };
+  };
+
+  // --------------------------------------------------------------------------
+  // Node selection
+  // --------------------------------------------------------------------------
+
   const selectNode = (node: SectorNode) => {
-    if (node.isCompleted) return;
+    if (node.isCompleted || node.isLocked) return;
+    if (!selectedClassRef.current) return;
     setActiveNodeId(node.id);
+    activeNodeIdRef.current = node.id;
     SoundFX.click();
 
     switch (node.type) {
       case 'COMBAT':
       case 'ELITE':
       case 'BOSS': {
-        const enemyId = node.enemyId || 'SECURITY_DRONE';
-        let enemyInstance = createEnemyInstance(enemyId);
-
-        // Corruption Level 1: Enemies deal +15% damage
-        if (corruptionLevel >= 1) {
-          enemyInstance.intentSequence = enemyInstance.intentSequence.map(intent => {
-            if (intent.type === 'ATTACK' && intent.value) {
-              return { ...intent, value: Math.round(intent.value * 1.15) };
-            }
-            return intent;
-          });
-          enemyInstance.currentIntent = { ...enemyInstance.intentSequence[0] };
+        // v4: story flags may point at an encounter variant; the resolved id is
+        // what gets persisted, instantiated and rewarded.
+        const encounter = resolveEncounterForFlags(node.encounterId);
+        if (!encounter) {
+          console.warn('Node without a valid encounter:', node.id, node.encounterId);
+          setScreen('SECTOR_MAP');
+          return;
         }
-
-        // Corruption Level 4: Elites gain +25% HP and Overclock
-        if (corruptionLevel >= 4 && enemyInstance.isElite) {
-          enemyInstance.maxHp = Math.round(enemyInstance.maxHp * 1.25);
-          enemyInstance.hp = enemyInstance.maxHp;
-          enemyInstance.statuses.OVERCLOCK = 5;
-        }
-
-        // Corruption Level 5: Boss Singularity gains +50 HP
-        if (corruptionLevel >= 5 && enemyInstance.isBoss && enemyInstance.id === 'SINGULARITY_CORE') {
-          enemyInstance.maxHp += 50;
-          enemyInstance.hp = enemyInstance.maxHp;
-          enemyInstance.shield += 25;
-        }
-
-        setCurrentEnemy(enemyInstance);
-
-        const engine = new CombatEngine(
-          selectedClass!,
-          deck,
-          enemyInstance,
-          implants,
-          playerHp,
-          (newState) => {
-            setCombatState({ ...newState });
-            setPlayerHp(newState.playerHp);
-            if (newState.isCombatOver && newState.result === 'DEFEAT') {
-              handleGameOver();
-            }
-          }
-        );
-
-        setCombatEngine(engine);
-        setCombatState(engine.getState());
-        setScreen('COMBAT');
+        startCombat(encounter, node.id, sectorIdRef.current, floorRef.current);
+        persistActiveRun('COMBAT', { currentEncounterId: encounter.id, activeNodeId: node.id });
         break;
       }
       case 'EVENT': {
         const eventId = node.eventId || 'DERELICT_AI_CORE';
-        const ev = STORY_EVENTS[eventId] || STORY_EVENTS.DERELICT_AI_CORE;
+        const ev = withAvailableOptions(STORY_EVENTS[eventId] || STORY_EVENTS.DERELICT_AI_CORE);
         setCurrentEvent(ev);
+        currentEventRef.current = ev;
         setEventOutcome(null);
+        eventOutcomeRef.current = null;
         setScreen('EVENT');
+        persistActiveRun('EVENT', { currentEvent: ev, eventOutcome: null, activeNodeId: node.id });
         break;
       }
       case 'MERCHANT': {
+        const inventory =
+          shopInventoryRef.current ??
+          generateShopInventory(
+            nodeRng(node.id, 'shop'),
+            selectedClassRef.current.id,
+            implantsRef.current.map(i => i.id),
+            selectedClassRef.current.weapon.id
+          );
+        setShopInventory(inventory);
+        shopInventoryRef.current = inventory;
         setScreen('MERCHANT');
+        persistActiveRun('MERCHANT', { activeNodeId: node.id, shopInventory: inventory });
         break;
       }
       case 'REST': {
+        hasRestActionTakenRef.current = false;
         setScreen('REST');
+        persistActiveRun('REST', { activeNodeId: node.id });
         break;
       }
     }
   };
 
-  // Combat proxy actions
-  const playCard = (cardId: string) => {
-    if (combatEngine) {
-      combatEngine.playCard(cardId);
-      setStats(prev => ({
-        ...prev,
-        cardsPlayed: prev.cardsPlayed + 1
-      }));
-    }
+  // --------------------------------------------------------------------------
+  // Combat proxies
+  // --------------------------------------------------------------------------
+
+  const selectTarget = (instanceId: string) => {
+    combatEngineRef.current?.selectTarget(instanceId);
   };
 
-  const useWeapon = () => {
-    if (combatEngine) {
-      combatEngine.useWeapon();
-    }
+  const playCard = (cardId: string, targetId?: string) => {
+    const engine = combatEngineRef.current;
+    if (!engine) return;
+    engine.playCard(cardId, targetId);
+    setStats(prev => {
+      const next = { ...prev, cardsPlayed: prev.cardsPlayed + 1 };
+      statsRef.current = next;
+      return next;
+    });
+  };
+
+  const useWeapon = (targetId?: string) => {
+    combatEngineRef.current?.useWeapon(targetId);
   };
 
   const endTurn = () => {
-    if (combatEngine) {
-      combatEngine.endTurn();
-      setStats(prev => ({
-        ...prev,
-        turnsTaken: prev.turnsTaken + 1
-      }));
-    }
+    const engine = combatEngineRef.current;
+    if (!engine) return;
+    engine.endTurn();
+    setStats(prev => {
+      const next = { ...prev, turnsTaken: prev.turnsTaken + 1 };
+      statsRef.current = next;
+      return next;
+    });
   };
 
-  /** Combat Victory Handler: Generates 3 card choices and credits */
+  // --------------------------------------------------------------------------
+  // Victory → rewards → level ups
+  // --------------------------------------------------------------------------
+
   const proceedAfterCombat = () => {
-    if (!currentEnemy) return;
+    const encounter = currentEncounterRef.current;
+    const engine = combatEngineRef.current;
+    if (!encounter || victoryProcessedRef.current) return;
+    if (engine && engine.getState().result !== 'VICTORY') return;
+    victoryProcessedRef.current = true;
 
-    let creditsAwarded = currentEnemy.rewards.credits;
-    if (implants.some(i => i.effectId === 'BONUS_CREDITS')) {
-      creditsAwarded = Math.round(creditsAwarded * 1.4);
-    }
-    setCredits(prev => prev + creditsAwarded);
+    // Exactly the numbers the victory overlay showed (see computeCombatRewards).
+    const rewards =
+      combatRewardsRef.current ??
+      (engine ? computeCombatRewards(engine.getState()) : null) ??
+      getEncounterRewards(encounter.id);
+    const creditsAwarded = rewards.credits;
+    const newCredits = creditsRef.current + creditsAwarded;
+    setCredits(newCredits);
+    creditsRef.current = newCredits;
 
-    setStats(prev => ({
-      ...prev,
-      enemiesDefeated: prev.enemiesDefeated + 1,
-      creditsEarned: prev.creditsEarned + creditsAwarded
-    }));
+    // XP and level ups
+    const xpAwarded = rewards.xp;
+    const newXp = xpRef.current + xpAwarded;
+    const newLevel = Math.min(MAX_LEVEL, getLevelForXp(newXp));
+    const gainedLevels = Math.max(0, newLevel - levelRef.current);
+    setXp(newXp);
+    xpRef.current = newXp;
+    setLevel(newLevel);
+    levelRef.current = newLevel;
+    const newPending = pendingLevelUpsRef.current + gainedLevels;
+    setPendingLevelUps(newPending);
+    pendingLevelUpsRef.current = newPending;
 
-    if (currentEnemy.id === 'SINGULARITY_CORE') {
+    const defeated = engine?.getState().defeatedEnemies ?? [];
+    const killedCount = defeated.filter(e => !e.isSummon).length || defeated.length;
+    const newStats: RunStatistics = {
+      ...statsRef.current,
+      enemiesDefeated: statsRef.current.enemiesDefeated + killedCount,
+      creditsEarned: statsRef.current.creditsEarned + creditsAwarded,
+      damageDealt: statsRef.current.damageDealt + (engine?.getDamageDealt() ?? 0),
+      xpEarned: statsRef.current.xpEarned + xpAwarded,
+      highestLevel: Math.max(statsRef.current.highestLevel, newLevel)
+    };
+    setStats(newStats);
+    statsRef.current = newStats;
+
+    // Final boss ends the run.
+    const isFinalBoss =
+      encounter.tier === 'BOSS' &&
+      (encounter.id.includes('SINGULARITY_CORE') ||
+        defeated.some(e => e.id === 'SINGULARITY_CORE') ||
+        sectorIdRef.current >= SECTORS.length);
+    if (isFinalBoss) {
       awardVoidShards(true);
       clearActiveRun();
       setScreen('VICTORY');
       return;
     }
 
-    // Generate 3 cards
-    const allCardKeys = Object.keys(CARD_DATABASE).filter(k => 
-      CARD_DATABASE[k].type !== 'MALWARE'
+    const nodeId = activeNodeIdRef.current ?? encounter.id;
+    const cards = generateCardRewards(
+      nodeRng(nodeId, 'cards'),
+      selectedClassRef.current?.id ?? 'CYBER_OPERATIVE',
+      encounter.tier
     );
-    const shuffledKeys = [...allCardKeys].sort(() => Math.random() - 0.5);
-    const selected3 = shuffledKeys.slice(0, 3).map(k => createCardInstance(k));
-    setCardRewardChoices(selected3);
+    setCardRewardChoices(cards);
+    cardRewardChoicesRef.current = cards;
 
-    // If elite or boss, award implant
-    if (currentEnemy.isElite || currentEnemy.isBoss) {
-      const allImplantKeys = Object.keys(IMPLANTS_DATABASE).filter(k => 
-        !implants.some(imp => imp.id === k)
+    let implantChoices: CyberwareImplant[] = [];
+    if (encounter.tier === 'ELITE' || encounter.tier === 'BOSS') {
+      implantChoices = generateImplantChoices(
+        nodeRng(nodeId, 'implants'),
+        implantsRef.current.map(i => i.id)
       );
-      if (allImplantKeys.length > 0) {
-        const randomImpKey = allImplantKeys[Math.floor(Math.random() * allImplantKeys.length)];
-        setImplantReward(IMPLANTS_DATABASE[randomImpKey]);
-      } else {
-        setImplantReward(null);
-      }
-    } else {
-      setImplantReward(null);
     }
+    setImplantRewardChoices(implantChoices);
+    implantRewardChoicesRef.current = implantChoices;
 
     setScreen('REWARD');
+    persistActiveRun('REWARD', {
+      credits: newCredits,
+      xp: newXp,
+      level: newLevel,
+      pendingLevelUps: newPending,
+      cardRewardChoices: cards,
+      implantRewardChoices: implantChoices,
+      stats: newStats
+    });
   };
 
-  /** Completes current active node and returns to map for more exploration (or advances if boss / all complete) */
-  const completeActiveNodeAndReturnOrAdvance = (overrides?: Partial<ActiveRunSaveData>) => {
-    let updatedChoices = [...floorChoices];
-    if (activeNodeId) {
-      updatedChoices = updatedChoices.map(node => 
-        node.id === activeNodeId ? { ...node, isCompleted: true } : node
-      );
-      setFloorChoices(updatedChoices);
+  /** Picks (or skips, with null) the elite/boss implant. Does not close the reward screen. */
+  const claimImplantReward = (implantId: string | null) => {
+    SoundFX.click();
+    if (implantId) {
+      const implant =
+        implantRewardChoicesRef.current.find(i => i.id === implantId) || IMPLANTS_DATABASE[implantId];
+      if (implant) acquireImplant(implant);
+    }
+    setImplantRewardChoices([]);
+    implantRewardChoicesRef.current = [];
+    persistActiveRun(undefined, {
+      implantRewardChoices: [],
+      implants: implantsRef.current,
+      playerHp: playerHpRef.current,
+      playerMaxHp: playerMaxHpRef.current
+    });
+  };
+
+  /** After the card choice: level-up screen if pending, otherwise back to the map. */
+  const finishRewardScreen = () => {
+    setCardRewardChoices([]);
+    cardRewardChoicesRef.current = [];
+    setImplantRewardChoices([]);
+    implantRewardChoicesRef.current = [];
+
+    if (pendingLevelUpsRef.current > 0) {
+      openLevelUpScreen();
+      return;
+    }
+    completeActiveNodeAndReturnOrAdvance({
+      deck: deckRef.current,
+      implants: implantsRef.current,
+      cardRewardChoices: [],
+      implantRewardChoices: []
+    });
+  };
+
+  const openLevelUpScreen = () => {
+    const cls = selectedClassRef.current;
+    const nodeId = activeNodeIdRef.current ?? 'levelup';
+    const choices = rollTalentChoices(
+      nodeRng(nodeId, `talents:${levelRef.current}:${pendingLevelUpsRef.current}`),
+      cls?.id ?? 'CYBER_OPERATIVE',
+      levelRef.current,
+      talentsRef.current.map(t => t.id)
+    );
+    setTalentChoices(choices);
+    talentChoicesRef.current = choices;
+    setScreen('LEVEL_UP');
+    persistActiveRun('LEVEL_UP', {
+      talentChoices: choices,
+      cardRewardChoices: [],
+      implantRewardChoices: []
+    });
+  };
+
+  /**
+   * Applies a talent choice. An unknown/empty id (the UI calls chooseTalent('')
+   * when the pool had nothing left to offer) still consumes the pending level-up
+   * so the LEVEL_UP screen can never soft-lock the run.
+   */
+  const chooseTalent = (talentId: string) => {
+    const talent = talentChoicesRef.current.find(t => t.id === talentId) || TALENTS[talentId];
+    SoundFX.heal();
+
+    let newTalents = talentsRef.current;
+    let maxHp = playerMaxHpRef.current;
+    let hp = playerHpRef.current;
+
+    if (talent) {
+      newTalents = [...talentsRef.current, talent];
+      setTalents(newTalents);
+      talentsRef.current = newTalents;
+
+      if (talent.effectId === 'MAX_HP_UP') {
+        const bonus = talent.value ?? 10;
+        maxHp += bonus;
+        hp = Math.min(maxHp, hp + bonus);
+        setPlayerMaxHp(maxHp);
+        playerMaxHpRef.current = maxHp;
+        setPlayerHp(hp);
+        playerHpRef.current = hp;
+      }
     }
 
-    const currentNode = floorChoices.find(n => n.id === activeNodeId);
-    const isBoss = currentNode?.type === 'BOSS' || currentFloor === 6;
-    const allCompleted = updatedChoices.every(n => n.isCompleted);
+    const remaining = Math.max(0, pendingLevelUpsRef.current - 1);
+    setPendingLevelUps(remaining);
+    pendingLevelUpsRef.current = remaining;
 
-    if (isBoss || allCompleted) {
-      advanceFloor({ floorChoices: updatedChoices, ...overrides });
+    if (remaining > 0) {
+      openLevelUpScreen();
+      return;
+    }
+
+    setTalentChoices([]);
+    talentChoicesRef.current = [];
+    completeActiveNodeAndReturnOrAdvance({
+      talents: newTalents,
+      pendingLevelUps: 0,
+      talentChoices: [],
+      playerHp: hp,
+      playerMaxHp: maxHp
+    });
+  };
+
+  const claimCardReward = (card: Card) => {
+    SoundFX.click();
+    const newCard = createCardInstance(card.baseId, card.level || 0);
+    const newDeck = [...deckRef.current, newCard];
+    setDeck(newDeck);
+    deckRef.current = newDeck;
+    finishRewardScreen();
+  };
+
+  const skipReward = () => {
+    SoundFX.click();
+    finishRewardScreen();
+  };
+
+  // --------------------------------------------------------------------------
+  // Floor / node progression
+  // --------------------------------------------------------------------------
+
+  const completeActiveNodeAndReturnOrAdvance = (overrides?: Partial<ActiveRunSaveData>) => {
+    const previousChoices = floorChoicesRef.current;
+    let updatedChoices = [...previousChoices];
+    const activeId = activeNodeIdRef.current;
+    const activeNode = updatedChoices.find(n => n.id === activeId);
+
+    // v4 SPEC §4: clearing a COMBAT/ELITE/EVENT node raises the alert when some
+    // other node of this floor had already been completed — i.e. the player is
+    // farming the floor instead of moving on. REST/MERCHANT/BOSS never raise it.
+    if (
+      activeNode &&
+      !activeNode.isCompleted &&
+      ALERT_NODE_TYPES.includes(activeNode.type) &&
+      previousChoices.some(n => n.id !== activeId && n.isCompleted && ALERT_NODE_TYPES.includes(n.type))
+    ) {
+      const raised = Math.min(MAX_ALERT, alertRef.current + 1);
+      if (raised !== alertRef.current) {
+        setAlert(raised);
+        alertRef.current = raised;
+        const newStats: RunStatistics = {
+          ...statsRef.current,
+          highestAlert: Math.max(statsRef.current.highestAlert ?? 0, raised)
+        };
+        setStats(newStats);
+        statsRef.current = newStats;
+      }
+    }
+
+    if (activeId) {
+      updatedChoices = updatedChoices.map(node => {
+        if (node.id === activeId) return { ...node, isCompleted: true };
+        // Exclusive groups: taking one path closes the others.
+        if (
+          activeNode?.exclusiveGroup &&
+          node.exclusiveGroup === activeNode.exclusiveGroup &&
+          !node.isCompleted
+        ) {
+          return { ...node, isLocked: true, isAvailable: false };
+        }
+        return node;
+      });
+      setFloorChoices(updatedChoices);
+      floorChoicesRef.current = updatedChoices;
+    }
+
+    const isBoss = activeNode?.type === 'BOSS' || floorRef.current >= 6;
+    const floorDone = updatedChoices.every(n => n.isCompleted || n.isLocked);
+
+    setCurrentEncounter(null);
+    currentEncounterRef.current = null;
+    setCurrentEnemies([]);
+    setCombatEngine(null);
+    combatEngineRef.current = null;
+    setCombatState(null);
+    setCombatRewards(null);
+    combatRewardsRef.current = null;
+
+    if (isBoss || floorDone) {
+      const { floorChoices: _discarded, ...cleanOverrides } = overrides || {};
+      advanceFloor(cleanOverrides);
     } else {
-      // Return to Sector Map so the player can explore remaining nodes on this floor!
       setScreen('SECTOR_MAP');
+      setActiveNodeId(null);
+      activeNodeIdRef.current = null;
       persistActiveRun('SECTOR_MAP', {
         floorChoices: updatedChoices,
+        activeNodeId: null,
+        currentEncounterId: null,
+        currentEvent: null,
+        eventOutcome: null,
         ...overrides
       });
     }
   };
 
-  /** Advance to next floor upon player choice or clearing everything */
+  const advanceFloor = (overrides?: Partial<ActiveRunSaveData>) => {
+    const { floorChoices: _ignored, ...cleanOverrides } = overrides || {};
+    const nextFloor = floorRef.current + 1;
+
+    setCurrentEvent(null);
+    currentEventRef.current = null;
+    setEventOutcome(null);
+    eventOutcomeRef.current = null;
+    setShopInventory(null);
+    shopInventoryRef.current = null;
+    setActiveNodeId(null);
+    activeNodeIdRef.current = null;
+
+    if (nextFloor > 6) {
+      const nextSector = sectorIdRef.current + 1;
+      if (nextSector > SECTORS.length) {
+        awardVoidShards(true);
+        clearActiveRun();
+        setScreen('VICTORY');
+        return;
+      }
+      // Sector transition recovery: arriving at the next sector's floor 1 straight
+      // out of a boss fight was a wall, so the run heals 30% of max HP (SPEC 5).
+      const transitionHeal = Math.round(playerMaxHpRef.current * SECTOR_TRANSITION_HEAL_FRACTION);
+      const healedHp = Math.min(playerMaxHpRef.current, playerHpRef.current + transitionHeal);
+      setPlayerHp(healedHp);
+      playerHpRef.current = healedHp;
+      setCurrentSectorId(nextSector);
+      sectorIdRef.current = nextSector;
+      setCurrentFloor(1);
+      floorRef.current = 1;
+      // v4 SPEC §4: a new sector means a fresh security grid.
+      setAlert(0);
+      alertRef.current = 0;
+      const choices = generateFloorChoices(
+        nextSector,
+        1,
+        floorRng(nextSector, 1),
+        corruptionLevelRef.current,
+        storyFlagsRef.current
+      );
+      setFloorChoices(choices);
+      floorChoicesRef.current = choices;
+      setScreen('SECTOR_MAP');
+      persistActiveRun('SECTOR_MAP', {
+        sectorId: nextSector,
+        floor: 1,
+        alert: 0,
+        playerHp: healedHp,
+        floorChoices: choices,
+        activeNodeId: null,
+        currentEncounterId: null,
+        currentEvent: null,
+        eventOutcome: null,
+        shopInventory: null,
+        ...cleanOverrides
+      });
+      return;
+    }
+
+    setCurrentFloor(nextFloor);
+    floorRef.current = nextFloor;
+    const choices = generateFloorChoices(
+      sectorIdRef.current,
+      nextFloor,
+      floorRng(sectorIdRef.current, nextFloor),
+      corruptionLevelRef.current,
+      storyFlagsRef.current
+    );
+    setFloorChoices(choices);
+    floorChoicesRef.current = choices;
+    setScreen('SECTOR_MAP');
+    persistActiveRun('SECTOR_MAP', {
+      floor: nextFloor,
+      floorChoices: choices,
+      activeNodeId: null,
+      currentEncounterId: null,
+      currentEvent: null,
+      eventOutcome: null,
+      shopInventory: null,
+      ...cleanOverrides
+    });
+  };
+
   const advanceToNextFloor = () => {
     SoundFX.click();
     advanceFloor();
   };
 
-  const claimCardReward = (card: Card) => {
-    SoundFX.click();
-    const newDeck = [...deck, card];
-    setDeck(newDeck);
+  // --------------------------------------------------------------------------
+  // Story events
+  // --------------------------------------------------------------------------
 
-    let newImplants = implants;
-    if (implantReward) {
-      newImplants = [...implants, implantReward];
-      setImplants(newImplants);
-      setStats(prev => ({ ...prev, implantsCollected: prev.implantsCollected + 1 }));
-      setImplantReward(null);
-    }
-
-    completeActiveNodeAndReturnOrAdvance({ deck: newDeck, implants: newImplants });
-  };
-
-  const skipReward = () => {
-    SoundFX.click();
-    let newImplants = implants;
-    if (implantReward) {
-      newImplants = [...implants, implantReward];
-      setImplants(newImplants);
-      setStats(prev => ({ ...prev, implantsCollected: prev.implantsCollected + 1 }));
-      setImplantReward(null);
-    }
-    completeActiveNodeAndReturnOrAdvance({ implants: newImplants });
-  };
-
-  /** Advance to next floor or next Sector and auto-save */
-  const advanceFloor = (overrides?: Partial<ActiveRunSaveData>) => {
-    const nextFloor = currentFloor + 1;
-    if (nextFloor > 6) {
-      const nextSector = currentSectorId + 1;
-      if (nextSector > SECTORS.length) {
-        awardVoidShards(true);
-        clearActiveRun();
-        setScreen('VICTORY');
-      } else {
-        setCurrentSectorId(nextSector);
-        setCurrentFloor(1);
-        const choices = generateFloorChoices(nextSector, 1);
-        setFloorChoices(choices);
-        setScreen('SECTOR_MAP');
-        persistActiveRun('SECTOR_MAP', {
-          sectorId: nextSector,
-          floor: 1,
-          floorChoices: choices,
-          ...overrides
-        });
-      }
-    } else {
-      setCurrentFloor(nextFloor);
-      const choices = generateFloorChoices(currentSectorId, nextFloor);
-      setFloorChoices(choices);
-      setScreen('SECTOR_MAP');
-      persistActiveRun('SECTOR_MAP', {
-        floor: nextFloor,
-        floorChoices: choices,
-        ...overrides
-      });
-    }
-  };
-
-  /** Story Event resolver */
   const resolveEventChoice = (option: StoryEventOption) => {
     SoundFX.click();
-    const isSuccess = Math.random() <= (option.successRate ?? 1.0);
-    const outcome = isSuccess ? option.successOutcome : (option.failureOutcome || option.successOutcome);
+    const eventRng = nodeRng(activeNodeIdRef.current ?? 'event', `event:${option.id}`);
+    const isSuccess = eventRng.next() <= (option.successRate ?? 1.0);
+    const outcome = isSuccess ? option.successOutcome : option.failureOutcome || option.successOutcome;
 
     setEventOutcome(outcome.storyText);
+    eventOutcomeRef.current = outcome.storyText;
 
-    let updatedCredits = credits;
-    let updatedHp = playerHp;
-    let updatedDeck = [...deck];
-    let updatedImplants = [...implants];
+    let updatedCredits = creditsRef.current;
+    let updatedHp = playerHpRef.current;
+    let updatedDeck = [...deckRef.current];
+    let updatedImplants = implantsRef.current;
+    let updatedFlags = storyFlagsRef.current;
+    let updatedClass = selectedClassRef.current;
+
+    // v4 SPEC §3: the outcome's flags drive the rest of the Echo-4 chain, the
+    // encounter variants and the epilogue, so they are merged before anything
+    // else can bail out of this function.
+    if (outcome.setFlags && Object.keys(outcome.setFlags).length > 0) {
+      updatedFlags = { ...storyFlagsRef.current, ...outcome.setFlags };
+      setStoryFlags(updatedFlags);
+      storyFlagsRef.current = updatedFlags;
+    }
+
+    // v4 SPEC §3: Echo's overclock is a permanent weapon buff for the run.
+    if (outcome.weaponDamageDelta && updatedClass) {
+      const weapon: Weapon = {
+        ...updatedClass.weapon,
+        damage: (updatedClass.weapon.damage ?? 0) + outcome.weaponDamageDelta
+      };
+      updatedClass = { ...updatedClass, weapon };
+      setSelectedClass(updatedClass);
+      selectedClassRef.current = updatedClass;
+    }
 
     if (outcome.creditsDelta) {
       updatedCredits = Math.max(0, updatedCredits + outcome.creditsDelta);
       setCredits(updatedCredits);
+      creditsRef.current = updatedCredits;
     }
     if (outcome.hpDelta) {
-      updatedHp = Math.min(playerMaxHp, updatedHp + outcome.hpDelta);
+      updatedHp = Math.min(playerMaxHpRef.current, updatedHp + outcome.hpDelta);
       setPlayerHp(updatedHp);
+      playerHpRef.current = updatedHp;
       if (updatedHp <= 0) {
         handleGameOver();
         return;
       }
     }
     if (outcome.gainCardId) {
-      const newCard = createCardInstance(outcome.gainCardId);
-      updatedDeck.push(newCard);
+      updatedDeck.push(createCardInstance(outcome.gainCardId));
       setDeck(updatedDeck);
+      deckRef.current = updatedDeck;
     }
     if (outcome.gainImplantId && IMPLANTS_DATABASE[outcome.gainImplantId]) {
-      const newImp = IMPLANTS_DATABASE[outcome.gainImplantId];
-      if (!updatedImplants.some(i => i.id === newImp.id)) {
-        updatedImplants.push(newImp);
-        setImplants(updatedImplants);
-      }
+      const result = acquireImplant(IMPLANTS_DATABASE[outcome.gainImplantId]);
+      updatedImplants = result.implants;
+      updatedHp = result.hp;
     }
     if (outcome.removeCardPrompt) {
-      // Remove malware first, or first basic strike if deck > 4
       const malwareIndex = updatedDeck.findIndex(c => c.type === 'MALWARE');
       if (malwareIndex !== -1) {
         updatedDeck = updatedDeck.filter((_, idx) => idx !== malwareIndex);
-        setDeck(updatedDeck);
       } else if (updatedDeck.length > 4) {
-        const strikeIndex = updatedDeck.findIndex(c => c.baseId === 'KINETIC_STRIKE');
-        if (strikeIndex !== -1) {
-          updatedDeck = updatedDeck.filter((_, idx) => idx !== strikeIndex);
-          setDeck(updatedDeck);
-        }
+        let starterIndex = updatedDeck.findIndex(
+          c => c.baseId === 'KINETIC_STRIKE' || c.baseId === 'NANITE_SWARM' || c.baseId === 'VOID_DART'
+        );
+        if (starterIndex === -1) starterIndex = 0;
+        updatedDeck = updatedDeck.filter((_, idx) => idx !== starterIndex);
       }
+      setDeck(updatedDeck);
+      deckRef.current = updatedDeck;
     }
 
-    persistActiveRun(undefined, {
+    persistActiveRun('EVENT', {
       credits: updatedCredits,
       playerHp: updatedHp,
+      playerMaxHp: playerMaxHpRef.current,
       deck: updatedDeck,
-      implants: updatedImplants
+      implants: updatedImplants,
+      currentEvent: currentEventRef.current,
+      eventOutcome: outcome.storyText,
+      storyFlags: updatedFlags,
+      selectedClass: updatedClass ?? undefined
     });
   };
 
   const closeEventModal = () => {
     setEventOutcome(null);
-    completeActiveNodeAndReturnOrAdvance();
+    eventOutcomeRef.current = null;
+    setCurrentEvent(null);
+    currentEventRef.current = null;
+    completeActiveNodeAndReturnOrAdvance({ currentEvent: null, eventOutcome: null });
   };
 
-  // Upgrading a card in deck
+  // --------------------------------------------------------------------------
+  // Deck / shop / rest
+  // --------------------------------------------------------------------------
+
   const upgradeCardInDeck = (cardId: string, isFree: boolean = false): boolean => {
-    const cardIndex = deck.findIndex(c => c.id === cardId);
+    const cardIndex = deckRef.current.findIndex(c => c.id === cardId);
     if (cardIndex === -1) return false;
 
-    const targetCard = deck[cardIndex];
+    const targetCard = deckRef.current[cardIndex];
     if ((targetCard.level || 0) >= 2) {
       SoundFX.errorBuzz();
-      return false; // Capped at Level 2!
+      return false;
     }
 
     let cost = isFree ? 0 : 35;
-    if (!isFree && corruptionLevel >= 3) cost = Math.round(cost * 1.3);
-
-    if (credits < cost) {
+    if (!isFree && corruptionLevelRef.current >= 3) cost = Math.round(cost * 1.3);
+    if (creditsRef.current < cost) {
       SoundFX.errorBuzz();
       return false;
     }
 
     const upgraded = upgradeCard(targetCard);
-    const newDeck = [...deck];
+    const newDeck = [...deckRef.current];
     newDeck[cardIndex] = upgraded;
-    const newCredits = credits - cost;
+    const newCredits = creditsRef.current - cost;
+    hasRestActionTakenRef.current = true;
     setCredits(newCredits);
+    creditsRef.current = newCredits;
     setDeck(newDeck);
+    deckRef.current = newDeck;
     SoundFX.click();
     persistActiveRun(undefined, { deck: newDeck, credits: newCredits });
     return true;
   };
 
-  // Removing a card from deck (Purge)
   const removeCardFromDeck = (cardId: string): boolean => {
-    if (deck.length <= 4) {
+    if (deckRef.current.length <= 4) {
       SoundFX.errorBuzz();
       return false;
     }
-
     let cost = 45;
-    if (corruptionLevel >= 3) cost = Math.round(cost * 1.3);
-
-    if (credits < cost) {
+    if (corruptionLevelRef.current >= 3) cost = Math.round(cost * 1.3);
+    if (creditsRef.current < cost) {
       SoundFX.errorBuzz();
       return false;
     }
+    const targetIndex = deckRef.current.findIndex(c => c.id === cardId);
+    if (targetIndex === -1) return false;
 
-    const newDeck = deck.filter(c => c.id !== cardId);
-    const newCredits = credits - cost;
+    const newDeck = deckRef.current.filter((_, idx) => idx !== targetIndex);
+    const newCredits = creditsRef.current - cost;
     setCredits(newCredits);
+    creditsRef.current = newCredits;
     setDeck(newDeck);
+    deckRef.current = newDeck;
     SoundFX.click();
     persistActiveRun(undefined, { deck: newDeck, credits: newCredits });
     return true;
   };
 
-  // Shop actions (handles Corruption Level 3 inflation)
   const buyCardInShop = (card: Card): boolean => {
     let cost = card.costInShop || 40;
-    if (corruptionLevel >= 3) cost = Math.round(cost * 1.3);
-
-    if (credits < cost) {
+    if (corruptionLevelRef.current >= 3) cost = Math.round(cost * 1.3);
+    if (creditsRef.current < cost) {
       SoundFX.errorBuzz();
       return false;
     }
-    const newCredits = credits - cost;
-    const newDeck = [...deck, card];
+    const newCredits = creditsRef.current - cost;
+    const cardToAdd = deckRef.current.some(c => c.id === card.id)
+      ? createCardInstance(card.baseId, card.level || 0)
+      : card;
+    const newDeck = [...deckRef.current, cardToAdd];
     setCredits(newCredits);
+    creditsRef.current = newCredits;
     setDeck(newDeck);
+    deckRef.current = newDeck;
+
+    // Sold out: remove it from the persisted inventory.
+    const inventory = shopInventoryRef.current;
+    const newInventory: ShopInventory | null = inventory
+      ? { ...inventory, cards: inventory.cards.filter(c => c.id !== card.id) }
+      : null;
+    setShopInventory(newInventory);
+    shopInventoryRef.current = newInventory;
+
     SoundFX.click();
-    persistActiveRun(undefined, { credits: newCredits, deck: newDeck });
+    persistActiveRun(undefined, { credits: newCredits, deck: newDeck, shopInventory: newInventory });
     return true;
   };
 
   const buyImplantInShop = (implant: CyberwareImplant): boolean => {
     let cost = implant.costInShop || 75;
-    if (corruptionLevel >= 3) cost = Math.round(cost * 1.3);
-
-    if (credits < cost || implants.some(i => i.id === implant.id)) {
+    if (corruptionLevelRef.current >= 3) cost = Math.round(cost * 1.3);
+    if (creditsRef.current < cost || implantsRef.current.some(i => i.id === implant.id)) {
       SoundFX.errorBuzz();
       return false;
     }
-    const newCredits = credits - cost;
-    const newImplants = [...implants, implant];
+    const newCredits = creditsRef.current - cost;
     setCredits(newCredits);
-    setImplants(newImplants);
+    creditsRef.current = newCredits;
+    const result = acquireImplant(implant);
+
+    const inventory = shopInventoryRef.current;
+    const newInventory: ShopInventory | null = inventory
+      ? { ...inventory, implants: inventory.implants.filter(i => i.id !== implant.id) }
+      : null;
+    setShopInventory(newInventory);
+    shopInventoryRef.current = newInventory;
+
     SoundFX.click();
-    persistActiveRun(undefined, { credits: newCredits, implants: newImplants });
+    persistActiveRun(undefined, {
+      credits: newCredits,
+      implants: result.implants,
+      playerHp: result.hp,
+      playerMaxHp: result.maxHp,
+      shopInventory: newInventory
+    });
+    return true;
+  };
+
+  // --------------------------------------------------------------------------
+  // Forge: enchantments, transformation and weapons (v4, SPEC §1 and §5)
+  // --------------------------------------------------------------------------
+
+  /**
+   * The offers for one deck card. They are rolled from the node rng (so they are
+   * stable for a given visit even before they are stored) and written into
+   * `shopInventory.enchantOffers` so a reload can never reroll them.
+   * The forge may ask for offers while rendering, so the React state update is
+   * deferred to a microtask; the ref and the save are what the rest of the
+   * context reads, and both are correct immediately.
+   */
+  const getEnchantmentOffers = (cardId: string): EnchantmentDefinition[] => {
+    const card = deckRef.current.find(c => c.id === cardId);
+    if (!card) return [];
+
+    const inventory = shopInventoryRef.current;
+    const stored = inventory?.enchantOffers?.[cardId];
+    if (stored) {
+      return stored.map(id => ENCHANTMENTS[id]).filter((e): e is EnchantmentDefinition => !!e);
+    }
+
+    const offers: EnchantmentDefinition[] = rollEnchantmentOffers(
+      nodeRng(activeNodeIdRef.current ?? 'forge', `enchant:${cardId}`),
+      card
+    );
+    if (inventory) {
+      const offerIds = offers.map(o => o.id);
+      const stamp = (base: ShopInventory): ShopInventory => ({
+        ...base,
+        enchantOffers: { ...(base.enchantOffers ?? {}), [cardId]: offerIds }
+      });
+      shopInventoryRef.current = stamp(inventory);
+      queueMicrotask(() => {
+        const latest = shopInventoryRef.current;
+        if (!latest) return;
+        const merged = stamp(latest);
+        shopInventoryRef.current = merged;
+        setShopInventory(merged);
+        persistActiveRun(undefined, { shopInventory: merged });
+      });
+    }
+    return offers;
+  };
+
+  /** Bakes one enchantment into a deck card. A card can only ever carry one. */
+  const enchantCardInDeck = (cardId: string, enchantmentId: EnchantmentId): boolean => {
+    const cardIndex = deckRef.current.findIndex(c => c.id === cardId);
+    if (cardIndex === -1) {
+      SoundFX.errorBuzz();
+      return false;
+    }
+    const targetCard = deckRef.current[cardIndex];
+    if (targetCard.enchantment || !canEnchant(targetCard, enchantmentId)) {
+      SoundFX.errorBuzz();
+      return false;
+    }
+    const cost = forgePrice(ENCHANT_PRICE);
+    if (creditsRef.current < cost) {
+      SoundFX.errorBuzz();
+      return false;
+    }
+
+    const newDeck = [...deckRef.current];
+    newDeck[cardIndex] = applyEnchantment(targetCard, enchantmentId);
+    const newCredits = creditsRef.current - cost;
+    hasRestActionTakenRef.current = true;
+    setCredits(newCredits);
+    creditsRef.current = newCredits;
+    setDeck(newDeck);
+    deckRef.current = newDeck;
+
+    SoundFX.enchant();
+    persistActiveRun(undefined, {
+      deck: newDeck,
+      credits: newCredits,
+      shopInventory: shopInventoryRef.current
+    });
+    return true;
+  };
+
+  /** Rerolls a deck card into a different card of the same rarity. */
+  const transformCardInDeck = (cardId: string): boolean => {
+    const cardIndex = deckRef.current.findIndex(c => c.id === cardId);
+    if (cardIndex === -1) {
+      SoundFX.errorBuzz();
+      return false;
+    }
+    const cost = forgePrice(TRANSFORM_PRICE);
+    if (creditsRef.current < cost) {
+      SoundFX.errorBuzz();
+      return false;
+    }
+    const targetCard = deckRef.current[cardIndex];
+    const transformed = transformCard(
+      nodeRng(activeNodeIdRef.current ?? 'forge', `transform:${cardId}`),
+      targetCard,
+      selectedClassRef.current?.id ?? 'CYBER_OPERATIVE'
+    );
+    if (!transformed) {
+      SoundFX.errorBuzz();
+      return false;
+    }
+
+    const newDeck = [...deckRef.current];
+    newDeck[cardIndex] = transformed;
+    const newCredits = creditsRef.current - cost;
+    hasRestActionTakenRef.current = true;
+    setCredits(newCredits);
+    creditsRef.current = newCredits;
+    setDeck(newDeck);
+    deckRef.current = newDeck;
+
+    // The old card is gone: its enchantment offers no longer describe anything.
+    const inventory = shopInventoryRef.current;
+    let newInventory = inventory;
+    if (inventory?.enchantOffers && inventory.enchantOffers[cardId]) {
+      const { [cardId]: _consumed, ...remaining } = inventory.enchantOffers;
+      newInventory = { ...inventory, enchantOffers: remaining };
+      setShopInventory(newInventory);
+      shopInventoryRef.current = newInventory;
+    }
+
+    SoundFX.enchant();
+    persistActiveRun(undefined, {
+      deck: newDeck,
+      credits: newCredits,
+      shopInventory: newInventory
+    });
+    return true;
+  };
+
+  /**
+   * Buys the weapon the forge is offering this visit. The meta WEAPON_OVERCLOCK
+   * bonus is re-applied exactly as `startRun` does, so a bought weapon is worth
+   * the same as one the class started with.
+   */
+  const buyWeaponInShop = (weaponId: string): boolean => {
+    const inventory = shopInventoryRef.current;
+    const offer = inventory?.weapon ?? null;
+    const cls = selectedClassRef.current;
+    if (!inventory || !offer || offer.id !== weaponId || !cls) {
+      SoundFX.errorBuzz();
+      return false;
+    }
+    const cost = forgePrice(offer.costInShop ?? WEAPONS[weaponId]?.costInShop ?? DEFAULT_WEAPON_COST);
+    if (creditsRef.current < cost) {
+      SoundFX.errorBuzz();
+      return false;
+    }
+
+    const weaponOverclock = (metaState.upgrades['WEAPON_OVERCLOCK'] || 0) * 2;
+    const newWeapon: Weapon = {
+      ...offer,
+      currentCooldown: 0,
+      damage: offer.damage ? offer.damage + weaponOverclock : undefined,
+      shield: offer.shield ? offer.shield + weaponOverclock : undefined
+    };
+    const newClass: CharacterClass = { ...cls, weapon: newWeapon };
+    const newCredits = creditsRef.current - cost;
+    const newInventory: ShopInventory = { ...inventory, weapon: null };
+
+    hasRestActionTakenRef.current = true;
+    setSelectedClass(newClass);
+    selectedClassRef.current = newClass;
+    setCredits(newCredits);
+    creditsRef.current = newCredits;
+    setShopInventory(newInventory);
+    shopInventoryRef.current = newInventory;
+
+    SoundFX.click();
+    persistActiveRun(undefined, {
+      selectedClass: newClass,
+      credits: newCredits,
+      shopInventory: newInventory
+    });
     return true;
   };
 
   const restHeal = () => {
-    const healVal = Math.round(playerMaxHp * 0.25);
-    setPlayerHp(prev => Math.min(playerMaxHp, prev + healVal));
+    const healVal = Math.round(playerMaxHpRef.current * REST_HEAL_FRACTION);
+    const newHp = Math.min(playerMaxHpRef.current, playerHpRef.current + healVal);
+    hasRestActionTakenRef.current = true;
+    setPlayerHp(newHp);
+    playerHpRef.current = newHp;
     SoundFX.heal();
-    completeActiveNodeAndReturnOrAdvance();
+    completeActiveNodeAndReturnOrAdvance({ playerHp: newHp });
   };
 
   const leaveRestOrShop = () => {
     SoundFX.click();
-    completeActiveNodeAndReturnOrAdvance();
+    const currentNode = floorChoicesRef.current.find(n => n.id === activeNodeIdRef.current);
+    if (currentNode?.type === 'REST' && !hasRestActionTakenRef.current) {
+      // Left the rest station without using it: the node stays available.
+      setScreen('SECTOR_MAP');
+      setActiveNodeId(null);
+      activeNodeIdRef.current = null;
+      persistActiveRun('SECTOR_MAP', { activeNodeId: null });
+      return;
+    }
+    setShopInventory(null);
+    shopInventoryRef.current = null;
+    completeActiveNodeAndReturnOrAdvance({ shopInventory: null });
   };
 
   const restartRun = () => {
     clearActiveRun();
     setScreen('CLASS_SELECT');
   };
+
+  const xpToNextLevel =
+    level >= MAX_LEVEL
+      ? null
+      : {
+          current: xp - (XP_THRESHOLDS[level - 1] ?? 0),
+          required: (XP_THRESHOLDS[level] ?? 0) - (XP_THRESHOLDS[level - 1] ?? 0)
+        };
 
   return (
     <GameContext.Provider
@@ -820,14 +1852,26 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         implants,
         corruptionLevel,
         setCorruptionLevel,
-        currentEnemy,
+        seed,
+        storyFlags,
+        alert,
+        xp,
+        level,
+        talents,
+        pendingLevelUps,
+        talentChoices,
+        xpToNextLevel,
+        currentEncounter,
+        currentEnemies,
+        combatRewards,
         currentEvent,
         eventOutcome,
         combatEngine,
         combatState,
         floorChoices,
         cardRewardChoices,
-        implantReward,
+        implantRewardChoices,
+        shopInventory,
         isDeckModalOpen,
         isImplantsModalOpen,
         isQuantumModalOpen,
@@ -852,12 +1896,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         startRun,
         selectNode,
         advanceToNextFloor,
+        selectTarget,
         playCard,
         useWeapon,
         endTurn,
         proceedAfterCombat,
+        claimImplantReward,
         claimCardReward,
         skipReward,
+        chooseTalent,
         resolveEventChoice,
         closeEventModal,
         upgradeCardInDeck,
@@ -866,7 +1913,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         buyImplantInShop,
         restHeal,
         leaveRestOrShop,
-        restartRun
+        restartRun,
+        getEnchantmentOffers,
+        enchantCardInDeck,
+        transformCardInDeck,
+        buyWeaponInShop
       }}
     >
       {children}

@@ -40,6 +40,25 @@ export interface BeamFX {
   lifetime: number;
 }
 
+/**
+ * Logical spawn point for an effect. The engine has no idea where anything is
+ * drawn, so it names the combatant instead of guessing pixels; the FX singleton
+ * resolves it against the live DOM at spawn time (see `resolveAnchor`).
+ */
+export type FXAnchor =
+  | { kind: 'enemy'; instanceId: string }
+  | { kind: 'player' };
+
+interface ResolvedPoint {
+  x: number;
+  y: number;
+  /** True when the point came from a real DOM rect rather than the fallback. */
+  resolved: boolean;
+}
+
+/** Attribute-value escape for `[data-enemy-id="…"]` selectors. */
+const escapeAttrValue = (value: string): string => value.replace(/["\\]/g, '\\$&');
+
 class ParticleFXEngine {
   private floatingTexts: FloatingText[] = [];
   private particles: Particle[] = [];
@@ -59,12 +78,68 @@ class ParticleFXEngine {
     }
   }
 
+  /**
+   * Turns an anchor into canvas-local coordinates using the anchored element's
+   * bounding rect. Falls back to the supplied coordinates whenever that is not
+   * possible: no anchor, no DOM (headless scripts), no mounted canvas, or the
+   * element is not on screen.
+   */
+  public resolveAnchor(
+    anchor: FXAnchor | undefined,
+    fallbackX: number,
+    fallbackY: number
+  ): ResolvedPoint {
+    const fallback: ResolvedPoint = { x: fallbackX, y: fallbackY, resolved: false };
+    if (!anchor) return fallback;
+    if (typeof document === 'undefined' || !this.canvas) return fallback;
+
+    const selector =
+      anchor.kind === 'enemy'
+        ? `[data-enemy-id="${escapeAttrValue(anchor.instanceId)}"]`
+        : '[data-player-anchor]';
+
+    let el: Element | null = null;
+    try {
+      el = document.querySelector(selector);
+    } catch {
+      return fallback;
+    }
+    if (!el) return fallback;
+
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return fallback;
+
+    const canvasRect = this.canvas.getBoundingClientRect();
+    // The backing store may not match the CSS box; scale so the FX land where
+    // the element actually is.
+    const scaleX = canvasRect.width > 0 ? this.canvas.width / canvasRect.width : 1;
+    const scaleY = canvasRect.height > 0 ? this.canvas.height / canvasRect.height : 1;
+
+    return {
+      x: (rect.left + rect.width / 2 - canvasRect.left) * scaleX,
+      y: (rect.top + rect.height / 2 - canvasRect.top) * scaleY,
+      resolved: true
+    };
+  }
+
+  /**
+   * @param x/y            fallback coordinates (used when the anchor misses)
+   * @param anchor         combatant to spawn on, resolved against the DOM
+   * @param anchorOffsetY  nudge applied only to anchored spawns, so stacked
+   *                       texts (absorb / damage) do not land on top of each other
+   */
   public addDamageText(
-    x: number, 
-    y: number, 
-    amount: number | string, 
-    type: 'DAMAGE' | 'CRIT' | 'SHIELD' | 'HEAL' | 'BURN' | 'CORROSION' | 'EVADE' | 'EMP'
+    x: number,
+    y: number,
+    amount: number | string,
+    type: 'DAMAGE' | 'CRIT' | 'SHIELD' | 'HEAL' | 'BURN' | 'CORROSION' | 'EVADE' | 'EMP',
+    anchor?: FXAnchor,
+    anchorOffsetY: number = 0
   ) {
+    const point = this.resolveAnchor(anchor, x, y);
+    x = point.x;
+    y = point.resolved ? point.y + anchorOffsetY : point.y;
+
     let color = '#ef4444';
     let fontSize = 26;
     let isCrit = false;
@@ -149,10 +224,16 @@ class ParticleFXEngine {
     }
   }
 
-  public spawnShieldRipple(x: number, y: number, color: string = '#00f0ff') {
+  public spawnShieldRipple(
+    x: number,
+    y: number,
+    color: string = '#00f0ff',
+    anchor?: FXAnchor
+  ) {
+    const point = this.resolveAnchor(anchor, x, y);
     this.particles.push({
-      x,
-      y,
+      x: point.x,
+      y: point.y,
       vx: 0,
       vy: 0,
       size: 15,
@@ -163,18 +244,28 @@ class ParticleFXEngine {
     });
   }
 
-  public spawnLaserBeam(startX: number, startY: number, endX: number, endY: number, color: string = '#00f0ff') {
+  public spawnLaserBeam(
+    startX: number,
+    startY: number,
+    endX: number,
+    endY: number,
+    color: string = '#00f0ff',
+    startAnchor?: FXAnchor,
+    endAnchor?: FXAnchor
+  ) {
+    const from = this.resolveAnchor(startAnchor, startX, startY);
+    const to = this.resolveAnchor(endAnchor, endX, endY);
     this.beams.push({
-      startX,
-      startY,
-      endX,
-      endY,
+      startX: from.x,
+      startY: from.y,
+      endX: to.x,
+      endY: to.y,
       color,
       width: 4,
       alpha: 1.0,
       lifetime: 10
     });
-    this.spawnImpactSparks(endX, endY, color, 16);
+    this.spawnImpactSparks(to.x, to.y, color, 16);
   }
 
   private startLoop() {

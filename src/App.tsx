@@ -7,6 +7,7 @@ import { StoryEventModal } from './components/exploration/StoryEventModal';
 import { CyberForgeModal } from './components/exploration/CyberForgeModal';
 import { RestStationModal } from './components/exploration/RestStationModal';
 import { RewardModal } from './components/exploration/RewardModal';
+import { LevelUpModal } from './components/meta/LevelUpModal';
 import { GameOverModal } from './components/meta/GameOverModal';
 import { VictoryModal } from './components/meta/VictoryModal';
 import { DeckInspectorModal } from './components/meta/DeckInspectorModal';
@@ -27,6 +28,7 @@ const MainView: React.FC = () => {
       {screen === 'MERCHANT' && <CyberForgeModal />}
       {screen === 'REST' && <RestStationModal />}
       {screen === 'REWARD' && <RewardModal />}
+      {screen === 'LEVEL_UP' && <LevelUpModal />}
       {screen === 'GAME_OVER' && <GameOverModal />}
       {screen === 'VICTORY' && <VictoryModal />}
 

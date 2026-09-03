@@ -24,24 +24,24 @@ export const HandView: React.FC<HandViewProps> = ({
   onPlayCard
 }) => {
   return (
-    <div className="relative w-full max-w-4xl mx-auto px-2 pb-2 pt-1 flex flex-col items-center">
+    <div className="relative w-full max-w-4xl mx-auto px-2 pb-1 pt-0.5 flex flex-col items-center">
       {/* Piles telemetry indicators */}
-      <div className="w-full flex items-center justify-between text-xs font-mono text-slate-400 px-4 mb-2">
-        <div className="flex items-center gap-1.5 bg-slate-900/80 border border-slate-700/60 px-2.5 py-1 rounded-full shadow">
-          <Layers className="w-3.5 h-3.5 text-cyan-400" />
+      <div className="w-full flex items-center justify-between text-[11px] font-mono text-slate-400 px-3 mb-1">
+        <div className="flex items-center gap-1 bg-slate-900/80 border border-slate-700/60 px-2 py-0.5 rounded-full shadow">
+          <Layers className="w-3 h-3 text-cyan-400" />
           <span>Robo:</span>
           <span className="font-bold text-cyan-300">{drawCount}</span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           {exhaustCount > 0 && (
-            <div className="flex items-center gap-1.5 bg-slate-900/80 border border-purple-800/60 px-2.5 py-1 rounded-full shadow text-purple-300">
+            <div className="flex items-center gap-1 bg-slate-900/80 border border-purple-800/60 px-2 py-0.5 rounded-full shadow text-purple-300">
               <span>Purgadas:</span>
               <span className="font-bold text-purple-400">{exhaustCount}</span>
             </div>
           )}
-          <div className="flex items-center gap-1.5 bg-slate-900/80 border border-slate-700/60 px-2.5 py-1 rounded-full shadow">
-            <Trash2 className="w-3.5 h-3.5 text-amber-400" />
+          <div className="flex items-center gap-1 bg-slate-900/80 border border-slate-700/60 px-2 py-0.5 rounded-full shadow">
+            <Trash2 className="w-3 h-3 text-amber-400" />
             <span>Descarte:</span>
             <span className="font-bold text-amber-300">{discardCount}</span>
           </div>
@@ -49,7 +49,7 @@ export const HandView: React.FC<HandViewProps> = ({
       </div>
 
       {/* Hand Cards Fan Container */}
-      <div className="relative w-full min-h-[16rem] sm:min-h-[18rem] flex items-end justify-center overflow-visible pb-1">
+      <div className="relative w-full min-h-[16rem] sm:min-h-[18rem] flex items-end justify-center overflow-visible pb-0.5">
         {hand.length === 0 ? (
           <div className="text-sm font-mono text-slate-500 py-12 italic">
             [Mano vacía - Pasa de turno o roba cartas]

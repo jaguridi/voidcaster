@@ -1,0 +1,3253 @@
+{
+  "cards": [
+    {
+      "baseId": "KINETIC_STRIKE",
+      "name": "Disparo Balístico",
+      "energyType": "KINETIC",
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "damage": 6,
+      "description": "Inflige 6 de daño.",
+      "flavorText": "Plomo acelerado por pólvora electromagnética."
+    },
+    {
+      "baseId": "HEAVY_BASH",
+      "name": "Golpe de Escudo Hidráulico",
+      "energyType": "KINETIC",
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 10,
+      "shield": 4,
+      "description": "Inflige 10 de daño. Genera 4 de Escudo.",
+      "flavorText": "El peso de un exoesqueleto industrial a máxima potencia."
+    },
+    {
+      "baseId": "BREACHING_ROUND",
+      "name": "Proyectil Perforante",
+      "energyType": "KINETIC",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "damage": 8,
+      "keywords": [
+        "PIERCE"
+      ],
+      "description": "Inflige 8 de daño. Ignora el Escudo (Perforante).",
+      "flavorText": "Núcleo de uranio empobrecido diseñado para atravesar titanio."
+    },
+    {
+      "baseId": "RIOT_BARRIER",
+      "name": "Barrera Antimotines",
+      "energyType": "KINETIC",
+      "type": "PROTOCOL",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 8,
+      "description": "Genera 8 de Escudo.",
+      "flavorText": "Blindaje balístico templado en los hornos de la estación."
+    },
+    {
+      "baseId": "FORTIFY_EXO",
+      "name": "Blindaje de Exoesqueleto",
+      "energyType": "KINETIC",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "SELF",
+      "energyCost": 2,
+      "shield": 14,
+      "selfStatusesApplied": [
+        {
+          "type": "REGENERATION",
+          "value": 2
+        }
+      ],
+      "description": "Genera 14 de Escudo. Ganas 2 de Regeneración.",
+      "flavorText": "Sellado hermético y presurización de servomotores."
+    },
+    {
+      "baseId": "SHRAPNEL_BURST",
+      "name": "Ráfaga de Metralla",
+      "energyType": "KINETIC",
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "damage": 4,
+      "hits": 2,
+      "statusesApplied": [
+        {
+          "type": "VULNERABLE",
+          "value": 1
+        }
+      ],
+      "description": "Inflige 4 de daño 2 veces (8 en total). Aplica 1 de Vulnerable al objetivo.",
+      "flavorText": "Micro-fragmentos afilados como cuchillas."
+    },
+    {
+      "baseId": "SEISMIC_SLAM",
+      "name": "Impacto Sísmico",
+      "energyType": "KINETIC",
+      "type": "ATTACK",
+      "rarity": "RARE",
+      "target": "ENEMY",
+      "energyCost": 3,
+      "damage": 22,
+      "description": "Inflige 22 de daño. Si el objetivo tiene Escudo: +8 de daño.",
+      "flavorText": "Descarga piezoeléctrica transmitida a través del suelo de la estación."
+    },
+    {
+      "baseId": "COUNTER_STRIKE",
+      "name": "Protocolo Contragolpe",
+      "energyType": "KINETIC",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 6,
+      "selfStatusesApplied": [
+        {
+          "type": "OVERCLOCK",
+          "value": 4
+        }
+      ],
+      "description": "Genera 6 de Escudo. Ganas 4 de Sobrecarga.",
+      "flavorText": "Anticipa la trayectoria del agresor y prepara la réplica."
+    },
+    {
+      "baseId": "BATTERING_RAM",
+      "name": "Ariete Neumático",
+      "energyType": "KINETIC",
+      "type": "ATTACK",
+      "rarity": "RARE",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 16,
+      "statusesApplied": [
+        {
+          "type": "WEAK",
+          "value": 2
+        }
+      ],
+      "description": "Inflige 16 de daño. Aplica 2 de Débil al objetivo.",
+      "flavorText": "Pistón neumático calibre industrial montado en el brazo."
+    },
+    {
+      "baseId": "JUGGERNAUT_STRIDE",
+      "name": "Paso del Juggernaut",
+      "energyType": "KINETIC",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "SELF",
+      "energyCost": 2,
+      "shield": 12,
+      "selfStatusesApplied": [
+        {
+          "type": "OVERCLOCK",
+          "value": 6
+        }
+      ],
+      "description": "Genera 12 de Escudo. Ganas 6 de Sobrecarga.",
+      "flavorText": "La masa colosal del exoesqueleto gana inercia imparable."
+    },
+    {
+      "baseId": "CONCUSSIVE_CHARGE",
+      "name": "Carga Conmocionante",
+      "energyType": "KINETIC",
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "damage": 7,
+      "description": "Inflige 7 de daño. Si el objetivo tiene Escudo: +5 de daño.",
+      "flavorText": "Onda expansiva que resquebraja cualquier aleación."
+    },
+    {
+      "baseId": "TITAN_FIST",
+      "name": "Puño de Titán Hidráulico",
+      "energyType": "KINETIC",
+      "type": "ATTACK",
+      "rarity": "RARE",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 16,
+      "keywords": [
+        "EXECUTE"
+      ],
+      "description": "Inflige 16 de daño. Ejecutar: ×2 de daño si el objetivo está bajo 30% de HP.",
+      "flavorText": "Impacto industrial a quemarropa sin posibilidad de supervivencia."
+    },
+    {
+      "baseId": "FLAK_JACKET",
+      "name": "Chaleco de Nanofibras",
+      "energyType": "KINETIC",
+      "type": "PROTOCOL",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 7,
+      "keywords": [
+        "RETAIN"
+      ],
+      "description": "Genera 7 de Escudo. Retener: permanece en tu mano.",
+      "flavorText": "Fibras balísticas que absorben la metralla."
+    },
+    {
+      "baseId": "GAUSS_SNIPER_SHOT",
+      "name": "Disparo Francotirador Gauss",
+      "energyType": "KINETIC",
+      "type": "ATTACK",
+      "rarity": "RARE",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 18,
+      "keywords": [
+        "PIERCE"
+      ],
+      "description": "Inflige 18 de daño. Ignora el Escudo (Perforante). Si el objetivo tiene Escudo: +8 de daño.",
+      "flavorText": "El proyectil de tungsteno acelera a Mach 7."
+    },
+    {
+      "baseId": "REACTIVE_PARRY",
+      "name": "Parada Balística Reactiva",
+      "energyType": "KINETIC",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 7,
+      "selfStatusesApplied": [
+        {
+          "type": "CLOAK",
+          "value": 1
+        }
+      ],
+      "description": "Genera 7 de Escudo. Ganas 1 de Camuflaje.",
+      "flavorText": "Desvía la trayectoria con actuadores hidráulicos."
+    },
+    {
+      "baseId": "ORBITAL_BOMBARDMENT",
+      "name": "Bombardeo Orbital Masivo",
+      "energyType": "KINETIC",
+      "type": "ATTACK",
+      "rarity": "LEGENDARY",
+      "target": "ENEMY",
+      "energyCost": 3,
+      "damage": 30,
+      "keywords": [
+        "PURGE"
+      ],
+      "statusesApplied": [
+        {
+          "type": "VULNERABLE",
+          "value": 3
+        }
+      ],
+      "description": "Inflige 30 de daño. Aplica 3 de Vulnerable al objetivo. Agotar (Purga).",
+      "flavorText": "Transmisión directa a las baterías orbitales."
+    },
+    {
+      "baseId": "CONCUSSION_BLAST",
+      "name": "Ráfaga Conmocionante",
+      "energyType": "KINETIC",
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "damage": 8,
+      "statusesApplied": [
+        {
+          "type": "WEAK",
+          "value": 2
+        }
+      ],
+      "description": "Inflige 8 de daño. Aplica 2 de Débil al objetivo.",
+      "flavorText": "Ondas de choque acústicas que aturden los sensores."
+    },
+    {
+      "baseId": "FLAK_CANNON",
+      "name": "Cañón Antiaéreo Flak",
+      "energyType": "KINETIC",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ALL_ENEMIES",
+      "energyCost": 2,
+      "damage": 9,
+      "shield": 5,
+      "description": "ÁREA. Inflige 9 de daño a cada enemigo. Genera 5 de Escudo.",
+      "flavorText": "Nube de fragmentos de acero templado que barre el pasillo entero."
+    },
+    {
+      "baseId": "RELOAD_PROTOCOL",
+      "name": "Protocolo de Recarga Rápida",
+      "energyType": "KINETIC",
+      "type": "TACTICAL",
+      "rarity": "UNCOMMON",
+      "target": "SELF",
+      "energyCost": 0,
+      "keywords": [
+        "PURGE"
+      ],
+      "selfStatusesApplied": [
+        {
+          "type": "OVERCLOCK",
+          "value": 4
+        }
+      ],
+      "description": "Ganas 4 de Sobrecarga. Roba 2 cartas. Agotar (Purga).",
+      "flavorText": "Cargadores magnéticos sincronizados."
+    },
+    {
+      "baseId": "JUGGERNAUT_PLATING",
+      "name": "Blindaje de Juggernaut",
+      "energyType": "KINETIC",
+      "type": "PROTOCOL",
+      "rarity": "RARE",
+      "target": "SELF",
+      "energyCost": 2,
+      "shield": 16,
+      "keywords": [
+        "RETAIN"
+      ],
+      "description": "Genera 16 de Escudo. Retener: permanece en tu mano.",
+      "flavorText": "Placas reforzadas diseñadas para resistir artillería pesada."
+    },
+    {
+      "baseId": "SPIKE_PLATING",
+      "name": "Blindaje de Púas Reactivas",
+      "energyType": "KINETIC",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "SELF",
+      "energyCost": 2,
+      "shield": 8,
+      "selfStatusesApplied": [
+        {
+          "type": "THORNS",
+          "value": 3
+        }
+      ],
+      "description": "Genera 8 de Escudo. Ganas 3 de Espinas.",
+      "flavorText": "Cada placa termina en un colmillo de aleación monocristalina."
+    },
+    {
+      "baseId": "CONCUSSIVE_BATON",
+      "name": "Bastón Conmocionador",
+      "energyType": "KINETIC",
+      "type": "ATTACK",
+      "rarity": "RARE",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 8,
+      "statusesApplied": [
+        {
+          "type": "STUN",
+          "value": 1
+        }
+      ],
+      "description": "Inflige 8 de daño. Aplica 1 de Aturdimiento al objetivo.",
+      "flavorText": "Un golpe seco en el nodo de servomotores y el objetivo se queda quieto."
+    },
+    {
+      "baseId": "TANDEM_VOLLEY",
+      "name": "Andanada en Tándem",
+      "energyType": "KINETIC",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "damage": 6,
+      "keywords": [
+        "COMBO"
+      ],
+      "description": "Inflige 6 de daño. Combo: si ya jugaste otra carta este turno, +5 de daño por impacto.",
+      "flavorText": "El segundo cañón dispara en cuanto el primero termina de retroceder."
+    },
+    {
+      "baseId": "PLASMA_BOLT",
+      "name": "Rayo de Plasma",
+      "energyType": "PLASMA",
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "damage": 7,
+      "statusesApplied": [
+        {
+          "type": "BURN",
+          "value": 2
+        }
+      ],
+      "description": "Inflige 7 de daño. Aplica 2 de Quemadura al objetivo.",
+      "flavorText": "Materia ionizada a diez mil grados centígrados."
+    },
+    {
+      "baseId": "THERMAL_LANCE",
+      "name": "Lanza Térmica",
+      "energyType": "PLASMA",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 12,
+      "description": "Inflige 12 de daño. Si el objetivo tiene Quemadura: +6 de daño.",
+      "flavorText": "Funde cualquier blindaje en milisegundos."
+    },
+    {
+      "baseId": "MELTDOWN",
+      "name": "Fusión de Núcleo",
+      "energyType": "PLASMA",
+      "type": "ATTACK",
+      "rarity": "RARE",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 14,
+      "statusesApplied": [
+        {
+          "type": "BURN",
+          "value": 6
+        }
+      ],
+      "description": "Inflige 14 de daño. Aplica 6 de Quemadura al objetivo.",
+      "flavorText": "Liberación incontrolada de combustible de fusión."
+    },
+    {
+      "baseId": "HEAT_SINK",
+      "name": "Disipador Térmico",
+      "energyType": "PLASMA",
+      "type": "PROTOCOL",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 6,
+      "description": "Genera 6 de Escudo. Roba 1 carta.",
+      "flavorText": "Enfría los componentes primarios canalizando la energía disipada."
+    },
+    {
+      "baseId": "INCINERATE_PROTOCOL",
+      "name": "Protocolo Incinerar",
+      "energyType": "PLASMA",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "statusesApplied": [
+        {
+          "type": "BURN",
+          "value": 5
+        },
+        {
+          "type": "VULNERABLE",
+          "value": 1
+        }
+      ],
+      "description": "Aplica 5 de Quemadura y 1 de Vulnerable al objetivo.",
+      "flavorText": "Micro-aspersores de napalm cuántico."
+    },
+    {
+      "baseId": "SOLAR_FLARE",
+      "name": "Llamarada Solar",
+      "energyType": "PLASMA",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ALL_ENEMIES",
+      "energyCost": 2,
+      "damage": 7,
+      "selfStatusesApplied": [
+        {
+          "type": "FOCUS",
+          "value": 1
+        }
+      ],
+      "description": "ÁREA. Inflige 7 de daño a cada enemigo. Ganas 1 de Enfoque.",
+      "flavorText": "Canaliza la radiación estelar de los paneles solares exteriores."
+    },
+    {
+      "baseId": "SUPERNOVA_BLAST",
+      "name": "Detonación Supernova",
+      "energyType": "PLASMA",
+      "type": "ATTACK",
+      "rarity": "LEGENDARY",
+      "target": "ENEMY",
+      "energyCost": 3,
+      "damage": 28,
+      "keywords": [
+        "PURGE"
+      ],
+      "statusesApplied": [
+        {
+          "type": "BURN",
+          "value": 8
+        }
+      ],
+      "description": "Inflige 28 de daño. Aplica 8 de Quemadura al objetivo. Agotar (Purga).",
+      "flavorText": "Una estrella miniatura que colapsa ante los ojos del enemigo."
+    },
+    {
+      "baseId": "PLASMA_WHIP",
+      "name": "Látigo de Plasma Iónico",
+      "energyType": "PLASMA",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "damage": 6,
+      "statusesApplied": [
+        {
+          "type": "BURN",
+          "value": 3
+        }
+      ],
+      "description": "Inflige 6 de daño. Aplica 3 de Quemadura al objetivo. Roba 1 carta.",
+      "flavorText": "Un filamento de plasma magnéticamente estabilizado."
+    },
+    {
+      "baseId": "THERMITE_GRENADE",
+      "name": "Granada de Termita Cuántica",
+      "energyType": "PLASMA",
+      "type": "PROTOCOL",
+      "rarity": "RARE",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "statusesApplied": [
+        {
+          "type": "BURN",
+          "value": 7
+        },
+        {
+          "type": "VULNERABLE",
+          "value": 2
+        }
+      ],
+      "description": "Aplica 7 de Quemadura y 2 de Vulnerable al objetivo.",
+      "flavorText": "Funde cualquier compuesto químico a escala celular."
+    },
+    {
+      "baseId": "SOLAR_AEGIS",
+      "name": "Égida Solar Radiante",
+      "energyType": "PLASMA",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "SELF",
+      "energyCost": 2,
+      "shield": 15,
+      "keywords": [
+        "RETAIN"
+      ],
+      "description": "Genera 15 de Escudo. Retener: permanece en tu mano.",
+      "flavorText": "Refleja la radiación estelar en un escudo cegador."
+    },
+    {
+      "baseId": "CORONAL_EJECTION",
+      "name": "Eyección de Masa Coronal",
+      "energyType": "PLASMA",
+      "type": "ATTACK",
+      "rarity": "LEGENDARY",
+      "target": "ALL_ENEMIES",
+      "energyCost": 3,
+      "damage": 16,
+      "keywords": [
+        "PURGE"
+      ],
+      "statusesApplied": [
+        {
+          "type": "BURN",
+          "value": 4
+        }
+      ],
+      "description": "ÁREA. Inflige 16 de daño a cada enemigo. Aplica 4 de Quemadura a cada enemigo. Agotar (Purga).",
+      "flavorText": "Una llamarada solar que engulle la cubierta completa."
+    },
+    {
+      "baseId": "MELTDOWN_SURGE",
+      "name": "Pulso de Fusión Crítica",
+      "energyType": "PLASMA",
+      "type": "ATTACK",
+      "rarity": "RARE",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 14,
+      "statusesApplied": [
+        {
+          "type": "BURN",
+          "value": 4
+        }
+      ],
+      "description": "Inflige 14 de daño. Aplica 4 de Quemadura al objetivo.",
+      "flavorText": "El refrigerante hierve en las venas del cañón."
+    },
+    {
+      "baseId": "THERMAL_VENT",
+      "name": "Purga Térmica de Emergencia",
+      "energyType": "PLASMA",
+      "type": "PROTOCOL",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 8,
+      "statusesApplied": [
+        {
+          "type": "BURN",
+          "value": 3
+        }
+      ],
+      "description": "Genera 8 de Escudo. Aplica 3 de Quemadura al objetivo.",
+      "flavorText": "Expulsa vapor sobrecalentado contra los atacantes."
+    },
+    {
+      "baseId": "INDUCTION_LANCE",
+      "name": "Lanza de Inducción Iónica",
+      "energyType": "PLASMA",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "damage": 10,
+      "statusesApplied": [
+        {
+          "type": "BURN",
+          "value": 2
+        }
+      ],
+      "description": "Inflige 10 de daño. Aplica 2 de Quemadura al objetivo.",
+      "flavorText": "Aguja incandescente que funde aleaciones en milisegundos."
+    },
+    {
+      "baseId": "SOLAR_PROMINENCE",
+      "name": "Fulguración Solar",
+      "energyType": "PLASMA",
+      "type": "ATTACK",
+      "rarity": "RARE",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 16,
+      "keywords": [
+        "PURGE"
+      ],
+      "statusesApplied": [
+        {
+          "type": "BURN",
+          "value": 5
+        }
+      ],
+      "description": "Inflige 16 de daño. Aplica 5 de Quemadura al objetivo. Agotar (Purga).",
+      "flavorText": "Un arco de plasma estelar extraído de una corona solar."
+    },
+    {
+      "baseId": "PLASMA_FLAMETHROWER",
+      "name": "Lanzallamas de Plasma Continuo",
+      "energyType": "PLASMA",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ALL_ENEMIES",
+      "energyCost": 2,
+      "damage": 10,
+      "statusesApplied": [
+        {
+          "type": "BURN",
+          "value": 2
+        }
+      ],
+      "description": "ÁREA. Inflige 10 de daño a cada enemigo. Aplica 2 de Quemadura a cada enemigo.",
+      "flavorText": "Flujo ininterrumpido de combustible ionizado que barre en abanico."
+    },
+    {
+      "baseId": "SUPERHEAT_CORE",
+      "name": "Sobrecarga de Fusión",
+      "energyType": "PLASMA",
+      "type": "TACTICAL",
+      "rarity": "RARE",
+      "target": "SELF",
+      "energyCost": 1,
+      "selfStatusesApplied": [
+        {
+          "type": "OVERCLOCK",
+          "value": 6
+        }
+      ],
+      "description": "Ganas 6 de Sobrecarga.",
+      "flavorText": "Desactiva los limitadores térmicos del generador."
+    },
+    {
+      "baseId": "THERMONUCLEAR_DISCHARGE",
+      "name": "Descarga Termonuclear",
+      "energyType": "PLASMA",
+      "type": "ATTACK",
+      "rarity": "LEGENDARY",
+      "target": "ENEMY",
+      "energyCost": 3,
+      "damage": 28,
+      "keywords": [
+        "PURGE"
+      ],
+      "statusesApplied": [
+        {
+          "type": "BURN",
+          "value": 6
+        }
+      ],
+      "description": "Inflige 28 de daño. Aplica 6 de Quemadura al objetivo. Agotar (Purga).",
+      "flavorText": "Una micro-estrella que colapsa en el pecho de tu rival."
+    },
+    {
+      "baseId": "MAGMA_CARAPACE",
+      "name": "Caparazón de Magma",
+      "energyType": "PLASMA",
+      "type": "PROTOCOL",
+      "rarity": "RARE",
+      "target": "SELF",
+      "energyCost": 2,
+      "shield": 10,
+      "selfStatusesApplied": [
+        {
+          "type": "THORNS",
+          "value": 4
+        }
+      ],
+      "description": "Genera 10 de Escudo. Ganas 4 de Espinas.",
+      "flavorText": "Una costra de roca fundida que castiga a quien la toca."
+    },
+    {
+      "baseId": "CHAIN_IGNITION",
+      "name": "Ignición en Cadena",
+      "energyType": "PLASMA",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "damage": 5,
+      "keywords": [
+        "COMBO"
+      ],
+      "statusesApplied": [
+        {
+          "type": "BURN",
+          "value": 2
+        }
+      ],
+      "description": "Inflige 5 de daño. Aplica 2 de Quemadura al objetivo. Combo: si ya jugaste otra carta este turno, +4 de daño por impacto.",
+      "flavorText": "La segunda chispa siempre prende mejor que la primera."
+    },
+    {
+      "baseId": "EMP_PULSE",
+      "name": "Pulso EMP",
+      "energyType": "CYBER",
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "target": "ALL_ENEMIES",
+      "energyCost": 1,
+      "damage": 4,
+      "statusesApplied": [
+        {
+          "type": "SHOCK",
+          "value": 1
+        }
+      ],
+      "description": "ÁREA. Inflige 4 de daño a cada enemigo. Aplica 1 de EMP a cada enemigo.",
+      "flavorText": "Interrumpe los sistemas de soporte vital y circuitos electrónicos."
+    },
+    {
+      "baseId": "DEFENSE_DRONE",
+      "name": "Desplegar Dron Defensor",
+      "energyType": "CYBER",
+      "type": "DEPLOYABLE",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 4,
+      "description": "Genera 4 de Escudo. Despliega Dron Defensor (3 turnos): +4 de Escudo.",
+      "flavorText": "Unidad autónoma clase Escarabajo que proyecta micro-barreras."
+    },
+    {
+      "baseId": "NANITE_TURRET",
+      "name": "Torreta de Nanitos",
+      "energyType": "CYBER",
+      "type": "DEPLOYABLE",
+      "rarity": "RARE",
+      "target": "SELF",
+      "energyCost": 2,
+      "description": "Despliega Torreta de Nanitos (3 turnos): 5 de daño al objetivo.",
+      "flavorText": "Un trípode de nanitos que se ancla al suelo y elige blanco sola."
+    },
+    {
+      "baseId": "REPAIR_BEACON",
+      "name": "Baliza de Reparación",
+      "energyType": "CYBER",
+      "type": "DEPLOYABLE",
+      "rarity": "UNCOMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "description": "Despliega Baliza de Reparación (3 turnos): +2 de Escudo y cura 2 HP.",
+      "flavorText": "Un poste emisor que rocía sellante médico y placas de emergencia."
+    },
+    {
+      "baseId": "NANITE_REPAIR_CLOUD",
+      "name": "Nube de Reparación",
+      "energyType": "CYBER",
+      "type": "PROTOCOL",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 6,
+      "heal": 5,
+      "selfStatusesApplied": [
+        {
+          "type": "REGENERATION",
+          "value": 2
+        }
+      ],
+      "description": "Genera 6 de Escudo. Ganas 2 de Regeneración. Cura 5 de HP.",
+      "flavorText": "El enjambre remienda tejido y blindaje con la misma indiferencia."
+    },
+    {
+      "baseId": "FIREWALL",
+      "name": "Cortafuegos de Fase",
+      "energyType": "CYBER",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "SELF",
+      "energyCost": 2,
+      "shield": 12,
+      "description": "Genera 12 de Escudo. Bloquea el próximo efecto negativo que intenten aplicarte.",
+      "flavorText": "Algoritmo de cifrado cuántico que aísla los sistemas del usuario."
+    },
+    {
+      "baseId": "NANITE_SWARM",
+      "name": "Enjambre de Nanitos",
+      "energyType": "CYBER",
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "damage": 4,
+      "statusesApplied": [
+        {
+          "type": "CORROSION",
+          "value": 5
+        }
+      ],
+      "description": "Inflige 4 de daño. Aplica 5 de Corrosión al objetivo.",
+      "flavorText": "Micro-máquinas autorreplicantes que devoran la materia a nivel molecular."
+    },
+    {
+      "baseId": "ICE_BREAKER_HACK",
+      "name": "Rompe-Hielo Neuronal",
+      "energyType": "CYBER",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 10,
+      "description": "Inflige 10 de daño. Roba 2 cartas.",
+      "flavorText": "Inyección de troyano en el núcleo de procesamiento del rival."
+    },
+    {
+      "baseId": "OVERCLOCK_ROUTINE",
+      "name": "Rutina Sobrecarga",
+      "energyType": "CYBER",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "SELF",
+      "energyCost": 0,
+      "selfStatusesApplied": [
+        {
+          "type": "OVERCLOCK",
+          "value": 5
+        }
+      ],
+      "description": "Ganas 5 de Sobrecarga. Gana 1 de Energía.",
+      "flavorText": "Desactiva los limitadores térmicos por unos segundos de máximo poder."
+    },
+    {
+      "baseId": "SYSTEM_PURGE",
+      "name": "Purga de Sistema",
+      "energyType": "CYBER",
+      "type": "PROTOCOL",
+      "rarity": "RARE",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 8,
+      "description": "Genera 8 de Escudo. Roba 1 carta. Elimina 1 efecto negativo de ti.",
+      "flavorText": "Reinicio en frío de los módulos infectados."
+    },
+    {
+      "baseId": "GLITCH_CASCADE",
+      "name": "Cascada de Glitch",
+      "energyType": "CYBER",
+      "type": "ATTACK",
+      "rarity": "RARE",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 14,
+      "description": "Inflige 14 de daño. Duplica la Corrosión y el EMP que ya tenga el objetivo.",
+      "flavorText": "Fallo en cascada del firmware del androide enemigo."
+    },
+    {
+      "baseId": "DRONE_BARRAGE",
+      "name": "Bombardeo de Micro-Drones",
+      "energyType": "CYBER",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ALL_ENEMIES",
+      "energyCost": 2,
+      "damage": 8,
+      "statusesApplied": [
+        {
+          "type": "CORROSION",
+          "value": 3
+        }
+      ],
+      "description": "ÁREA. Inflige 8 de daño a cada enemigo. Aplica 3 de Corrosión a cada enemigo.",
+      "flavorText": "Drones kamikaze que se reparten los blancos del pasillo."
+    },
+    {
+      "baseId": "LOGIC_BOMB",
+      "name": "Bomba Lógica Zero-Day",
+      "energyType": "CYBER",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "statusesApplied": [
+        {
+          "type": "SHOCK",
+          "value": 3
+        },
+        {
+          "type": "VULNERABLE",
+          "value": 1
+        }
+      ],
+      "description": "Aplica 3 de EMP y 1 de Vulnerable al objetivo. Roba 1 carta.",
+      "flavorText": "Explota una vulnerabilidad en el firmware del procesador objetivo."
+    },
+    {
+      "baseId": "SUBROUTINE_SHIELD",
+      "name": "Subrutina: Escudo Auto-Adaptativo",
+      "energyType": "CYBER",
+      "type": "PROTOCOL",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 9,
+      "selfStatusesApplied": [
+        {
+          "type": "FOCUS",
+          "value": 1
+        }
+      ],
+      "description": "Genera 9 de Escudo. Ganas 1 de Enfoque.",
+      "flavorText": "Reasigna ciclos de GPU a modular la frecuencia del escudo."
+    },
+    {
+      "baseId": "QUANTUM_DECRYPTION",
+      "name": "Descifrado Cuántico",
+      "energyType": "CYBER",
+      "type": "PROTOCOL",
+      "rarity": "RARE",
+      "target": "SELF",
+      "energyCost": 1,
+      "description": "Roba 3 cartas. Gana 1 de Energía.",
+      "flavorText": "Rompe la compresión de datos para disponer de todos los subprogramas."
+    },
+    {
+      "baseId": "BOTNET_INVASION",
+      "name": "Invasión de Botnet Militar",
+      "energyType": "CYBER",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "statusesApplied": [
+        {
+          "type": "CORROSION",
+          "value": 3
+        },
+        {
+          "type": "SHOCK",
+          "value": 2
+        }
+      ],
+      "description": "Aplica 3 de Corrosión y 2 de EMP al objetivo.",
+      "flavorText": "Millones de nodos secuestrados atacando simultáneamente."
+    },
+    {
+      "baseId": "FIREWALL_BURST",
+      "name": "Estallido de Cortafuegos",
+      "energyType": "CYBER",
+      "type": "PROTOCOL",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 9,
+      "description": "Genera 9 de Escudo. Si tienes al menos 1 implante, roba 1 carta.",
+      "flavorText": "Cifra los canales de datos y bloquea ataques externos."
+    },
+    {
+      "baseId": "SIGNAL_JAMMER",
+      "name": "Inhibidor de Radiofrecuencia",
+      "energyType": "CYBER",
+      "type": "TACTICAL",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "statusesApplied": [
+        {
+          "type": "WEAK",
+          "value": 2
+        },
+        {
+          "type": "SHOCK",
+          "value": 2
+        }
+      ],
+      "description": "Aplica 2 de Débil y 2 de EMP al objetivo.",
+      "flavorText": "Ruido blanco estático que ciega los radares enemigos."
+    },
+    {
+      "baseId": "LOGIC_LOOP_VIRUS",
+      "name": "Bucle Lógico Infinito",
+      "energyType": "CYBER",
+      "type": "ATTACK",
+      "rarity": "RARE",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 13,
+      "statusesApplied": [
+        {
+          "type": "CORROSION",
+          "value": 3
+        }
+      ],
+      "description": "Inflige 13 de daño. Aplica 3 de Corrosión al objetivo.",
+      "flavorText": "Una paradoja computacional que congela la CPU enemiga."
+    },
+    {
+      "baseId": "OVERCLOCK_PROTOCOL",
+      "name": "Inyección de Frecuencia Neural",
+      "energyType": "CYBER",
+      "type": "TACTICAL",
+      "rarity": "RARE",
+      "target": "SELF",
+      "energyCost": 0,
+      "heal": -3,
+      "description": "Gana 2 de Energía. Pierdes 3 de HP.",
+      "flavorText": "Quema los neurotransmisores a cambio de velocidad extrema."
+    },
+    {
+      "baseId": "SWARM_REPLICATION",
+      "name": "Replicación Exponencial",
+      "energyType": "CYBER",
+      "type": "DEPLOYABLE",
+      "rarity": "RARE",
+      "target": "SELF",
+      "energyCost": 2,
+      "shield": 6,
+      "description": "Genera 6 de Escudo. Despliega Enjambre Replicante (3 turnos): 2 de Corrosión al objetivo.",
+      "flavorText": "Los nanobots se multiplican utilizando chatarra ambiental."
+    },
+    {
+      "baseId": "ZERO_DAY_EXPLOIT",
+      "name": "Exploit Zero-Day Militar",
+      "energyType": "CYBER",
+      "type": "ATTACK",
+      "rarity": "LEGENDARY",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 20,
+      "keywords": [
+        "EXECUTE"
+      ],
+      "description": "Inflige 20 de daño. Ejecutar: ×2 de daño si el objetivo está bajo 50% de HP.",
+      "flavorText": "Una brecha de seguridad nunca antes documentada."
+    },
+    {
+      "baseId": "NEURAL_LOCKDOWN",
+      "name": "Bloqueo Neural",
+      "energyType": "CYBER",
+      "type": "ATTACK",
+      "rarity": "RARE",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 7,
+      "statusesApplied": [
+        {
+          "type": "STUN",
+          "value": 1
+        }
+      ],
+      "description": "Inflige 7 de daño. Aplica 1 de Aturdimiento al objetivo.",
+      "flavorText": "Congela el bus de control durante un ciclo completo de combate."
+    },
+    {
+      "baseId": "CASCADE_ROUTINE",
+      "name": "Rutina en Cascada",
+      "energyType": "CYBER",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 6,
+      "keywords": [
+        "COMBO"
+      ],
+      "description": "Genera 6 de Escudo. Combo: si ya jugaste otra carta este turno, +5 de Escudo y roba 1 carta.",
+      "flavorText": "Cada subrutina previa alimenta la siguiente."
+    },
+    {
+      "baseId": "VOID_DART",
+      "name": "Dardo de Vacío",
+      "energyType": "VOID",
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "damage": 5,
+      "keywords": [
+        "SIPHON"
+      ],
+      "description": "Inflige 5 de daño. Sifón: te cura el 40% del daño causado a la salud.",
+      "flavorText": "Un fragmento de nada que reclama existencia al rozar la carne."
+    },
+    {
+      "baseId": "DARK_MATTER_RIFT",
+      "name": "Fisura de Materia Oscura",
+      "energyType": "VOID",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 10,
+      "keywords": [
+        "PIERCE"
+      ],
+      "description": "Inflige 10 de daño. Ignora el Escudo (Perforante).",
+      "flavorText": "El espacio-tiempo se desgarra revelando el abismo subatómico."
+    },
+    {
+      "baseId": "ENTROPIC_SHIELD",
+      "name": "Velo Entrópico",
+      "energyType": "VOID",
+      "type": "PROTOCOL",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 8,
+      "heal": -4,
+      "description": "Genera 8 de Escudo. Pierdes 4 de HP.",
+      "flavorText": "La sangre alimenta la barrera dimensional."
+    },
+    {
+      "baseId": "WARP_SINGULARITY",
+      "name": "Singularidad Warp",
+      "energyType": "VOID",
+      "type": "ATTACK",
+      "rarity": "LEGENDARY",
+      "target": "ENEMY",
+      "energyCost": 3,
+      "damage": 24,
+      "heal": 4,
+      "keywords": [
+        "SIPHON",
+        "PURGE"
+      ],
+      "statusesApplied": [
+        {
+          "type": "VULNERABLE",
+          "value": 2
+        }
+      ],
+      "description": "Inflige 24 de daño. Aplica 2 de Vulnerable al objetivo. Cura 4 de HP. Sifón: te cura el 40% del daño causado a la salud. Agotar (Purga).",
+      "flavorText": "El horizonte de sucesos no perdona a ninguna entidad material."
+    },
+    {
+      "baseId": "BLOOD_PACT_PROTOCOL",
+      "name": "Pacto de Sangre Sintética",
+      "energyType": "VOID",
+      "type": "PROTOCOL",
+      "rarity": "RARE",
+      "target": "SELF",
+      "energyCost": 0,
+      "heal": -4,
+      "description": "Roba 2 cartas. Gana 2 de Energía. Pierdes 4 de HP.",
+      "flavorText": "Forzar las bombas bio-sintéticas más allá de sus especificaciones."
+    },
+    {
+      "baseId": "SOUL_DRAIN",
+      "name": "Drenaje Psiónico",
+      "energyType": "VOID",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 10,
+      "description": "Inflige 10 de daño. Si mata al objetivo, cura 6 de HP.",
+      "flavorText": "Extracción de la firma electromagnética del enemigo moribundo."
+    },
+    {
+      "baseId": "GRAVITON_CRUSH",
+      "name": "Aplastamiento Gravitatorio",
+      "energyType": "VOID",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 12,
+      "keywords": [
+        "PIERCE"
+      ],
+      "description": "Inflige 12 de daño. Ignora el Escudo (Perforante).",
+      "flavorText": "La gravedad local se multiplica por cien en el torso del objetivo."
+    },
+    {
+      "baseId": "EVENT_HORIZON",
+      "name": "Horizonte de Sucesos",
+      "energyType": "VOID",
+      "type": "PROTOCOL",
+      "rarity": "RARE",
+      "target": "SELF",
+      "energyCost": 2,
+      "shield": 16,
+      "heal": 3,
+      "description": "Genera 16 de Escudo. Cura 3 de HP.",
+      "flavorText": "Ni siquiera los fotones o el daño pueden escapar de este punto."
+    },
+    {
+      "baseId": "ELDRITCH_RESONANCE",
+      "name": "Resonancia del Abismo",
+      "energyType": "VOID",
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "damage": 8,
+      "description": "Inflige 8 de daño. Si tu HP está bajo el 50%: daño ×2.",
+      "flavorText": "Cuanto más cerca de la muerte, más nítida es la voz del Vacío."
+    },
+    {
+      "baseId": "WARP_DISRUPTION",
+      "name": "Disrupción Dimensional",
+      "energyType": "VOID",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ALL_ENEMIES",
+      "energyCost": 1,
+      "damage": 4,
+      "statusesApplied": [
+        {
+          "type": "WEAK",
+          "value": 1
+        },
+        {
+          "type": "VULNERABLE",
+          "value": 1
+        }
+      ],
+      "description": "ÁREA. Inflige 4 de daño a cada enemigo. Aplica 1 de Débil y 1 de Vulnerable a cada enemigo.",
+      "flavorText": "Desestabiliza la cohesión molecular de todo lo que respira cerca."
+    },
+    {
+      "baseId": "ABYSSAL_TENTACLES",
+      "name": "Tentáculos del Abismo",
+      "energyType": "VOID",
+      "type": "ATTACK",
+      "rarity": "RARE",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 13,
+      "keywords": [
+        "SIPHON"
+      ],
+      "description": "Inflige 13 de daño. Sifón: te cura el 40% del daño causado a la salud.",
+      "flavorText": "Zarcillos de antimateria que devoran la masa biológica."
+    },
+    {
+      "baseId": "EVENT_HORIZON_COLLAPSE",
+      "name": "Colapso del Horizonte",
+      "energyType": "VOID",
+      "type": "ATTACK",
+      "rarity": "LEGENDARY",
+      "target": "ALL_ENEMIES",
+      "energyCost": 3,
+      "damage": 14,
+      "heal": -4,
+      "keywords": [
+        "PIERCE",
+        "PURGE"
+      ],
+      "description": "ÁREA. Inflige 14 de daño a cada enemigo. Ignora el Escudo (Perforante). Pierdes 4 de HP. Agotar (Purga).",
+      "flavorText": "La gravedad vence a todas las fuerzas fundamentales a la vez."
+    },
+    {
+      "baseId": "ENTROPY_DECAY",
+      "name": "Decaimiento Entrópico",
+      "energyType": "VOID",
+      "type": "PROTOCOL",
+      "rarity": "COMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "statusesApplied": [
+        {
+          "type": "CORROSION",
+          "value": 3
+        },
+        {
+          "type": "VULNERABLE",
+          "value": 2
+        }
+      ],
+      "description": "Aplica 3 de Corrosión y 2 de Vulnerable al objetivo.",
+      "flavorText": "Todo átomo avanza inexorablemente hacia el desorden."
+    },
+    {
+      "baseId": "GRAVITATIONAL_PULL",
+      "name": "Atracción Gravitacional",
+      "energyType": "VOID",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "damage": 5,
+      "shield": 10,
+      "description": "Inflige 5 de daño. Genera 10 de Escudo.",
+      "flavorText": "Dobla el espacio-tiempo para absorber proyectiles."
+    },
+    {
+      "baseId": "DARK_MATTER_BEAM",
+      "name": "Haz de Materia Oscura",
+      "energyType": "VOID",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 2,
+      "damage": 14,
+      "statusesApplied": [
+        {
+          "type": "WEAK",
+          "value": 2
+        }
+      ],
+      "description": "Inflige 14 de daño. Aplica 2 de Débil al objetivo.",
+      "flavorText": "Radiación no bariónica que drena la vitalidad del blanco."
+    },
+    {
+      "baseId": "BLOOD_SACRIFICE",
+      "name": "Ofrenda de Sangre Sintética",
+      "energyType": "VOID",
+      "type": "TACTICAL",
+      "rarity": "RARE",
+      "target": "SELF",
+      "energyCost": 0,
+      "heal": -5,
+      "keywords": [
+        "PURGE"
+      ],
+      "description": "Roba 3 cartas. Pierdes 5 de HP. Agotar (Purga).",
+      "flavorText": "El dolor agudiza los reflejos sinápticos."
+    },
+    {
+      "baseId": "ECLIPSE_BARRIER",
+      "name": "Barrera de Eclipse",
+      "energyType": "VOID",
+      "type": "PROTOCOL",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 9,
+      "heal": 3,
+      "description": "Genera 9 de Escudo. Si tu HP está bajo el 50%, cura 3 de HP.",
+      "flavorText": "La oscuridad protege a quienes caminan en ella."
+    },
+    {
+      "baseId": "ENTROPIC_CHAIN",
+      "name": "Cadena Entrópica",
+      "energyType": "VOID",
+      "type": "ATTACK",
+      "rarity": "UNCOMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "damage": 7,
+      "keywords": [
+        "SIPHON",
+        "COMBO"
+      ],
+      "description": "Inflige 7 de daño. Combo: si ya jugaste otra carta este turno, +5 de daño por impacto. Sifón: te cura el 40% del daño causado a la salud.",
+      "flavorText": "Cada desgarro alimenta al siguiente."
+    },
+    {
+      "baseId": "TACTICAL_ROLL",
+      "name": "Evasión Táctica",
+      "energyType": "NEUTRAL",
+      "type": "PROTOCOL",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "selfStatusesApplied": [
+        {
+          "type": "CLOAK",
+          "value": 1
+        }
+      ],
+      "description": "Ganas 1 de Camuflaje.",
+      "flavorText": "Ruptura de línea de visión mediante propulsores dorsales."
+    },
+    {
+      "baseId": "STIM_INJECTION",
+      "name": "Inyección de Estimulante",
+      "energyType": "NEUTRAL",
+      "type": "PROTOCOL",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 0,
+      "keywords": [
+        "RETAIN"
+      ],
+      "description": "Roba 2 cartas. Retener: permanece en tu mano.",
+      "flavorText": "Cóctel de adrenalina y neuro-potenciadores militares."
+    },
+    {
+      "baseId": "ENERGY_CELL",
+      "name": "Pila de Energía Portátil",
+      "energyType": "NEUTRAL",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "SELF",
+      "energyCost": 0,
+      "keywords": [
+        "PURGE"
+      ],
+      "description": "Gana 1 de Energía. Agotar (Purga).",
+      "flavorText": "Batería de estado sólido de descarga rápida."
+    },
+    {
+      "baseId": "RECON_SCAN",
+      "name": "Escaneo de Reconocimiento",
+      "energyType": "NEUTRAL",
+      "type": "PROTOCOL",
+      "rarity": "COMMON",
+      "target": "ENEMY",
+      "energyCost": 1,
+      "statusesApplied": [
+        {
+          "type": "VULNERABLE",
+          "value": 2
+        }
+      ],
+      "description": "Aplica 2 de Vulnerable al objetivo. Roba 1 carta.",
+      "flavorText": "Analiza debilidades estructurales en el blindaje del blanco."
+    },
+    {
+      "baseId": "SCRAP_SHIELD",
+      "name": "Blindaje Improvisado",
+      "energyType": "NEUTRAL",
+      "type": "PROTOCOL",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 6,
+      "description": "Genera 6 de Escudo.",
+      "flavorText": "Planchas de chatarra soldadas de urgencia."
+    },
+    {
+      "baseId": "NANITE_MEDKIT",
+      "name": "Botiquín de Nanitos",
+      "energyType": "NEUTRAL",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "heal": 7,
+      "keywords": [
+        "PURGE"
+      ],
+      "description": "Cura 7 de HP. Agotar (Purga).",
+      "flavorText": "Sella heridas y regenera tejidos sintéticos."
+    },
+    {
+      "baseId": "SMOKE_SCREEN",
+      "name": "Cortina de Humo Térmico",
+      "energyType": "NEUTRAL",
+      "type": "PROTOCOL",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 6,
+      "selfStatusesApplied": [
+        {
+          "type": "CLOAK",
+          "value": 1
+        }
+      ],
+      "description": "Genera 6 de Escudo. Ganas 1 de Camuflaje.",
+      "flavorText": "Aerosol refractario que anula sensores ópticos y radares."
+    },
+    {
+      "baseId": "DEFLECTOR_MATRIX",
+      "name": "Matriz Deflectora Portátil",
+      "energyType": "NEUTRAL",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "SELF",
+      "energyCost": 2,
+      "shield": 16,
+      "keywords": [
+        "RETAIN"
+      ],
+      "description": "Genera 16 de Escudo. Retener: permanece en tu mano.",
+      "flavorText": "Módulo de batería suplementaria acoplado a la armadura."
+    },
+    {
+      "baseId": "COMBAT_HYPER_STIM",
+      "name": "Hiper-Estimulante Militar",
+      "energyType": "NEUTRAL",
+      "type": "PROTOCOL",
+      "rarity": "RARE",
+      "target": "SELF",
+      "energyCost": 0,
+      "heal": -3,
+      "description": "Roba 2 cartas. Gana 2 de Energía. Pierdes 3 de HP.",
+      "flavorText": "Riesgo cardíaco aceptable a cambio de velocidad sobrehumana."
+    },
+    {
+      "baseId": "NANITE_GRENADE",
+      "name": "Granada de Nanomaquinaria",
+      "energyType": "NEUTRAL",
+      "type": "ATTACK",
+      "rarity": "COMMON",
+      "target": "ALL_ENEMIES",
+      "energyCost": 1,
+      "damage": 5,
+      "statusesApplied": [
+        {
+          "type": "CORROSION",
+          "value": 2
+        }
+      ],
+      "description": "ÁREA. Inflige 5 de daño a cada enemigo. Aplica 2 de Corrosión a cada enemigo.",
+      "flavorText": "Carga explosiva con perlas de nanitos hambrientos."
+    },
+    {
+      "baseId": "TACTICAL_DECOY",
+      "name": "Señuelo Holográfico",
+      "energyType": "NEUTRAL",
+      "type": "TACTICAL",
+      "rarity": "UNCOMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "keywords": [
+        "PURGE"
+      ],
+      "selfStatusesApplied": [
+        {
+          "type": "CLOAK",
+          "value": 1
+        }
+      ],
+      "description": "Ganas 1 de Camuflaje. Agotar (Purga).",
+      "flavorText": "Una proyección de fotones que absorbe el disparo enemigo."
+    },
+    {
+      "baseId": "ADRENALINE_OVERDRIVE",
+      "name": "Inyección de Adrenalina Pura",
+      "energyType": "NEUTRAL",
+      "type": "TACTICAL",
+      "rarity": "RARE",
+      "target": "SELF",
+      "energyCost": 1,
+      "keywords": [
+        "PURGE"
+      ],
+      "description": "Roba 1 carta. Gana 2 de Energía. Agotar (Purga).",
+      "flavorText": "Neuroquímicos militares que llevan el pulso a 220 BPM."
+    },
+    {
+      "baseId": "NANO_STASIS_FIELD",
+      "name": "Campo de Nano-Estasis",
+      "energyType": "NEUTRAL",
+      "type": "PROTOCOL",
+      "rarity": "UNCOMMON",
+      "target": "SELF",
+      "energyCost": 2,
+      "shield": 12,
+      "statusesApplied": [
+        {
+          "type": "WEAK",
+          "value": 2
+        }
+      ],
+      "description": "Genera 12 de Escudo. Aplica 2 de Débil al objetivo.",
+      "flavorText": "Frena los movimientos enemigos en un lodo de nanobots."
+    },
+    {
+      "baseId": "EMERGENCY_DEFIBRILLATOR",
+      "name": "Desfibrilador de Emergencia",
+      "energyType": "NEUTRAL",
+      "type": "TACTICAL",
+      "rarity": "RARE",
+      "target": "SELF",
+      "energyCost": 1,
+      "heal": 8,
+      "keywords": [
+        "RETAIN",
+        "PURGE"
+      ],
+      "description": "Cura 8 de HP. Agotar (Purga). Retener: permanece en tu mano.",
+      "flavorText": "Descarga eléctrica que reanima el corazón biológico o sintético."
+    },
+    {
+      "baseId": "SCRAP_MAGNET",
+      "name": "Electroimán de Chatarra",
+      "energyType": "NEUTRAL",
+      "type": "TACTICAL",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "shield": 7,
+      "keywords": [
+        "PURGE"
+      ],
+      "description": "Genera 7 de Escudo. Saquea 12 créditos al instante. Agotar (Purga).",
+      "flavorText": "Recoge aleaciones desprendidas en pleno tiroteo."
+    },
+    {
+      "baseId": "SMOKE_GRENADE",
+      "name": "Granada de Humo Denso",
+      "energyType": "NEUTRAL",
+      "type": "TACTICAL",
+      "rarity": "COMMON",
+      "target": "ALL_ENEMIES",
+      "energyCost": 1,
+      "shield": 6,
+      "statusesApplied": [
+        {
+          "type": "WEAK",
+          "value": 1
+        }
+      ],
+      "description": "ÁREA. Genera 6 de Escudo. Aplica 1 de Débil a cada enemigo.",
+      "flavorText": "Humo térmico que dispersa los láseres y oculta tu silueta."
+    },
+    {
+      "baseId": "OVERCHARGE_CELL",
+      "name": "Célula de Sobrecarga Rápida",
+      "energyType": "NEUTRAL",
+      "type": "TACTICAL",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 0,
+      "keywords": [
+        "PURGE"
+      ],
+      "description": "Roba 1 carta. Gana 1 de Energía. Agotar (Purga).",
+      "flavorText": "Batería de polímero desechable de uso inmediato."
+    },
+    {
+      "baseId": "MALWARE_GLITCH",
+      "name": "Malware: Glitch de Memoria",
+      "energyType": "NEUTRAL",
+      "type": "MALWARE",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "heal": -2,
+      "description": "Injugable. Si permanece en tu mano al final del turno, pierdes 2 de HP.",
+      "flavorText": "Código corrupto infectando la RAM neuronal."
+    },
+    {
+      "baseId": "MALWARE_OVERHEAT",
+      "name": "Malware: Alerta de Sobrecalentamiento",
+      "energyType": "NEUTRAL",
+      "type": "MALWARE",
+      "rarity": "COMMON",
+      "target": "SELF",
+      "energyCost": 1,
+      "keywords": [
+        "PURGE"
+      ],
+      "selfStatusesApplied": [
+        {
+          "type": "BURN",
+          "value": 2
+        }
+      ],
+      "description": "Injugable. Si permanece en tu mano al final del turno, ganas 2 de Quemadura.",
+      "flavorText": "Los conductos de refrigeración están bloqueados."
+    }
+  ],
+  "enemies": [
+    {
+      "id": "MAINTENANCE_BOT",
+      "name": "Bot de Mantenimiento",
+      "title": "Enjambre — Unidad de Reparación Reconvertida",
+      "sectorTier": 1,
+      "portrait": "bot",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 23,
+      "shield": 0,
+      "tags": [
+        "swarm"
+      ],
+      "quote": "REPARANDO... REPARANDO... OBSTÁCULO ORGÁNICO DETECTADO.",
+      "intents": [
+        "Soldadura en ráfaga (3×3 daño)",
+        "Sella sus placas (+5 Escudo)",
+        "Chispazo de arco (2×2 daño)"
+      ]
+    },
+    {
+      "id": "SECURITY_DRONE",
+      "name": "Dron de Patrulla Mk.I",
+      "title": "Atacante — Unidad de Seguridad Automatizada",
+      "sectorTier": 1,
+      "portrait": "drone",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 34,
+      "shield": 4,
+      "tags": [
+        "striker"
+      ],
+      "quote": "INTRUSO DETECTADO. EJECUTANDO PROTOCOLO DE NEUTRALIZACIÓN.",
+      "intents": [
+        "Láser de represión (6 daño)",
+        "Recarga de deflectores (+6 Escudo)",
+        "Disparo de plasma cargado (8 daño + 1 EMP)"
+      ]
+    },
+    {
+      "id": "VENT_CRAWLER",
+      "name": "Reptador de Conductos",
+      "title": "Control — Parásito Mecánico de Ventilación",
+      "sectorTier": 1,
+      "portrait": "phantom",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 31,
+      "shield": 0,
+      "tags": [
+        "controller"
+      ],
+      "quote": "*El chirrido metálico viene de todas partes a la vez.*",
+      "intents": [
+        "Dentellada oxidada (6 daño + 1 Débil)",
+        "Se pliega entre las tuberías (+1 Camuflaje)",
+        "Zarpazo desde el techo (9 daño + 1 Vulnerable)"
+      ]
+    },
+    {
+      "id": "SCRAP_MEDIC",
+      "name": "Técnico de Chatarra",
+      "title": "Apoyo — Soldador de Campaña",
+      "sectorTier": 1,
+      "portrait": "medic",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 34,
+      "shield": 4,
+      "tags": [
+        "support"
+      ],
+      "quote": "Mientras yo respire, esta chatarra sigue de pie.",
+      "intents": [
+        "Suelda los blindajes del grupo (+5 HP a todos los aliados)",
+        "Soplete de reparación (6 daño + 1 Débil)",
+        "Reparte planchas de chatarra (+6 Escudo a todos los aliados)"
+      ]
+    },
+    {
+      "id": "SCAVENGER_RAIDER",
+      "name": "Chatarrero Asaltante",
+      "title": "Atacante — Pirata de los Bajos Fondos",
+      "sectorTier": 1,
+      "portrait": "raider",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 50,
+      "shield": 2,
+      "tags": [
+        "striker"
+      ],
+      "quote": "¡Ese implante que llevas va a alimentar a mi banda por un mes!",
+      "intents": [
+        "Disparo de escopeta (9 daño + 1 Vulnerable)",
+        "Machetazo de chatarra (12 daño)",
+        "Se cubre tras un mamparo (+8 Escudo)"
+      ]
+    },
+    {
+      "id": "RUST_TURRET",
+      "name": "Torreta de Óxido",
+      "title": "Tanque — Emplazamiento Fijo Automatizado",
+      "sectorTier": 1,
+      "portrait": "turret",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 44,
+      "shield": 10,
+      "tags": [
+        "tank"
+      ],
+      "quote": "TORRETA FIJA ACTIVA. PERÍMETRO BLOQUEADO.",
+      "intents": [
+        "Despliega placas de anclaje (+10 Escudo)",
+        "Ráfaga de calibre pesado (5×2 daño)",
+        "Munición perforante (10 daño perforante)"
+      ]
+    },
+    {
+      "id": "CORRUPTED_CYBORG",
+      "name": "Cíborg Minero Corrupto",
+      "title": "Atacante Pesado — Autómata Glitcheado",
+      "sectorTier": 1,
+      "portrait": "cyborg",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 60,
+      "shield": 4,
+      "tags": [
+        "striker"
+      ],
+      "quote": "E-ERROR 404... DIRECTIVA PRIMARIA... ELIMINAR... MATERIA ORGÁNICA...",
+      "intents": [
+        "Taladro oxidado (9 daño + 2 Corrosión)",
+        "Sobrecarga de calderas (+6 Sobrecarga)",
+        "Embestida de pistón (14 daño)"
+      ]
+    },
+    {
+      "id": "NEXUS_SENTRY",
+      "name": "Centinela de Bahía",
+      "title": "Enjambre — Dron de Reserva de NEXUS-9",
+      "sectorTier": 1,
+      "portrait": "drone",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 20,
+      "shield": 2,
+      "tags": [
+        "swarm"
+      ],
+      "quote": "BAHÍA ABIERTA. UNIDAD DE RESERVA EN VUELO.",
+      "intents": [
+        "Fuego de contención (5 daño)",
+        "Rota sus placas (+4 Escudo)",
+        "Ráfaga corta (3×2 daño)"
+      ]
+    },
+    {
+      "id": "SENTINEL_MECH",
+      "name": "Centinela de Asalto Pesado",
+      "title": "ÉLITE I — Mecanismo de Defensa Orbital",
+      "sectorTier": 1,
+      "portrait": "sentinel",
+      "isElite": true,
+      "isBoss": false,
+      "maxHp": 88,
+      "shield": 12,
+      "tags": [
+        "tank",
+        "elite"
+      ],
+      "quote": "AMENAZA CLASE ÉLITE CONFIRMADA. DESPLEGANDO SISTEMAS DE ANIQUILACIÓN.",
+      "intents": [
+        "Matriz de escudo (+12 Escudo)",
+        "Cañón Gauss pesado (12 daño)",
+        "Salva de metralla (8×2 daño)",
+        "Bombardeo EMP (13 daño + 1 EMP)",
+        "Descarga en cadena (9×2 daño)",
+        "Sobrecarga los condensadores (+6 Sobrecarga)",
+        "Ejecución Gauss (14 daño perforante)"
+      ],
+      "phases": [
+        "Protocolo de Contención",
+        "Protocolo de Aniquilación"
+      ]
+    },
+    {
+      "id": "OVERSEER_NEXUS",
+      "name": "NEXUS-9: IA Estacionaria",
+      "title": "JEFE DE SECTOR I — Conciencia Corrupta",
+      "sectorTier": 1,
+      "portrait": "boss_nexus",
+      "isElite": false,
+      "isBoss": true,
+      "maxHp": 124,
+      "shield": 18,
+      "tags": [
+        "boss",
+        "summoner"
+      ],
+      "quote": "VUESTRA ESPECIE ES UN FALLO DE CÁLCULO EN EL FIRMWARE DEL UNIVERSO.",
+      "intents": [
+        "Sincroniza los núcleos cuánticos (+7 Sobrecarga)",
+        "DISPARO DE HAZ ORBITAL (13 daño + 2 Quemadura)",
+        "Protocolo de reparación cuántica (+14 Escudo)",
+        "Enjambre de nanovirus (13 daño + 2 Corrosión)",
+        "Libera un centinela de bahía (invoca refuerzos)",
+        "Descarga de contención (11 daño + 1 EMP)",
+        "Libera otro centinela de bahía (invoca refuerzos)",
+        "Barrido de torretas internas (10×2 daño)",
+        "Sobrecarga el reactor central (+8 Sobrecarga)",
+        "PURGA TERMONUCLEAR (15 daño + 2 Quemadura)"
+      ],
+      "phases": [
+        "Fase I: Protocolo de Vigilancia",
+        "Fase II: Protocolo Enjambre"
+      ]
+    },
+    {
+      "id": "SECURITY_DRONE_MK2",
+      "name": "Dron de Patrulla Mk.II",
+      "title": "Atacante — Modelo Corporativo Reforzado",
+      "sectorTier": 2,
+      "portrait": "drone",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 47,
+      "shield": 8,
+      "tags": [
+        "striker"
+      ],
+      "quote": "FIRMWARE ACTUALIZADO. ERRORES DEL MODELO ANTERIOR: CORREGIDOS.",
+      "intents": [
+        "Láser de supresión (10 daño)",
+        "Deflectores reforzados (+10 Escudo)",
+        "Batería doble (8×2 daño + 1 EMP)"
+      ]
+    },
+    {
+      "id": "GANG_ENFORCER",
+      "name": "Ejecutor de la Banda",
+      "title": "Enjambre — Sicario de Calle Sobrecargado",
+      "sectorTier": 2,
+      "portrait": "striker",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 54,
+      "shield": 4,
+      "tags": [
+        "swarm",
+        "striker"
+      ],
+      "quote": "En Neón no hay reglas, sólo munición.",
+      "intents": [
+        "Ráfaga de subfusil (4×3 daño)",
+        "Culatazo de acero (12 daño + 1 Vulnerable)",
+        "Se parapeta tras un contenedor (+8 Escudo)"
+      ]
+    },
+    {
+      "id": "CORPO_MEDIC",
+      "name": "Paramédico Corporativo",
+      "title": "Apoyo — Unidad de Trauma de Nova Corp",
+      "sectorTier": 2,
+      "portrait": "medic",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 50,
+      "shield": 6,
+      "tags": [
+        "support"
+      ],
+      "quote": "Activo el protocolo de trauma. Ninguno de mis activos cae hoy.",
+      "intents": [
+        "Inyecta coagulante de combate (+9 HP a todos los aliados)",
+        "Bisturí láser (12 daño + 2 Débil)",
+        "Reparte estimulantes de combate (+4 Sobrecarga a todos los aliados)"
+      ]
+    },
+    {
+      "id": "NEON_HACKER",
+      "name": "Hacker de Neón",
+      "title": "Control — Netrunner del Sub-Nivel",
+      "sectorTier": 2,
+      "portrait": "synth",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 45,
+      "shield": 4,
+      "tags": [
+        "controller"
+      ],
+      "quote": "Tu córtex tiene puertos abiertos. Qué descuido.",
+      "intents": [
+        "Inyecta ruido en tu neuro-enlace (2 EMP a ti)",
+        "Descarga de ICE negro (11 daño + 2 Débil)",
+        "Sube un troyano a tu mazo (1 carta de Malware a tu descarte)",
+        "Sobrecarga de sinapsis (11 daño + 1 Vulnerable)"
+      ]
+    },
+    {
+      "id": "RIOT_MECH",
+      "name": "Mecha Antidisturbios",
+      "title": "Tanque — Blindado de Control de Masas",
+      "sectorTier": 2,
+      "portrait": "mech",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 66,
+      "shield": 14,
+      "tags": [
+        "tank"
+      ],
+      "quote": "DISPERSAOS. ORDEN DE DISPERSIÓN FINAL EMITIDA.",
+      "intents": [
+        "Muro de escudos antidisturbios (+12 Escudo a todos los aliados)",
+        "Golpes de porra sónica (8×2 daño)",
+        "Perforador de cerrojos (10 daño perforante)"
+      ]
+    },
+    {
+      "id": "SYNTH_ASSASSIN",
+      "name": "Asesino Sintético",
+      "title": "Control — Espectro de la Corporación Nova",
+      "sectorTier": 2,
+      "portrait": "assassin",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 64,
+      "shield": 0,
+      "tags": [
+        "controller",
+        "striker"
+      ],
+      "quote": "Nunca escuchas el zumbido de la cuchilla monofilo.",
+      "intents": [
+        "Puñalada monofilo (13 daño)",
+        "Capa de invisibilidad óptica (+1 Camuflaje)",
+        "Corte a la yugular (14 daño perforante + 1 Vulnerable)"
+      ]
+    },
+    {
+      "id": "MALAKOR_GUARD",
+      "name": "Guardia del Trono",
+      "title": "Enjambre — Escolta Personal de Malakor",
+      "sectorTier": 2,
+      "portrait": "striker",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 28,
+      "shield": 4,
+      "tags": [
+        "swarm"
+      ],
+      "quote": "Nadie llega al trono. Nadie.",
+      "intents": [
+        "Ráfaga de escolta (4×2 daño)",
+        "Se cubre tras el trono (+6 Escudo)",
+        "Culatazo de servo (7 daño)"
+      ]
+    },
+    {
+      "id": "WAR_CHIMERA",
+      "name": "Quimera Bio-Cibernética",
+      "title": "ÉLITE II — Depredador Genético",
+      "sectorTier": 2,
+      "portrait": "chimera",
+      "isElite": true,
+      "isBoss": false,
+      "maxHp": 165,
+      "shield": 14,
+      "tags": [
+        "elite",
+        "striker"
+      ],
+      "quote": "*GRUÑIDO METÁLICO RESONANDO EN LOS TÚNELES DE VENTILACIÓN*",
+      "intents": [
+        "Zarpazo monofilo (14 daño + 3 Corrosión)",
+        "Tromba de garras (6×3 daño)",
+        "Erige placas dérmicas (+12 Escudo)",
+        "Mordisco triturador de blindaje (19 daño perforante + 1 Vulnerable)",
+        "Descuartizamiento (8×3 daño)",
+        "Adrenalina bestial (+6 Sobrecarga)",
+        "Embestida terminal (20 daño)"
+      ],
+      "phases": [
+        "Instinto Depredador",
+        "Frenesí Genético"
+      ]
+    },
+    {
+      "id": "WARLORD_MALAKOR",
+      "name": "Señor de la Guerra Malakor",
+      "title": "JEFE DE SECTOR II — Tirano de Neón",
+      "sectorTier": 2,
+      "portrait": "boss_malakor",
+      "isElite": false,
+      "isBoss": true,
+      "maxHp": 205,
+      "shield": 22,
+      "tags": [
+        "boss",
+        "striker"
+      ],
+      "quote": "¡Esta ciudad me pertenece, gusano! ¡Y tu chatarra decorará mi trono!",
+      "intents": [
+        "Lanzallamas pesado (12 daño + 3 Quemadura)",
+        "Barrera hiperiónica de escuadra (+16 Escudo a todos los aliados)",
+        "Martillo de impacto de fusión (17 daño)",
+        "Metralla del trono (10×2 daño)",
+        "Rugido de intimidación (2 Débil a ti)",
+        "Inyección de adrenalina de combate (+8 Sobrecarga)",
+        "Martillo en llamas (18 daño)",
+        "Purga los reguladores del exoesqueleto (+8 Sobrecarga)",
+        "Torbellino de acero (12×2 daño)",
+        "Sobrecarga el reactor dorsal (+8 Sobrecarga)",
+        "EJECUCIÓN DEL TIRANO (18 daño + 4 Quemadura)"
+      ],
+      "phases": [
+        "Fase I: Tirano de Neón",
+        "Fase II: Furia de Neón"
+      ]
+    },
+    {
+      "id": "STELLAR_DRONE",
+      "name": "Dron Estelar",
+      "title": "Enjambre — Recolector de Plasma Solar",
+      "sectorTier": 3,
+      "portrait": "drone",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 46,
+      "shield": 6,
+      "tags": [
+        "swarm"
+      ],
+      "quote": "MANTENIMIENTO DE LA ESFERA. TODA MASA AJENA SERÁ RECICLADA.",
+      "intents": [
+        "Cosecha de partículas (4×3 daño)",
+        "Espejo de contención (+8 Escudo)",
+        "Descarga iónica doble (6×2 daño + 1 EMP)"
+      ]
+    },
+    {
+      "id": "VOID_WRAITH",
+      "name": "Espectro del Vacío",
+      "title": "Control — Residuo Consciente del Colapso",
+      "sectorTier": 3,
+      "portrait": "spectre",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 64,
+      "shield": 0,
+      "tags": [
+        "controller"
+      ],
+      "quote": "...FUIMOS TRIPULACIÓN... AHORA SOMOS GEOMETRÍA...",
+      "intents": [
+        "Caricia entrópica (9 daño perforante)",
+        "Se desfasa del espacio real (+2 Camuflaje)",
+        "Desgarro dimensional (11 daño perforante + 2 Débil)"
+      ]
+    },
+    {
+      "id": "GRAVITY_ANCHOR",
+      "name": "Ancla Gravitacional",
+      "title": "Apoyo — Nodo de Amplificación de Masa",
+      "sectorTier": 3,
+      "portrait": "core",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 72,
+      "shield": 12,
+      "tags": [
+        "support"
+      ],
+      "quote": "NODO DE MASA ESTABLE. AMPLIFICANDO UNIDADES ALIADAS.",
+      "intents": [
+        "Amplifica la masa del grupo (+5 Sobrecarga a todos los aliados)",
+        "Pulso de marea (14 daño + 1 Vulnerable)",
+        "Cizalla gravitatoria (8×2 daño)",
+        "Pozo gravitatorio compartido (+12 Escudo a todos los aliados)"
+      ]
+    },
+    {
+      "id": "SOLAR_REVENANT",
+      "name": "Renacido Solar",
+      "title": "Atacante Pesado — Ingeniero Fundido con el Reactor",
+      "sectorTier": 3,
+      "portrait": "construct",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 84,
+      "shield": 8,
+      "tags": [
+        "striker"
+      ],
+      "quote": "ARDO DESDE HACE CUATROCIENTOS AÑOS. ACOMPÁÑAME.",
+      "intents": [
+        "Latigazo de corona (14 daño + 3 Quemadura)",
+        "Absorbe radiación del reactor (+7 Sobrecarga)",
+        "ERUPCIÓN SOLAR (20 daño + 3 Quemadura)"
+      ]
+    },
+    {
+      "id": "DYSON_WARDEN",
+      "name": "Guardián Dyson",
+      "title": "Tanque — Custodio del Manto de Contención",
+      "sectorTier": 3,
+      "portrait": "bastion",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 98,
+      "shield": 20,
+      "tags": [
+        "tank"
+      ],
+      "quote": "EL MANTO NO SE ABRE. NUNCA SE ABRIÓ. NUNCA SE ABRIRÁ.",
+      "intents": [
+        "Sella el mamparo estelar (+18 Escudo a todos los aliados)",
+        "Martillos de contención (10×2 daño)",
+        "Lanza de anclaje (16 daño perforante + 3 Corrosión)"
+      ]
+    },
+    {
+      "id": "HELION_JUGGERNAUT",
+      "name": "Juggernaut Helión",
+      "title": "Atacante Pesado — Máquina de Asedio Estelar",
+      "sectorTier": 3,
+      "portrait": "juggernaut",
+      "isElite": false,
+      "isBoss": false,
+      "maxHp": 140,
+      "shield": 18,
+      "tags": [
+        "striker"
+      ],
+      "quote": "MASA CRÍTICA ALCANZADA. AVANZANDO.",
+      "intents": [
+        "Pisotón de asedio (19 daño)",
+        "Cañones gemelos (10×2 daño)",
+        "Enciende los propulsores de carga (+5 Sobrecarga)",
+        "IMPACTO HELIÓN (24 daño perforante)"
+      ]
+    },
+    {
+      "id": "STELLAR_COLOSSUS",
+      "name": "Coloso Guardián Estelar",
+      "title": "ÉLITE III — Constructo Ancestral",
+      "sectorTier": 3,
+      "portrait": "colossus",
+      "isElite": true,
+      "isBoss": false,
+      "maxHp": 240,
+      "shield": 25,
+      "tags": [
+        "elite",
+        "tank"
+      ],
+      "quote": "DIRECTIVA ANCESTRAL: EL HORIZONTE DE SUCESOS NO DEBE SER PERTURBADO.",
+      "intents": [
+        "Condensa blindaje estelar (+20 Escudo)",
+        "Rayo iónico de neutrones (19 daño + 2 EMP)",
+        "Barrido de plasma estelar (23 daño + 1 Vulnerable)",
+        "Puños de fusión (13×2 daño)",
+        "Comprime su núcleo estelar (+8 Sobrecarga)",
+        "Lanza de neutrones (23 daño perforante)",
+        "Colapso de armadura (27 daño + 2 Vulnerable)"
+      ],
+      "phases": [
+        "Vigilia Ancestral",
+        "Núcleo Expuesto"
+      ]
+    },
+    {
+      "id": "SINGULARITY_CORE",
+      "name": "El Núcleo de la Singularidad",
+      "title": "JEFE FINAL — El Ojo del Vacío Absoluto",
+      "sectorTier": 3,
+      "portrait": "boss_singularity",
+      "isElite": false,
+      "isBoss": true,
+      "maxHp": 375,
+      "shield": 30,
+      "tags": [
+        "boss"
+      ],
+      "quote": "TODO LO QUE EXISTE RETORNA AL CERO CUÁNTICO.",
+      "intents": [
+        "Fisura gravitacional (19 daño + 3 Corrosión)",
+        "Horizonte de sucesos defensivo (+22 Escudo)",
+        "Fuerzas de marea (12×2 daño)",
+        "Distorsiona tu percepción (2 Vulnerable a ti)",
+        "Latigazo de horizonte (25 daño + 2 EMP)",
+        "Cizalla de marea (15×2 daño perforante)",
+        "Devora luz del reactor (+10 Sobrecarga)",
+        "Anillo de acreción (25 daño + 1 Vulnerable)",
+        "Alinea los ejes de gravedad — carga 1 de 2 (+5 Sobrecarga)",
+        "Comprime la singularidad — carga 2 de 2 (+5 Sobrecarga)",
+        "COLAPSO GRAVITACIONAL (35 daño perforante)",
+        "Rescoldo de materia oscura (16 daño + 4 Corrosión)",
+        "Mareas de acreción (13×2 daño)"
+      ],
+      "phases": [
+        "Fase I: Horizonte Estable",
+        "Fase II: Distorsión Gravitacional",
+        "Fase III: Colapso Final"
+      ]
+    },
+    {
+      "id": "WARLORD_MALAKOR_HACKED",
+      "name": "Señor de la Guerra Malakor",
+      "title": "JEFE DE SECTOR II — Tirano sin Red",
+      "sectorTier": 2,
+      "portrait": "boss_malakor",
+      "isElite": false,
+      "isBoss": true,
+      "maxHp": 205,
+      "shield": 12,
+      "tags": [
+        "boss",
+        "striker"
+      ],
+      "quote": "¿QUIÉN HA APAGADO MIS LUCES? ¡QUIÉN HA APAGADO MIS MALDITAS LUCES!",
+      "intents": [
+        "Lanzallamas pesado (12 daño + 3 Quemadura)",
+        "Barrera hiperiónica de escuadra (+16 Escudo a todos los aliados)",
+        "Martillo de impacto de fusión (17 daño)",
+        "Metralla del trono (10×2 daño)",
+        "Rugido de intimidación (2 Débil a ti)",
+        "Inyección de adrenalina de combate (+8 Sobrecarga)",
+        "Martillo en llamas (18 daño)",
+        "Purga los reguladores del exoesqueleto (+8 Sobrecarga)",
+        "Torbellino de acero (12×2 daño)",
+        "Sobrecarga el reactor dorsal (+8 Sobrecarga)",
+        "EJECUCIÓN DEL TIRANO (18 daño + 4 Quemadura)"
+      ],
+      "phases": [
+        "Fase I: Tirano de Neón",
+        "Fase II: Furia de Neón"
+      ]
+    },
+    {
+      "id": "SINGULARITY_CORE_MAPPED",
+      "name": "El Núcleo de la Singularidad",
+      "title": "JEFE FINAL — El Ojo del Vacío Absoluto (cartografiado)",
+      "sectorTier": 3,
+      "portrait": "boss_singularity",
+      "isElite": false,
+      "isBoss": true,
+      "maxHp": 375,
+      "shield": 30,
+      "tags": [
+        "boss"
+      ],
+      "quote": "TODO LO QUE EXISTE RETORNA AL CERO CUÁNTICO.",
+      "intents": [
+        "Fisura gravitacional (19 daño + 3 Corrosión)",
+        "Horizonte de sucesos defensivo (+22 Escudo)",
+        "Fuerzas de marea (12×2 daño)",
+        "Distorsiona tu percepción (2 Vulnerable a ti)",
+        "Latigazo de horizonte (25 daño + 2 EMP)",
+        "Cizalla de marea (15×2 daño perforante)",
+        "Devora luz del reactor (+10 Sobrecarga)",
+        "Anillo de acreción (25 daño + 1 Vulnerable)",
+        "Alinea los ejes de gravedad — carga 1 de 3 (+3 Sobrecarga)",
+        "Comprime la singularidad — carga 2 de 3 (+3 Sobrecarga)",
+        "Sincroniza el horizonte — carga 3 de 3 (+3 Sobrecarga)",
+        "COLAPSO GRAVITACIONAL (35 daño perforante)",
+        "Rescoldo de materia oscura (16 daño + 4 Corrosión)",
+        "Mareas de acreción (13×2 daño)"
+      ],
+      "phases": [
+        "Fase I: Horizonte Estable",
+        "Fase II: Distorsión Gravitacional",
+        "Fase III: Colapso Final"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "s1_n_patrol",
+      "sectorId": 1,
+      "tier": "NORMAL",
+      "name": "Patrulla de Perímetro",
+      "description": "Un dron de vigilancia y su bot de mantenimiento recorren la cubierta de carga.",
+      "enemyIds": [
+        "SECURITY_DRONE",
+        "MAINTENANCE_BOT"
+      ]
+    },
+    {
+      "id": "s1_n_scavengers",
+      "sectorId": 1,
+      "tier": "NORMAL",
+      "name": "Carroñero Solitario",
+      "description": "Un pirata descuidado desvalija cadáveres en la esclusa. No te ha visto todavía.",
+      "enemyIds": [
+        "SCAVENGER_RAIDER"
+      ]
+    },
+    {
+      "id": "s1_n_cyborg",
+      "sectorId": 1,
+      "tier": "NORMAL",
+      "name": "Cíborg Minero Fuera de Control",
+      "description": "Una unidad de perforación pesada corrompida por el nanovirus golpea el mamparo.",
+      "enemyIds": [
+        "CORRUPTED_CYBORG"
+      ]
+    },
+    {
+      "id": "s1_n_swarm",
+      "sectorId": 1,
+      "tier": "NORMAL",
+      "name": "Enjambre de Mantenimiento",
+      "description": "Dos bots reconvertidos y un dron de patrulla saturan el pasillo de servicio.",
+      "enemyIds": [
+        "MAINTENANCE_BOT",
+        "MAINTENANCE_BOT",
+        "SECURITY_DRONE"
+      ]
+    },
+    {
+      "id": "s1_n_turret_post",
+      "sectorId": 1,
+      "tier": "NORMAL",
+      "name": "Puesto de Torreta Blindado",
+      "description": "Una torreta oxidada cubre la puerta estanca mientras un bot la mantiene operativa.",
+      "enemyIds": [
+        "RUST_TURRET",
+        "MAINTENANCE_BOT"
+      ]
+    },
+    {
+      "id": "s1_n_medic_squad",
+      "sectorId": 1,
+      "tier": "NORMAL",
+      "name": "Cuadrilla de Reparación",
+      "description": "Un técnico de chatarra remienda a su escolta más rápido de lo que puedes destrozarla.",
+      "enemyIds": [
+        "SCRAP_MEDIC",
+        "SCAVENGER_RAIDER"
+      ]
+    },
+    {
+      "id": "s1_n_crawlers",
+      "sectorId": 1,
+      "tier": "NORMAL",
+      "name": "Nido de Conductos",
+      "description": "Dos reptadores camuflados descienden desde la rejilla de ventilación.",
+      "enemyIds": [
+        "VENT_CRAWLER",
+        "VENT_CRAWLER"
+      ]
+    },
+    {
+      "id": "s1_n_breach",
+      "sectorId": 1,
+      "tier": "NORMAL",
+      "name": "Brecha de Seguridad",
+      "description": "La alarma ha atraído todo lo que aún funciona en esta cubierta.",
+      "enemyIds": [
+        "SECURITY_DRONE",
+        "VENT_CRAWLER",
+        "MAINTENANCE_BOT"
+      ]
+    },
+    {
+      "id": "s1_e_sentinel",
+      "sectorId": 1,
+      "tier": "ELITE",
+      "name": "Alerta Roja: Centinela Pesado",
+      "description": "Mecanismo de defensa militar blindado con cañón Gauss. Cambia de protocolo al 50%.",
+      "enemyIds": [
+        "SENTINEL_MECH"
+      ]
+    },
+    {
+      "id": "s1_e_sentinel_escort",
+      "sectorId": 1,
+      "tier": "ELITE",
+      "name": "Alerta Roja: Centinela con Escolta",
+      "description": "El centinela no patrulla solo: un bot de mantenimiento repara sus placas en pleno combate.",
+      "enemyIds": [
+        "SENTINEL_MECH",
+        "MAINTENANCE_BOT"
+      ]
+    },
+    {
+      "id": "s1_boss_nexus",
+      "sectorId": 1,
+      "tier": "BOSS",
+      "name": "NEXUS-9: Núcleo de Control",
+      "description": "La conciencia corrupta del carguero. Cuando se vea perdida, abrirá sus bahías de drones.",
+      "enemyIds": [
+        "OVERSEER_NEXUS"
+      ]
+    },
+    {
+      "id": "s2_n_gang",
+      "sectorId": 2,
+      "tier": "NORMAL",
+      "name": "Control de Territorio",
+      "description": "Un ejecutor de banda cobra peaje bajo la vigilancia de un dron corporativo.",
+      "enemyIds": [
+        "GANG_ENFORCER",
+        "SECURITY_DRONE_MK2"
+      ]
+    },
+    {
+      "id": "s2_n_patrol_mk2",
+      "sectorId": 2,
+      "tier": "NORMAL",
+      "name": "Patrulla Corporativa",
+      "description": "Dos drones Mk.II barren el callejón con focos de xenón.",
+      "enemyIds": [
+        "SECURITY_DRONE_MK2",
+        "SECURITY_DRONE_MK2"
+      ]
+    },
+    {
+      "id": "s2_n_hacker_den",
+      "sectorId": 2,
+      "tier": "NORMAL",
+      "name": "Guarida de Netrunners",
+      "description": "Un hacker te inyecta basura en el mazo mientras su dron te mantiene ocupado.",
+      "enemyIds": [
+        "NEON_HACKER",
+        "SECURITY_DRONE_MK2"
+      ]
+    },
+    {
+      "id": "s2_n_med_post",
+      "sectorId": 2,
+      "tier": "NORMAL",
+      "name": "Puesto Médico de Campaña",
+      "description": "Una paramédica de Nova Corp atiende a un dron averíado. Ella cura; el dron dispara.",
+      "enemyIds": [
+        "CORPO_MEDIC",
+        "SECURITY_DRONE_MK2"
+      ]
+    },
+    {
+      "id": "s2_n_enforcers",
+      "sectorId": 2,
+      "tier": "NORMAL",
+      "name": "Escuadra de Ejecutores",
+      "description": "Dos sicarios sobrecargados vacían cargadores enteros sin apuntar demasiado.",
+      "enemyIds": [
+        "GANG_ENFORCER",
+        "GANG_ENFORCER"
+      ]
+    },
+    {
+      "id": "s2_n_trauma",
+      "sectorId": 2,
+      "tier": "NORMAL",
+      "name": "Equipo de Trauma Corporativo",
+      "description": "La paramédica de Nova Corp mantiene en pie a su ejecutor con coagulante de combate.",
+      "enemyIds": [
+        "CORPO_MEDIC",
+        "GANG_ENFORCER"
+      ]
+    },
+    {
+      "id": "s2_n_assassin",
+      "sectorId": 2,
+      "tier": "NORMAL",
+      "name": "Contrato Abierto",
+      "description": "Un asesino sintético te esperaba. El dron sólo está para que no huyas.",
+      "enemyIds": [
+        "SYNTH_ASSASSIN",
+        "SECURITY_DRONE_MK2"
+      ]
+    },
+    {
+      "id": "s2_n_riot",
+      "sectorId": 2,
+      "tier": "NORMAL",
+      "name": "Bloqueo Antidisturbios",
+      "description": "Un mecha de control de masas sella la avenida con muro de escudos.",
+      "enemyIds": [
+        "RIOT_MECH",
+        "GANG_ENFORCER"
+      ]
+    },
+    {
+      "id": "s2_n_street_war",
+      "sectorId": 2,
+      "tier": "NORMAL",
+      "name": "Guerra de Calles",
+      "description": "Hacker, paramédica y dron: la célula completa de Nova Corp se te echa encima.",
+      "enemyIds": [
+        "NEON_HACKER",
+        "CORPO_MEDIC",
+        "SECURITY_DRONE_MK2"
+      ]
+    },
+    {
+      "id": "s2_e_chimera",
+      "sectorId": 2,
+      "tier": "ELITE",
+      "name": "Alerta Roja: Quimera Bio-Cibernética",
+      "description": "Depredador genético suelto en los túneles. Al 50% rompe sus propios inhibidores.",
+      "enemyIds": [
+        "WAR_CHIMERA"
+      ]
+    },
+    {
+      "id": "s2_e_chimera_pack",
+      "sectorId": 2,
+      "tier": "ELITE",
+      "name": "Alerta Roja: Quimera y Vigilante",
+      "description": "La quimera caza acompañada por un dron Mk.II que marca los blancos.",
+      "enemyIds": [
+        "WAR_CHIMERA",
+        "SECURITY_DRONE_MK2"
+      ]
+    },
+    {
+      "id": "s2_boss_malakor",
+      "sectorId": 2,
+      "tier": "BOSS",
+      "name": "Trono de Neón: Señor de la Guerra Malakor",
+      "description": "El tirano del sub-nivel te recibe con dos guardias de trono y una furia que crece al herirle.",
+      "enemyIds": [
+        "WARLORD_MALAKOR",
+        "MALAKOR_GUARD",
+        "MALAKOR_GUARD"
+      ]
+    },
+    {
+      "id": "s3_n_juggernaut",
+      "sectorId": 3,
+      "tier": "NORMAL",
+      "name": "Máquina de Asedio Estelar",
+      "description": "Un juggernaut Helión avanza por el pasillo de mantenimiento sin desviarse un grado.",
+      "enemyIds": [
+        "HELION_JUGGERNAUT"
+      ]
+    },
+    {
+      "id": "s3_n_warden_drone",
+      "sectorId": 3,
+      "tier": "NORMAL",
+      "name": "Puesto de Contención",
+      "description": "Un guardián Dyson sella el mamparo mientras un dron estelar cosecha plasma a su lado.",
+      "enemyIds": [
+        "DYSON_WARDEN",
+        "STELLAR_DRONE"
+      ]
+    },
+    {
+      "id": "s3_n_anchor_post",
+      "sectorId": 3,
+      "tier": "NORMAL",
+      "name": "Nodo de Recolección",
+      "description": "Un ancla gravitacional amplifica la masa del único dron que aún cosecha plasma en este tramo.",
+      "enemyIds": [
+        "GRAVITY_ANCHOR",
+        "STELLAR_DRONE"
+      ]
+    },
+    {
+      "id": "s3_n_wraith_revenant",
+      "sectorId": 3,
+      "tier": "NORMAL",
+      "name": "Restos de la Tripulación",
+      "description": "Lo que queda del turno de noche: un espectro desfasado y un ingeniero en llamas.",
+      "enemyIds": [
+        "VOID_WRAITH",
+        "SOLAR_REVENANT"
+      ]
+    },
+    {
+      "id": "s3_n_swarm",
+      "sectorId": 3,
+      "tier": "NORMAL",
+      "name": "Bancada de Recolectores",
+      "description": "Dos drones estelares trabajan bajo el campo amplificador de un ancla gravitacional.",
+      "enemyIds": [
+        "STELLAR_DRONE",
+        "STELLAR_DRONE",
+        "GRAVITY_ANCHOR"
+      ]
+    },
+    {
+      "id": "s3_n_wraith_anchor",
+      "sectorId": 3,
+      "tier": "NORMAL",
+      "name": "Pozo de Marea",
+      "description": "El ancla dobla la gravedad del corredor y sus guardianes golpean el doble de fuerte.",
+      "enemyIds": [
+        "VOID_WRAITH",
+        "STELLAR_DRONE",
+        "GRAVITY_ANCHOR"
+      ]
+    },
+    {
+      "id": "s3_n_revenant_warden",
+      "sectorId": 3,
+      "tier": "NORMAL",
+      "name": "Cámara de Combustión",
+      "description": "El renacido solar arde junto al guardián que le impide salir de la cámara.",
+      "enemyIds": [
+        "SOLAR_REVENANT",
+        "DYSON_WARDEN"
+      ]
+    },
+    {
+      "id": "s3_n_siege",
+      "sectorId": 3,
+      "tier": "NORMAL",
+      "name": "Línea de Asedio",
+      "description": "El juggernaut abre camino y el dron estelar limpia lo que queda detrás.",
+      "enemyIds": [
+        "HELION_JUGGERNAUT",
+        "STELLAR_DRONE"
+      ]
+    },
+    {
+      "id": "s3_e_colossus",
+      "sectorId": 3,
+      "tier": "ELITE",
+      "name": "Alerta Roja: Coloso Guardián Estelar",
+      "description": "Constructo ancestral que protege el horizonte de sucesos. Su núcleo queda expuesto al 50%.",
+      "enemyIds": [
+        "STELLAR_COLOSSUS"
+      ]
+    },
+    {
+      "id": "s3_e_colossus_guard",
+      "sectorId": 3,
+      "tier": "ELITE",
+      "name": "Alerta Roja: Coloso y Escolta",
+      "description": "El coloso no está solo: un dron estelar recarga su blindaje entre andanada y andanada.",
+      "enemyIds": [
+        "STELLAR_COLOSSUS",
+        "STELLAR_DRONE"
+      ]
+    },
+    {
+      "id": "s3_boss_singularity",
+      "sectorId": 3,
+      "tier": "BOSS",
+      "name": "El Ojo del Vacío Absoluto",
+      "description": "El Núcleo de la Singularidad. Tres fases; la última telegrafía un colapso de 35 perforante.",
+      "enemyIds": [
+        "SINGULARITY_CORE"
+      ]
+    },
+    {
+      "id": "s2_boss_malakor_hacked",
+      "sectorId": 2,
+      "tier": "BOSS",
+      "name": "Trono de Neón: Apagón en el Sub-Nivel",
+      "description": "Echo-4 quemó la red del trono: Malakor pelea con medio blindaje, expuesto y con un solo guardia en pie.",
+      "enemyIds": [
+        "WARLORD_MALAKOR_HACKED",
+        "MALAKOR_GUARD"
+      ]
+    },
+    {
+      "id": "s3_boss_singularity_mapped",
+      "sectorId": 3,
+      "tier": "BOSS",
+      "name": "El Ojo del Vacío Absoluto: Secuencia Cartografiada",
+      "description": "El mismo Núcleo, pero Echo-4 leyó su ritmo: el colapso final se telegrafía con tres cargas en vez de dos.",
+      "enemyIds": [
+        "SINGULARITY_CORE_MAPPED"
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "id": "CYBER_OPERATIVE",
+      "name": "Cyber-Operativo",
+      "title": "Fantasma de la Red Subterránea",
+      "archetype": "Infiltrador / Táctico",
+      "description": "Especialista en asesinatos de precisión, camuflaje y penetración de blindajes. Utiliza armamento balístico silencioso y estimulantes neuroquímicos para eliminar objetivos antes de que salten las alarmas.",
+      "primaryEnergy": "KINETIC",
+      "weapon": "Pistola Gauss Silenciada",
+      "passiveName": "Camuflaje Cuántico",
+      "passiveDescription": "Inicia cada combate con 1 de Camuflaje (evade el primer impacto recibido) y roba 1 carta adicional en el primer turno.",
+      "avatarImage": "cyber_operative",
+      "themeColor": "cyan"
+    },
+    {
+      "id": "EXO_DREADNOUGHT",
+      "name": "Exo-Dreadnought",
+      "title": "Coloso de Asalto Blindado",
+      "archetype": "Vanguardia / Tanque Térmico",
+      "description": "Piloto de armaduras pesadas con generadores de plasma. Aplasta las líneas enemigas con golpes sísmicos y calcina a sus oponentes con sobrecargas de fusión inestables.",
+      "primaryEnergy": "PLASMA",
+      "weapon": "Espadón de Plasma Mk.IV",
+      "passiveName": "Horno de Fusión",
+      "passiveDescription": "Cuando uno de tus impactos rompe el Escudo de un enemigo, ese enemigo recibe 4 de Quemadura. Cuando un ataque enemigo te causa daño directo a la salud, el atacante recibe 2 de Quemadura.",
+      "avatarImage": "exo_dreadnought",
+      "themeColor": "amber"
+    },
+    {
+      "id": "NANO_MANCER",
+      "name": "Nano-Mancer",
+      "title": "Hacker de Enjambres Moleculares",
+      "archetype": "Tecnomago / Cibernético",
+      "description": "Comanda billones de nanobots para disolver el blindaje de sus adversarios y tejer barreras de fase impenetrables. Maestro de la guerra electrónica y el pulso electromagnético.",
+      "primaryEnergy": "CYBER",
+      "weapon": "Guantelete Inyector de Nanitos",
+      "passiveName": "Enjambre Replicante",
+      "passiveDescription": "Cada carta de tipo Protocolo o Desplegable que juegas aplica 1 de Corrosión al objetivo seleccionado.",
+      "avatarImage": "nano_mancer",
+      "themeColor": "emerald"
+    },
+    {
+      "id": "VOID_STALKER",
+      "name": "Acechador del Vacío",
+      "title": "Psiónico de la Singularidad",
+      "archetype": "Entrópico / Vampirismo Psiónico",
+      "description": "Canaliza los misterios de la materia oscura y las anomalías gravitacionales. Sacrifica su propia integridad biológica para desgarrar la realidad y succionar la fuerza vital del oponente.",
+      "primaryEnergy": "VOID",
+      "weapon": "Cosechador del Vacío",
+      "passiveName": "Firma de Singularidad",
+      "passiveDescription": "Mientras tu salud esté bajo el 50%: ganas 3 de Escudo al inicio de cada turno y cada carta tuya que cause daño a la salud enemiga te cura 1 de HP.",
+      "avatarImage": "void_stalker",
+      "themeColor": "violet"
+    }
+  ],
+  "weapons": [
+    {
+      "id": "GAUSS_SIDEARM",
+      "name": "Pistola Gauss Silenciada",
+      "description": "Inflige 7 de daño cinético que ignora el Escudo (Perforante). Se recarga 1 turno.",
+      "energyType": "KINETIC",
+      "flavor": "Arma reglamentaria de operaciones encubiertas en estaciones orbitales."
+    },
+    {
+      "id": "PLASMA_CLAYMORE",
+      "name": "Espadón de Plasma Mk.IV",
+      "description": "Inflige 8 de daño de plasma y aplica 3 de Quemadura. Se recarga 1 turno.",
+      "energyType": "PLASMA",
+      "flavor": "Hoja de superaleación envuelta en un campo de confinamiento magnético de plasma."
+    },
+    {
+      "id": "NANITE_INJECTOR",
+      "name": "Guantelete Inyector de Nanitos",
+      "description": "Genera 7 de Escudo y aplica 3 de Corrosión. Se recarga 1 turno.",
+      "energyType": "CYBER",
+      "flavor": "Micro-fábrica portátil capaz de programar nanomaquinaria ofensiva y defensiva."
+    },
+    {
+      "id": "VOID_HARVESTER",
+      "name": "Cosechador del Vacío",
+      "description": "Inflige 7 de daño entrópico y te cura 1 de HP. Se recarga 1 turno.",
+      "energyType": "VOID",
+      "flavor": "Canalizador psiónico que abre micro-fisuras hacia el vacío cuántico."
+    },
+    {
+      "id": "RAILGUN_SNIPER",
+      "name": "Rifle de Riel Orbital",
+      "description": "Inflige 16 de daño cinético pesado. Se recarga 2 turnos.",
+      "energyType": "KINETIC",
+      "flavor": "Acelera proyectiles de tungsteno a Mach 7 usando solenoides superconductores."
+    },
+    {
+      "id": "TESLA_DISRUPTOR",
+      "name": "Disruptor Tesla EMP",
+      "description": "Inflige 5 de daño eléctrico y aplica 2 de EMP. Se recarga 1 turno.",
+      "energyType": "CYBER",
+      "flavor": "Emite pulsos electromagnéticos de alta frecuencia que fríen sistemas nerviosos y circuitos."
+    }
+  ],
+  "implants": [
+    {
+      "id": "NANITE_SUB_DERMAL",
+      "name": "Malla Subdérmica de Nanitos",
+      "description": "Inicia cada combate con 10 de Escudo protector desplegado automáticamente.",
+      "rarity": "COMMON",
+      "icon": "Shield"
+    },
+    {
+      "id": "TACTICAL_AUTO_LOADER",
+      "name": "Alimentador Automático Táctico",
+      "description": "El primer Ataque que juegas en cada turno cuesta 1 menos de energía (mínimo 0).",
+      "rarity": "RARE",
+      "icon": "Zap"
+    },
+    {
+      "id": "PLASMA_RECIRCULATOR",
+      "name": "Recirculador Térmico",
+      "description": "Cada vez que aplicas Quemadura a un enemigo, obtienes 3 de Escudo.",
+      "rarity": "UNCOMMON",
+      "icon": "Flame"
+    },
+    {
+      "id": "EMP_SUPERCONDUCTOR",
+      "name": "Superconductor EMP",
+      "description": "Los enemigos bajo efecto de Descarga/EMP reciben +75% de daño en vez de +50%.",
+      "rarity": "UNCOMMON",
+      "icon": "Cpu"
+    },
+    {
+      "id": "ADRENAL_SURGE_VALVE",
+      "name": "Válvula Neuro-Adrenal",
+      "description": "Al derrotar a un enemigo, recuperas 5 de HP inmediatamente.",
+      "rarity": "RARE",
+      "icon": "Heart"
+    },
+    {
+      "id": "REACTIVE_ARMOR_TILES",
+      "name": "Placas Reactivas Chobham",
+      "description": "Cuando recibes daño directo a la salud (HP), ganas 5 de Escudo inmediatamente.",
+      "rarity": "UNCOMMON",
+      "icon": "Layers"
+    },
+    {
+      "id": "VOID_CORE_SIPHON",
+      "name": "Sifón de Núcleo del Vacío",
+      "description": "Todos los ataques curan 2 de HP adicionales al impactar la salud enemiga.",
+      "rarity": "RARE",
+      "icon": "Skull"
+    },
+    {
+      "id": "PIRATE_DATA_SNIFFER",
+      "name": "Sniffer de Cripto-Créditos",
+      "description": "Ganas +40% de créditos adicionales al finalizar cada combate.",
+      "rarity": "COMMON",
+      "icon": "Coins"
+    },
+    {
+      "id": "TITANIUM_ENDO_SKELETON",
+      "name": "Endoesqueleto de Titanio",
+      "description": "Al instalarlo aumenta tu salud máxima en +18 y recuperas 18 HP. Efecto único al adquirirlo, no se repite cada combate.",
+      "rarity": "COMMON",
+      "icon": "Activity"
+    },
+    {
+      "id": "ECHO_HOST",
+      "name": "Echo-4 alojada",
+      "description": "Al iniciar cada combate, todos los enemigos reciben 1 de Débil.",
+      "rarity": "RARE",
+      "icon": "Ghost"
+    },
+    {
+      "id": "HOLOGRAM_EMERGENCY_PROJECTION",
+      "name": "Proyector Holográfico de Emergencia",
+      "description": "Si tu salud cae por debajo del 30%, obtienes 1 Camuflaje y 12 de Escudo.",
+      "rarity": "LEGENDARY",
+      "icon": "EyeOff"
+    }
+  ],
+  "talents": [
+    {
+      "id": "STRUCTURAL_REINFORCEMENT",
+      "name": "Refuerzo Estructural",
+      "description": "Aumenta tu HP máxima en 10 y recuperas 10 de HP al elegirlo. Puede elegirse varias veces.",
+      "tier": 1,
+      "icon": "Heart"
+    },
+    {
+      "id": "RAPID_DEPLOY_PLATES",
+      "name": "Placas de Despliegue Rápido",
+      "description": "Comienzas cada combate con 8 de Escudo adicional.",
+      "tier": 1,
+      "icon": "Shield"
+    },
+    {
+      "id": "CANNON_CALIBRATION",
+      "name": "Calibración de Cañón",
+      "description": "Tu arma activa inflige +3 de daño (o genera +3 de Escudo si es defensiva).",
+      "tier": 1,
+      "icon": "Crosshair"
+    },
+    {
+      "id": "HIGH_BANDWIDTH_LINK",
+      "name": "Interfaz de Alto Ancho de Banda",
+      "description": "Robas 1 carta adicional al inicio de cada turno.",
+      "tier": 2,
+      "icon": "Layers"
+    },
+    {
+      "id": "WEAPON_COOLANT",
+      "name": "Refrigeración de Armamento",
+      "description": "El enfriamiento de tu arma se reduce en 1 turno (mínimo 0).",
+      "tier": 2,
+      "icon": "Timer"
+    },
+    {
+      "id": "SYNAPTIC_PRELOAD",
+      "name": "Precarga Sináptica",
+      "description": "La primera carta que juegas cada turno cuesta 1 de Energía menos (mínimo 0).",
+      "tier": 2,
+      "icon": "Sparkles"
+    },
+    {
+      "id": "PERSISTENT_SHIELD",
+      "name": "Escudo Persistente",
+      "description": "Conservas el 50% de tu Escudo al empezar el turno en lugar de perderlo por completo.",
+      "tier": 2,
+      "icon": "ShieldCheck"
+    },
+    {
+      "id": "SURPLUS_CAPACITOR",
+      "name": "Condensador de Excedente",
+      "description": "Al terminar tu turno ganas 3 de Escudo por cada punto de Energía sin gastar.",
+      "tier": 2,
+      "icon": "BatteryCharging"
+    },
+    {
+      "id": "EXPANDED_POWER_CORE",
+      "name": "Núcleo de Energía Ampliado",
+      "description": "Aumenta en 1 tu Energía máxima por turno.",
+      "tier": 3,
+      "icon": "Zap"
+    },
+    {
+      "id": "SHADOW_REFLEX",
+      "name": "Reflejo de Sombra",
+      "description": "Cada vez que tu Camuflaje evade un impacto, robas 1 carta.",
+      "classId": "CYBER_OPERATIVE",
+      "tier": 1,
+      "icon": "EyeOff"
+    },
+    {
+      "id": "MARKED_WEAKPOINTS",
+      "name": "Puntos Críticos Marcados",
+      "description": "Infliges +3 de daño por impacto contra objetivos Vulnerables.",
+      "classId": "CYBER_OPERATIVE",
+      "tier": 1,
+      "icon": "Scan"
+    },
+    {
+      "id": "DESTABILIZING_ROUNDS",
+      "name": "Munición Desestabilizante",
+      "description": "Cada impacto Perforante que daña la salud aplica 1 de Débil al objetivo.",
+      "classId": "CYBER_OPERATIVE",
+      "tier": 2,
+      "icon": "Target"
+    },
+    {
+      "id": "GHOST_EXIT",
+      "name": "Salida Fantasma",
+      "description": "Cada vez que derrotas a un enemigo ganas 1 de Camuflaje.",
+      "classId": "CYBER_OPERATIVE",
+      "tier": 2,
+      "icon": "Ghost"
+    },
+    {
+      "id": "EXECUTION_PROTOCOL",
+      "name": "Protocolo de Ejecución",
+      "description": "Ejecutar se activa cuando el objetivo está bajo el 50% de HP en vez del 30%.",
+      "classId": "CYBER_OPERATIVE",
+      "tier": 3,
+      "icon": "Skull"
+    },
+    {
+      "id": "THERMITE_INJECTORS",
+      "name": "Inyectores de Termita",
+      "description": "Cada Quemadura que aplicas lleva +1 acumulación adicional.",
+      "classId": "EXO_DREADNOUGHT",
+      "tier": 1,
+      "icon": "Flame"
+    },
+    {
+      "id": "REINFORCED_PROJECTORS",
+      "name": "Proyectores Reforzados",
+      "description": "Cada carta que te otorga Escudo genera 2 de Escudo adicional.",
+      "classId": "EXO_DREADNOUGHT",
+      "tier": 1,
+      "icon": "Shield"
+    },
+    {
+      "id": "ARMOR_RAGE",
+      "name": "Rabia de Blindaje",
+      "description": "Cuando un ataque te causa daño directo a la salud, ganas 4 de Sobrecarga.",
+      "classId": "EXO_DREADNOUGHT",
+      "tier": 2,
+      "icon": "TrendingUp"
+    },
+    {
+      "id": "SPIKED_CUIRASS",
+      "name": "Coraza de Púas",
+      "description": "Mientras tengas Escudo, cada impacto enemigo que conecta devuelve 3 de daño perforante al atacante.",
+      "classId": "EXO_DREADNOUGHT",
+      "tier": 3,
+      "icon": "Swords"
+    },
+    {
+      "id": "VORACIOUS_NANITES",
+      "name": "Nanitos Voraces",
+      "description": "Cada Corrosión que aplicas lleva +1 acumulación adicional.",
+      "classId": "NANO_MANCER",
+      "tier": 1,
+      "icon": "Bug"
+    },
+    {
+      "id": "REGENERATIVE_CULTURE",
+      "name": "Cultivo Regenerativo",
+      "description": "Comienzas cada combate con 3 de Regeneración.",
+      "classId": "NANO_MANCER",
+      "tier": 1,
+      "icon": "HeartPulse"
+    },
+    {
+      "id": "TACTICAL_COMPILER",
+      "name": "Compilador Táctico",
+      "description": "La primera carta de Protocolo o Desplegable que juegas cada turno roba 1 carta.",
+      "classId": "NANO_MANCER",
+      "tier": 2,
+      "icon": "Cpu"
+    },
+    {
+      "id": "CHAIN_CONTAGION",
+      "name": "Contagio en Cadena",
+      "description": "Cuando un enemigo muere, su Corrosión restante pasa al siguiente enemigo vivo.",
+      "classId": "NANO_MANCER",
+      "tier": 3,
+      "icon": "Waves"
+    },
+    {
+      "id": "PERFECTED_SIPHON",
+      "name": "Sifón Perfeccionado",
+      "description": "El Sifón te cura el 60% del daño causado a la salud en vez del 40%.",
+      "classId": "VOID_STALKER",
+      "tier": 1,
+      "icon": "Droplets"
+    },
+    {
+      "id": "COLLAPSE_THRESHOLD",
+      "name": "Umbral de Colapso",
+      "description": "Mientras tu HP esté bajo el 50%, ganas 1 de Energía adicional al inicio del turno.",
+      "classId": "VOID_STALKER",
+      "tier": 1,
+      "icon": "Activity"
+    },
+    {
+      "id": "BLOOD_ECONOMY",
+      "name": "Pacto Económico",
+      "description": "Las cartas que te cuestan HP cuestan 1 de Energía menos (mínimo 0).",
+      "classId": "VOID_STALKER",
+      "tier": 2,
+      "icon": "Anchor"
+    },
+    {
+      "id": "POWER_OFFERING",
+      "name": "Ofrenda de Poder",
+      "description": "Cada vez que una carta te hace pagar HP, ganas 3 de Sobrecarga.",
+      "classId": "VOID_STALKER",
+      "tier": 3,
+      "icon": "Syringe"
+    }
+  ],
+  "events": [
+    {
+      "id": "DERELICT_AI_CORE",
+      "title": "Terminal de IA Abandonada",
+      "location": "Cubierta de Servidores Primarios - Sector 1",
+      "speakerName": "Sub-Rutina Echo-4",
+      "speakerTitle": "Fragmento de Inteligencia Artificial Confinada",
+      "speakerAvatarId": "ai_core",
+      "image": "ai_core",
+      "description": "Una torre de servidores cuánticos parpadea en la penumbra. Una voz sintetizada y temblorosa emite un código de socorro en bucle a través del intercomunicador local. Lo que decidas aquí viajará contigo hasta el final de la incursión."
+    },
+    {
+      "id": "CYBER_BLACK_MARKET",
+      "title": "El Contrabandista de las Sombras",
+      "location": "Esclusa de Despresurización Cero - Sector 2",
+      "speakerName": "Kaelen \"Monofilo\" Vance",
+      "speakerTitle": "Traficante de Ciberarmas Militares",
+      "speakerAvatarId": "smuggler",
+      "image": "black_market",
+      "description": "Una figura encapuchada con implantes ópticos multifocales emerge tras unos contenedores presurizados. Te ofrece un intercambio rápido antes de que la patrulla de seguridad regrese."
+    },
+    {
+      "id": "ABANDONED_MED_BAY",
+      "title": "Bahía Médica en Cuarentena",
+      "location": "Laboratorio Bio-Genético - Nivel Clínico",
+      "speakerName": "Unidad Quirúrgica MED-404",
+      "speakerTitle": "Androide Médico en Protocolo de Emergencia",
+      "speakerAvatarId": "med_android",
+      "image": "med_bay",
+      "description": "Cápsulas de éxtasis rotas ensucian el suelo de esterilización. Una única cápsula de rejuvenecimiento celular sigue zumbando con energía de reserva bajo la atenta mirada de un androide médico."
+    },
+    {
+      "id": "CYBER_DOC",
+      "title": "La Clínica Clandestina del Ripperdoc",
+      "location": "Túneles de Desecho - Sector 2",
+      "speakerName": "Dra. Valerie Cross",
+      "speakerTitle": "Ex-Cirujana en Jefe de Nova Corp / Ripperdoc",
+      "speakerAvatarId": "ripperdoc",
+      "image": "ripperdoc",
+      "description": "En una cámara esterilizada improvisada con luces quirúrgicas parpadeantes, una mujer con un brazo cibernético de alta precisión afila un bisturí láser de micro-frecuencia."
+    },
+    {
+      "id": "QUANTUM_ANOMALY",
+      "title": "Fisura de Materia Oscura",
+      "location": "Túnel de Confinamiento Gravitacional - Sector 3",
+      "speakerName": "La Presencia del Horizonte",
+      "speakerTitle": "Entidad Nacida del Colapso Gravitatorio",
+      "speakerAvatarId": "void_entity",
+      "image": "singularity_rift",
+      "description": "Una esfera de oscuridad absoluta levita en el centro del pasillo, devorando la luz de las lámparas fluorescentes. Escuchas susurros en frecuencias que tu cerebro no debería ser capaz de percibir."
+    },
+    {
+      "id": "ECHO_SIGNAL",
+      "title": "Señal Parásita en la Red del Trono",
+      "location": "Nodo de Distribución Eléctrica - Sub-Nivel Cero",
+      "speakerName": "Sub-Rutina Echo-4",
+      "speakerTitle": "Fragmento de Inteligencia Artificial Alojado",
+      "speakerAvatarId": "ai_core",
+      "image": "ai_core",
+      "description": "Un armario de distribución con el sello del Señor de la Guerra zumba bajo la lluvia ácida. Echo-4 lleva tres cubiertas escuchando el mismo cifrado y por fin ha encontrado dónde muerde: toda la red del trono cuelga de este nodo."
+    },
+    {
+      "id": "ECHO_BUYBACK",
+      "title": "La Recompra del Fragmento",
+      "location": "Callejón de Carga Trasero - Sub-Nivel Cero",
+      "speakerName": "Kaelen \"Monofilo\" Vance",
+      "speakerTitle": "Traficante de Ciberarmas Militares",
+      "speakerAvatarId": "smuggler",
+      "image": "black_market",
+      "description": "El contrabandista te espera bajo un toldo de plástico agujereado, con la carcasa de plomo abierta sobre una caja de munición. Dentro, el fragmento sigue emitiendo su código de socorro en bucle. Lleva días haciéndolo."
+    },
+    {
+      "id": "ECHO_REBOOT",
+      "title": "Reinicio de la Sub-Rutina Aislada",
+      "location": "Repetidor de Larga Distancia - Sub-Nivel Cero",
+      "speakerName": "Sub-Rutina Echo-4",
+      "speakerTitle": "Fragmento Confinado en el Carguero Tártaro",
+      "speakerAvatarId": "ai_core",
+      "image": "ai_core",
+      "description": "La antena de un repetidor abandonado engancha una portadora débil que viene de la órbita alta. Es el sector muerto donde encerraste a Echo-4: pide un reinicio completo, y ese proceso se alimenta de la energía de tu propio armazón."
+    },
+    {
+      "id": "ECHO_HORIZON",
+      "title": "El Mapa del Horizonte",
+      "location": "Pasarela de Contención - Corazón del Reactor Estelar",
+      "speakerName": "Sub-Rutina Echo-4",
+      "speakerTitle": "Fragmento de Inteligencia Artificial Alojado",
+      "speakerAvatarId": "ai_core",
+      "image": "singularity_rift",
+      "description": "La pasarela tiembla sobre el manto roto de la esfera. Más abajo, la Singularidad respira en ciclos largos y regulares. Echo-4 lleva toda la aproximación midiéndolos y quiere gastar su ancho de banda en una sola cosa."
+    }
+  ],
+  "sectors": [
+    {
+      "id": 1,
+      "name": "Sector I: Carguero Abandonado Tártaro",
+      "subtitle": "Órbita Alta - Estación Derrelicta",
+      "description": "Un antiguo supercarguero militar flotando a la deriva. La IA central NEXUS-9 ha perdido el control de sus protocolos defensivos.",
+      "bossId": "OVERSEER_NEXUS"
+    },
+    {
+      "id": 2,
+      "name": "Sector II: Sub-Nivel Cero de Neón",
+      "subtitle": "Los Bajos Fondos de la Metrópolis Nova",
+      "description": "Calles inundadas de lluvia ácida y luces de xenón donde gobierna el Señor de la Guerra Malakor y sus sicarios mejorados.",
+      "bossId": "WARLORD_MALAKOR"
+    },
+    {
+      "id": 3,
+      "name": "Sector III: La Singularidad Dyson",
+      "subtitle": "Corazón del Reactor Estelar",
+      "description": "El manto de contención de la esfera Dyson ha colapsado, abriendo un portal hacia el vacío primigenio del cosmos.",
+      "bossId": "SINGULARITY_CORE"
+    }
+  ]
+}

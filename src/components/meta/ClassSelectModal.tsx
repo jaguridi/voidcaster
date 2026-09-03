@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useGame } from '../../engine/GameContext';
 import { CHARACTER_CLASSES } from '../../data/classes';
 import { CORRUPTION_LEVELS } from '../../data/corruption';
+import { ArtImage } from '../common/ArtImage';
+import { classArt } from '../../art/artPaths';
 import { 
   Crosshair, 
   Shield, 
@@ -94,9 +96,12 @@ export const ClassSelectModal: React.FC = () => {
                 <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-cyan-900 border border-cyan-400 text-white">
                   Sector {savedRunData.sectorId} • Piso {savedRunData.floor}
                 </span>
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-violet-950 border border-violet-400 text-violet-200">
+                  Nivel {savedRunData.level}
+                </span>
               </div>
               <div className="text-xs font-mono text-slate-300 mt-0.5">
-                Clase: <span className="text-cyan-300 font-bold">{savedRunData.classId}</span> | HP: <span className="text-rose-400 font-bold">{savedRunData.playerHp}/{savedRunData.playerMaxHp}</span> | Créditos: <span className="text-amber-400 font-bold">{savedRunData.credits}</span> | Mazo: {savedRunData.deck.length} cartas
+                Clase: <span className="text-cyan-300 font-bold">{savedRunData.classId}</span> | Nivel: <span className="text-violet-300 font-bold">{savedRunData.level}</span> | HP: <span className="text-rose-400 font-bold">{savedRunData.playerHp}/{savedRunData.playerMaxHp}</span> | Créditos: <span className="text-amber-400 font-bold">{savedRunData.credits}</span> | Mazo: {savedRunData.deck.length} cartas
               </div>
             </div>
           </div>
@@ -163,25 +168,20 @@ export const ClassSelectModal: React.FC = () => {
             <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4 gap-4">
               <div className="flex items-center gap-4">
                 <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border-2 border-cyan-500/60 bg-slate-950 shadow-[0_0_20px_rgba(0,240,255,0.3)] shrink-0 flex items-center justify-center">
-                  {selectedClass.id === 'CYBER_OPERATIVE' ? (
-                    <img 
-                      src="/images/cyber_operative.jpg" 
-                      alt={selectedClass.name} 
-                      className="w-full h-full object-cover"
-                    />
-                  ) : selectedClass.id === 'EXO_DREADNOUGHT' ? (
-                    <img 
-                      src="/images/exo_dreadnought.jpg" 
-                      alt={selectedClass.name} 
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center justify-center">
-                      <div className="p-3 rounded-full bg-slate-900 border border-white/20 animate-pulse">
-                        {getClassIcon(selectedClass.id)}
+                  {/* v4 art pipeline: the two legacy JPGs now live in
+                      public/images/classes/ and are found as `.jpg` candidates. */}
+                  <ArtImage
+                    sources={classArt(selectedClass.avatarImage)}
+                    alt={selectedClass.name}
+                    className="w-full h-full object-cover"
+                    fallback={
+                      <div className="flex flex-col items-center justify-center">
+                        <div className="p-3 rounded-full bg-slate-900 border border-white/20 animate-pulse">
+                          {getClassIcon(selectedClass.id)}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    }
+                  />
                   <div className="absolute inset-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.4)_50%)] bg-[length:100%_4px] pointer-events-none opacity-40" />
                 </div>
 

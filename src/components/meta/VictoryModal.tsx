@@ -1,10 +1,23 @@
 import React, { useEffect } from 'react';
 import { useGame } from '../../engine/GameContext';
+import { getEpilogue } from '../../data/story';
 import confetti from 'canvas-confetti';
-import { Trophy, RotateCcw, Crosshair, Coins, Layers, Cpu, Sparkles } from 'lucide-react';
+import {
+  Trophy,
+  RotateCcw,
+  Crosshair,
+  Coins,
+  Layers,
+  Cpu,
+  Sparkles,
+  Star,
+  ChevronsUp,
+  ScrollText,
+  TriangleAlert
+} from 'lucide-react';
 
 export const VictoryModal: React.FC = () => {
-  const { stats, restartRun } = useGame();
+  const { stats, restartRun, storyFlags } = useGame();
 
   useEffect(() => {
     // Launch celebratory cyber confetti
@@ -35,6 +48,8 @@ export const VictoryModal: React.FC = () => {
   }, []);
 
   const totalScore = (stats.enemiesDefeated * 250) + (stats.creditsEarned * 2) + (stats.implantsCollected * 500);
+  // v4: the ending depends on what happened to Echo-4 (SPEC §3).
+  const epilogue = getEpilogue(storyFlags);
 
   return (
     <div className="min-h-screen bg-black flex items-center justify-center p-4 relative overflow-hidden">
@@ -58,11 +73,45 @@ export const VictoryModal: React.FC = () => {
           Has purgado al Núcleo de la Singularidad y rescatado los sectores del colapso de antimateria. Te has convertido en una leyenda del cosmos.
         </p>
 
+        {/* Epilogue: the consequences of the Echo-4 chain */}
+        {epilogue && (
+          <div className="mt-5 p-4 rounded-xl bg-slate-950/90 border border-violet-500/40 text-left">
+            <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-violet-300 mb-1.5">
+              <ScrollText className="w-3.5 h-3.5" />
+              <span>Epílogo</span>
+            </div>
+            <h2 className="text-sm sm:text-base font-bold font-cyber text-violet-200 mb-2">
+              {epilogue.title}
+            </h2>
+            <div className="space-y-2">
+              {epilogue.paragraphs.map((paragraph, idx) => (
+                <p key={idx} className="text-xs font-mono text-slate-300 leading-relaxed">
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Score and Stats */}
         <div className="my-6 p-5 rounded-xl bg-slate-950/90 border border-cyan-500/40 text-left font-mono text-xs space-y-2.5">
           <div className="flex justify-between items-center pb-2 border-b border-slate-800 text-sm">
             <span className="font-bold text-cyan-300">PUNTUACIÓN FINAL DE OPERACIÓN:</span>
             <span className="text-base font-bold text-amber-400">{totalScore} PTS</span>
+          </div>
+
+          <div className="flex justify-between text-slate-300">
+            <span className="flex items-center gap-1.5 text-slate-400">
+              <ChevronsUp className="w-3.5 h-3.5 text-violet-400" /> Nivel Máximo Alcanzado:
+            </span>
+            <span className="font-bold text-violet-300">{stats.highestLevel}</span>
+          </div>
+
+          <div className="flex justify-between text-slate-300">
+            <span className="flex items-center gap-1.5 text-slate-400">
+              <Star className="w-3.5 h-3.5 text-fuchsia-400" /> Experiencia Acumulada:
+            </span>
+            <span className="font-bold text-fuchsia-300">{stats.xpEarned} XP</span>
           </div>
 
           <div className="flex justify-between text-slate-300">
@@ -92,6 +141,20 @@ export const VictoryModal: React.FC = () => {
             </span>
             <span className="font-bold text-emerald-400">{stats.implantsCollected}</span>
           </div>
+
+          {stats.highestAlert !== undefined && (
+            <div className="flex justify-between text-slate-300">
+              <span className="flex items-center gap-1.5 text-slate-400">
+                <TriangleAlert className="w-3.5 h-3.5 text-rose-400" /> Alerta Máxima Alcanzada:
+              </span>
+              <span className="font-bold text-rose-300">
+                {stats.highestAlert}
+                {stats.highestAlert > 0 && (
+                  <span className="text-slate-500 font-normal"> (+{stats.highestAlert * 4}% enemigos)</span>
+                )}
+              </span>
+            </div>
+          )}
         </div>
 
         <button

@@ -1,3 +1,9 @@
+// ============================================================================
+// VOIDCASTER v3 — in-game glossary.
+// Entry ids match CardKeyword / StatusEffectType / EnergyType values so the
+// card inspector can look them up directly. Text must match SPEC §1.7–§1.8.
+// ============================================================================
+
 export interface GlossaryEntry {
   id: string;
   name: string;
@@ -8,14 +14,16 @@ export interface GlossaryEntry {
 }
 
 export const GLOSSARY: Record<string, GlossaryEntry> = {
+  // ==========================================================================
   // KEYWORDS
+  // ==========================================================================
   PIERCE: {
     id: 'PIERCE',
     name: 'Perforante (PIERCE)',
     category: 'KEYWORD',
     tag: 'Perforación',
     color: '#ef4444',
-    description: 'Ignora por completo el escudo de la víctima. Todo el daño se aplica directamente a sus puntos de vida sin reducir el escudo.'
+    description: 'Ignora por completo el Escudo de la víctima: todo el daño va directo a su vida. El Camuflaje sí puede evadirlo.'
   },
   SIPHON: {
     id: 'SIPHON',
@@ -23,7 +31,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'KEYWORD',
     tag: 'Vampirismo',
     color: '#a855f7',
-    description: 'Restaura tus puntos de vida por una porción (40%) del daño directo no bloqueado infligido al objetivo.'
+    description: 'Tras resolver todos los impactos te cura el 30% del daño causado a la salud enemiga (50% con el talento Sifón Perfeccionado). Mínimo 1 si hubo daño.'
   },
   EXECUTE: {
     id: 'EXECUTE',
@@ -31,15 +39,23 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'KEYWORD',
     tag: 'Letalidad',
     color: '#f59e0b',
-    description: 'Duplica el daño total del ataque si la salud actual del enemigo está por debajo del 30% de su HP máximo.'
+    description: 'Daño ×2 si el objetivo está bajo el 30% de su HP máxima (bajo el 50% con el talento Protocolo de Ejecución). Algunas cartas indican su propio umbral.'
+  },
+  COMBO: {
+    id: 'COMBO',
+    name: 'Combo (COMBO)',
+    category: 'KEYWORD',
+    tag: 'Encadenado',
+    color: '#22d3ee',
+    description: 'Si ya jugaste al menos otra carta este turno, esta carta recibe su bonificación de Combo (daño por impacto, Escudo o robo, según indique).'
   },
   PURGE: {
     id: 'PURGE',
     name: 'Purga (PURGE)',
     category: 'KEYWORD',
-    tag: 'Descarte',
+    tag: 'Agotar',
     color: '#ec4899',
-    description: 'Al jugarse, esta carta se retira a la pila de agotadas (Exhaust) por el resto del combate y no volverá a robarse.'
+    description: 'Al jugarse, la carta se retira del combate: no vuelve al descarte ni se robará de nuevo en esta pelea.'
   },
   RETAIN: {
     id: 'RETAIN',
@@ -47,17 +63,55 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'KEYWORD',
     tag: 'Persistencia',
     color: '#38bdf8',
-    description: 'No se descarta al final del turno. Permanece en tu mano disponible para el siguiente turno de combate.'
+    description: 'No se descarta al final del turno. Permanece en tu mano para el siguiente turno de combate.'
   },
 
+  // ==========================================================================
+  // MECHANICS
+  // ==========================================================================
+  AREA: {
+    id: 'AREA',
+    name: 'Área (ÁREA)',
+    category: 'MECHANIC',
+    tag: 'Multi-objetivo',
+    color: '#f97316',
+    description: 'La carta se resuelve por separado sobre cada enemigo vivo: daño, impactos y estados se aplican a todos. El Escudo o la Energía que otorgue se ganan una sola vez.'
+  },
+  DEPLOYABLE: {
+    id: 'DEPLOYABLE',
+    name: 'Desplegable (DESPLEGABLE)',
+    category: 'MECHANIC',
+    tag: 'Unidad Persistente',
+    color: '#06b6d4',
+    description: 'Además de su efecto inmediato, la carta deja una unidad en el campo. Actúa al inicio de cada uno de tus turnos, después de robar (nunca el turno en que la despliegas), durante los turnos indicados. Sólo puedes tener 2 unidades: desplegar una tercera retira la más antigua. Todas desaparecen al terminar el combate.'
+  },
+  ENCHANTMENT: {
+    id: 'ENCHANTMENT',
+    name: 'Encantamiento (ENCANTAMIENTO)',
+    category: 'MECHANIC',
+    tag: 'Mejora de Forja',
+    color: '#a855f7',
+    description: 'Modificación permanente que se graba en una carta concreta de tu mazo en la forja. Cada carta admite un único encantamiento y su texto se reescribe con los números ya modificados. Las calibraciones (+1/+2) se suman por encima del encantamiento.'
+  },
+  ALERT: {
+    id: 'ALERT',
+    name: 'Alerta (ALERTA)',
+    category: 'MECHANIC',
+    tag: 'Coste de Explorar',
+    color: '#ef4444',
+    description: 'Sube 1 nivel cada vez que completas un nodo de combate, élite o evento adicional en la misma planta (descanso y forja no la suben). Cada nivel refuerza a los enemigos un 4% en daño y HP, hasta un máximo de 5. Se reinicia a 0 al entrar en un sector nuevo.'
+  },
+
+  // ==========================================================================
   // STATUS EFFECTS
+  // ==========================================================================
   BURN: {
     id: 'BURN',
     name: 'Quemadura de Plasma',
     category: 'STATUS',
     tag: 'Daño Térmico',
     color: '#f59e0b',
-    description: 'Al final del turno, el objetivo sufre daño perforante igual al número de acumulaciones de Quemadura, y luego pierde 1 acumulación.'
+    description: 'Daño perforante igual a las acumulaciones al final de la fase enemiga (al inicio de tu turno si la sufres tú). Después pierde 1 acumulación.'
   },
   CORROSION: {
     id: 'CORROSION',
@@ -65,7 +119,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'STATUS',
     tag: 'Ácido Molecular',
     color: '#10b981',
-    description: 'Nanobots que devoran blindajes y tejidos. Causa daño directo y se reduce en 1 acumulación por turno.'
+    description: 'Daño normal igual a las acumulaciones (impacta primero el Escudo) al final de la fase enemiga, o al inicio de tu turno si la sufres tú. Después pierde 1 acumulación.'
   },
   SHOCK: {
     id: 'SHOCK',
@@ -73,7 +127,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'STATUS',
     tag: 'Disrupción Eléctrica',
     color: '#eab308',
-    description: 'Interferencia en circuitos. El enemigo recibe un 50% más de daño (+75% con Superconductor) o el jugador recibe +25% de daño. Se consume 1 acumulación por impacto.'
+    description: 'En un enemigo: recibe ×1.5 de daño (×1.75 con el Superconductor EMP) y pierde 1 acumulación por carta o arma que le impacte. En ti: los ataques enemigos causan ×1.25 y consumen 1 acumulación por ataque.'
   },
   WEAK: {
     id: 'WEAK',
@@ -81,7 +135,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'STATUS',
     tag: 'Reducción de Ataque',
     color: '#94a3b8',
-    description: 'Afecta la capacidad motriz y de puntería. El objetivo inflige un 25% menos de daño. Decae 1 acumulación por ronda.'
+    description: 'Quien lo sufre inflige ×0.75 de daño. Pierde 1 acumulación por ronda.'
   },
   VULNERABLE: {
     id: 'VULNERABLE',
@@ -89,7 +143,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'STATUS',
     tag: 'Blindaje Expuesto',
     color: '#ef4444',
-    description: 'Las defensas estructurales están comprometidas. El objetivo recibe un 25% más de daño de todos los ataques. Decae 1 acumulación por ronda.'
+    description: 'Quien lo sufre recibe +25% de daño (×1.25). Pierde 1 acumulación por ronda.'
   },
   CLOAK: {
     id: 'CLOAK',
@@ -97,7 +151,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'STATUS',
     tag: 'Evasión Total',
     color: '#00f0ff',
-    description: 'Invisibilidad óptica y desfase cuántico. Evade al 100% el próximo impacto de ataque recibido, consumiendo 1 acumulación.'
+    description: 'Evade por completo un impacto por acumulación, incluso perforante. Los ataques de varios impactos consumen una acumulación por impacto evadido. No detiene el daño por Quemadura o Corrosión.'
   },
   OVERCLOCK: {
     id: 'OVERCLOCK',
@@ -105,23 +159,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'STATUS',
     tag: 'Daño Aumentado',
     color: '#ff0055',
-    description: 'Los inductores se calientan al límite. Suma el total de acumulaciones de Sobrecarga al daño de tu próximo ataque y luego se reinicia.'
-  },
-  REGEN: {
-    id: 'REGEN',
-    name: 'Regeneración Celular',
-    category: 'STATUS',
-    tag: 'Curación Automática',
-    color: '#34d399',
-    description: 'Inyectores de crio-gel y nanobots curativos. Restaura vida al inicio de cada turno de combate.'
-  },
-  REGENERATION: {
-    id: 'REGENERATION',
-    name: 'Regeneración Celular',
-    category: 'STATUS',
-    tag: 'Curación Automática',
-    color: '#34d399',
-    description: 'Inyectores de crio-gel y nanobots curativos. Restaura vida al inicio de cada turno de combate.'
+    description: 'Suma todas las acumulaciones al primer impacto de tu próximo ataque y luego se reinicia a 0.'
   },
   FOCUS: {
     id: 'FOCUS',
@@ -129,10 +167,36 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'STATUS',
     tag: 'Energía Extra',
     color: '#3b82f6',
-    description: 'Canalización de flujo. Otorga +1 de energía extra por acumulación al inicio del próximo turno.'
+    description: 'Otorga +1 de Energía por acumulación al inicio de tu próximo turno y después se consume por completo.'
+  },
+  REGENERATION: {
+    id: 'REGENERATION',
+    name: 'Regeneración Celular',
+    category: 'STATUS',
+    tag: 'Curación Automática',
+    color: '#34d399',
+    description: 'Al inicio de tu turno recuperas HP igual a las acumulaciones y después pierdes 1 acumulación. Se agota sola.'
+  },
+  STUN: {
+    id: 'STUN',
+    name: 'Aturdimiento',
+    category: 'STATUS',
+    tag: 'Turno Perdido',
+    color: '#facc15',
+    description: 'El enemigo salta su siguiente acción por cada acumulación y pierde 1. Los Jefes son inmunes al Aturdimiento.'
+  },
+  THORNS: {
+    id: 'THORNS',
+    name: 'Espinas / Represalia',
+    category: 'STATUS',
+    tag: 'Daño Reflejado',
+    color: '#fb7185',
+    description: 'Cada impacto enemigo que te conecta devuelve al atacante daño perforante igual a las acumulaciones. Dura todo el combate y no decae.'
   },
 
+  // ==========================================================================
   // AFFINITIES
+  // ==========================================================================
   KINETIC: {
     id: 'KINETIC',
     name: 'Afinidad Cinética',
@@ -147,7 +211,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'AFFINITY',
     tag: 'Térmico / Fusión',
     color: '#f59e0b',
-    description: 'Especializada en aplicar Quemaduras que calcina el escudo enemigo, ataques en área de sobrecalentamiento y fusión atómica.'
+    description: 'Especializada en Quemaduras que calcinan al enemigo a través del escudo, ataques de área por sobrecalentamiento y fusión atómica.'
   },
   CYBER: {
     id: 'CYBER',
@@ -164,5 +228,13 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     tag: 'Entrópico / Psiónico',
     color: '#a855f7',
     description: 'Especializada en sacrificar puntos de vida como catalizador para provocar distorsiones gravitacionales, sifón de vida y agujeros negros.'
+  },
+  NEUTRAL: {
+    id: 'NEUTRAL',
+    name: 'Afinidad Neutral',
+    category: 'AFFINITY',
+    tag: 'Suministros / Tácticas',
+    color: '#94a3b8',
+    description: 'Equipo estándar de campaña: estimulantes, blindajes improvisados, humo y baterías. Cualquier clase los aprovecha por igual.'
   }
 };

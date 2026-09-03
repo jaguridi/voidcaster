@@ -14,7 +14,8 @@ export const RestStationModal: React.FC = () => {
   } = useGame();
 
   const [mode, setMode] = useState<'CHOICE' | 'UPGRADE'>('CHOICE');
-  const healAmount = Math.round(playerMaxHp * 0.25);
+  // Matches SPEC-v3 section 5: rest heals 30% of max HP.
+  const healAmount = Math.round(playerMaxHp * 0.3);
 
   const handleCardUpgrade = (cardId: string) => {
     upgradeCardInDeck(cardId, true);

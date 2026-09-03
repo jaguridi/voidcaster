@@ -2,6 +2,9 @@ import React from 'react';
 import { useGame } from '../../engine/GameContext';
 import { StoryEventOption } from '../../types/game';
 import { NpcAvatar } from './NpcAvatar';
+import { ArtImage } from '../common/ArtImage';
+import { eventScene } from '../../art/artPaths';
+import { flagConditionHolds } from '../../data/story';
 import { Terminal, CheckCircle2, ChevronRight, MessageSquareQuote } from 'lucide-react';
 
 export const StoryEventModal: React.FC = () => {
@@ -11,7 +14,8 @@ export const StoryEventModal: React.FC = () => {
     resolveEventChoice,
     closeEventModal,
     credits,
-    playerHp
+    playerHp,
+    storyFlags
   } = useGame();
 
   if (!currentEvent) return null;
@@ -22,6 +26,12 @@ export const StoryEventModal: React.FC = () => {
     if (opt.check.type === 'HP_MIN') return playerHp > opt.check.value;
     return true;
   };
+
+  // v4: options gated by story flags are hidden, not disabled — the player
+  // never sees a branch that belongs to a different Echo-4 path.
+  const visibleOptions = currentEvent.options.filter((opt) =>
+    flagConditionHolds(storyFlags, opt.requires)
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4 animate-in fade-in duration-200">
@@ -38,6 +48,14 @@ export const StoryEventModal: React.FC = () => {
             {currentEvent.location}
           </span>
         </div>
+
+        {/* v4: painted scene banner when the art exists; nothing (the modal
+            gradient) otherwise, so the v3 look is preserved. */}
+        <ArtImage
+          sources={eventScene(currentEvent.image)}
+          alt={currentEvent.title}
+          className="w-full h-28 sm:h-40 object-cover border-b border-cyan-500/30"
+        />
 
         {/* Narrative Content Area */}
         <div className="p-6">
@@ -105,7 +123,7 @@ export const StoryEventModal: React.FC = () => {
                 ¿Qué protocolo deseas responder?
               </span>
 
-              {currentEvent.options.map((opt) => {
+              {visibleOptions.map((opt) => {
                 const affordable = canAffordOption(opt);
 
                 return (

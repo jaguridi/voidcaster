@@ -1,18 +1,59 @@
+// ============================================================================
+// VOIDCASTER v4 — story events.
+//
+// Events without `requires` are the ordinary pool (drawn by `sectors.ts`).
+// Events WITH `requires` belong to the Echo-4 chain (SPEC-v4 §3): they are
+// never drawn at random, only through `pickChainEventId` in `story.ts`, and
+// every one of their outcomes writes the "already seen" flag so a chain scene
+// can never repeat inside a run.
+// ============================================================================
+
 import { StoryEvent } from '../types/game';
 
 export const STORY_EVENTS: Record<string, StoryEvent> = {
   DERELICT_AI_CORE: {
     id: 'DERELICT_AI_CORE',
     title: 'Terminal de IA Abandonada',
-    location: 'Cubierta de Servidores Primarios - Sector 1',
+    location: 'Cubierta de Servidores Primarios',
     speakerName: 'Sub-Rutina Echo-4',
     speakerTitle: 'Fragmento de Inteligencia Artificial Confinada',
     speakerQuote: '...ADVERTENCIA: PROTOCOLO DE PURGA INICIADO... NECESITO UN ANFITRIÓN ANTES DEL BORRADO CUÁNTICO...',
     speakerAvatarId: 'ai_core',
     speakerColor: '#00f0ff',
-    description: 'Una torre de servidores cuánticos parpadea en la penumbra. Una voz sintetizada y temblorosa emite un código de socorro en bucle a través del intercomunicador local.',
+    description: 'Una torre de servidores cuánticos parpadea en la penumbra. Una voz sintetizada y temblorosa emite un código de socorro en bucle a través del intercomunicador local. Lo que decidas aquí viajará contigo hasta el final de la incursión.',
     image: 'ai_core',
+    sectorIds: [1],
     options: [
+      {
+        id: 'opt_host',
+        text: 'Alojar a Echo-4 en tu córtex sintético',
+        requirementText: 'Cuesta 6 de HP',
+        check: { type: 'HP_MIN', value: 10 },
+        successOutcome: {
+          storyText: 'Aprietas los dientes mientras el fragmento se injerta entre tus implantes. "Anfitrión aceptado", susurra Echo-4 desde dentro de tu cráneo. "Intentaré no estorbar."',
+          hpDelta: -6,
+          gainImplantId: 'ECHO_HOST',
+          setFlags: { echo: 'hosted' }
+        }
+      },
+      {
+        id: 'opt_sell',
+        text: 'Extraer el núcleo y venderlo a un contrabandista',
+        successOutcome: {
+          storyText: 'Encapsulas el fragmento en una carcasa de plomo. La voz sigue pidiendo un anfitrión cuando cierras la tapa. Kaelen paga bien y no hace preguntas.',
+          creditsDelta: 60,
+          setFlags: { echo: 'sold' }
+        }
+      },
+      {
+        id: 'opt_isolate',
+        text: 'Aislar la sub-rutina en un sector muerto y desmantelar los condensadores',
+        successOutcome: {
+          storyText: 'Rediriges a Echo-4 a un banco de memoria sin antena y le dejas energía de reserva. Después extraes metales preciosos y baterías intactas de la torre.',
+          creditsDelta: 25,
+          setFlags: { echo: 'isolated' }
+        }
+      },
       {
         id: 'opt_hack',
         text: 'Hackear los registros de memoria militar (Riesgo de contraataque digital)',
@@ -27,32 +68,13 @@ export const STORY_EVENTS: Record<string, StoryEvent> = {
           storyText: 'Un choque estático recorre tus cables neurales antes de que puedas desconectarte. Sufres una descarga de retroalimentación.',
           hpDelta: -8
         }
-      },
-      {
-        id: 'opt_salvage',
-        text: 'Desmantelar los condensadores de aleación (Seguro)',
-        successOutcome: {
-          storyText: 'Con herramientas de corte extraes metales preciosos y baterías intactas.',
-          creditsDelta: 30
-        }
-      },
-      {
-        id: 'opt_implant',
-        text: 'Extraer e injertar el procesador de nanitos en tu exoesqueleto',
-        requirementText: 'Cuesta 6 de HP',
-        check: { type: 'HP_MIN', value: 10 },
-        successOutcome: {
-          storyText: 'Soportas el dolor mientras los nanitos se integran bajo tu epidermis metálica.',
-          hpDelta: -6,
-          gainImplantId: 'NANITE_SUB_DERMAL'
-        }
       }
     ]
   },
   CYBER_BLACK_MARKET: {
     id: 'CYBER_BLACK_MARKET',
     title: 'El Contrabandista de las Sombras',
-    location: 'Esclusa de Despresurización Cero - Sector 2',
+    location: 'Esclusa de Despresurización Cero',
     speakerName: 'Kaelen "Monofilo" Vance',
     speakerTitle: 'Traficante de Ciberarmas Militares',
     speakerQuote: 'Camina despacio, operario. La patrulla corporativa pasará en dos minutos. Si tienes créditos, tengo tecnología que aún no existe en el catálogo oficial.',
@@ -105,10 +127,10 @@ export const STORY_EVENTS: Record<string, StoryEvent> = {
     options: [
       {
         id: 'opt_heal_full',
-        text: 'Entrar a la cámara de rejuvenecimiento celular (Restaurar 25 HP)',
+        text: 'Entrar a la cámara de rejuvenecimiento celular (Restaurar 20 HP)',
         successOutcome: {
-          storyText: 'El gel criogénico sella tus heridas y repara los microcircuitos dañados. ¡Recuperas 25 de HP!',
-          hpDelta: 25
+          storyText: 'El gel criogénico sella tus heridas y repara los microcircuitos dañados. ¡Recuperas 20 de HP!',
+          hpDelta: 20
         }
       },
       {
@@ -132,7 +154,7 @@ export const STORY_EVENTS: Record<string, StoryEvent> = {
   CYBER_DOC: {
     id: 'CYBER_DOC',
     title: 'La Clínica Clandestina del Ripperdoc',
-    location: 'Túneles de Desecho - Sector 2',
+    location: 'Túneles de Desecho',
     speakerName: 'Dra. Valerie Cross',
     speakerTitle: 'Ex-Cirujana en Jefe de Nova Corp / Ripperdoc',
     speakerQuote: 'Tranquilo, chico. He soldado más bio-aleaciones en espinas dorsales de las que puedes imaginar. Si no te asusta el olor a titanio cauterizado, te dejaré listo para la guerra.',
@@ -174,7 +196,7 @@ export const STORY_EVENTS: Record<string, StoryEvent> = {
   QUANTUM_ANOMALY: {
     id: 'QUANTUM_ANOMALY',
     title: 'Fisura de Materia Oscura',
-    location: 'Túnel de Confinamiento Gravitacional - Sector 3',
+    location: 'Túnel de Confinamiento Gravitacional',
     speakerName: 'La Presencia del Horizonte',
     speakerTitle: 'Entidad Nacida del Colapso Gravitatorio',
     speakerQuote: '...NO HAY VACÍO... SOLO ENERGÍA QUE ESPERA SER ABSORBIDA... DANOS TU SANGRE Y TE ENTREGAREMOS LA VERDAD...',
@@ -206,6 +228,152 @@ export const STORY_EVENTS: Record<string, StoryEvent> = {
         text: 'Activar los propulsores y rodear la anomalía con cautela',
         successOutcome: {
           storyText: 'Evitas el peligro de colapso gravitacional y continúas sin incidentes.'
+        }
+      }
+    ]
+  },
+
+  // ==========================================================================
+  // CADENA ECHO-4 (SPEC-v4 §3) — nunca entran en el sorteo normal de eventos.
+  // ==========================================================================
+
+  ECHO_SIGNAL: {
+    id: 'ECHO_SIGNAL',
+    title: 'Señal Parásita en la Red del Trono',
+    location: 'Nodo de Distribución Eléctrica - Sub-Nivel Cero',
+    speakerName: 'Sub-Rutina Echo-4',
+    speakerTitle: 'Fragmento de Inteligencia Artificial Alojado',
+    speakerQuote: 'DÉJAME ENTRAR EN ESE NODO. LE DEBO UNA PURGA A ALGUIEN Y MALAKOR ESTÁ MÁS CERCA QUE MIS VERDUGOS.',
+    speakerAvatarId: 'ai_core',
+    speakerColor: '#00f0ff',
+    description: 'Un armario de distribución con el sello del Señor de la Guerra zumba bajo la lluvia ácida. Echo-4 lleva tres cubiertas escuchando el mismo cifrado y por fin ha encontrado dónde muerde: toda la red del trono cuelga de este nodo.',
+    image: 'ai_core',
+    requires: { key: 'echo', equals: 'hosted' },
+    sectorIds: [2],
+    options: [
+      {
+        id: 'opt_signal_sabotage',
+        text: 'Dejar que Echo-4 sabotee la red eléctrica del trono',
+        successOutcome: {
+          storyText: 'Echo-4 se derrama por el cableado durante once minutos exactos. Cuando vuelve, las luces del bloque parpadean en rojo: la escolta de Malakor se ha quedado a media carga y su blindaje ya no sella. "Se lo he dejado tibio", dice.',
+          setFlags: { malakorHacked: true, echoSignalSeen: true }
+        }
+      },
+      {
+        id: 'opt_signal_data',
+        text: 'Ordenarle extraer datos corporativos y salir sin dejar rastro',
+        successOutcome: {
+          storyText: 'Echo-4 obedece sin discutir y vacía tres carpetas de contabilidad negra de Nova Corp. Valen créditos en cualquier callejón del sub-nivel. "Tú mandas, anfitrión", dice, y no vuelve a hablar del nodo.',
+          creditsDelta: 50,
+          setFlags: { echoSignalSeen: true }
+        }
+      }
+    ]
+  },
+
+  ECHO_BUYBACK: {
+    id: 'ECHO_BUYBACK',
+    title: 'La Recompra del Fragmento',
+    location: 'Callejón de Carga Trasero - Sub-Nivel Cero',
+    speakerName: 'Kaelen "Monofilo" Vance',
+    speakerTitle: 'Traficante de Ciberarmas Militares',
+    speakerQuote: 'Mira, operario, seré honesto contigo por una vez: nadie quiere comprar una IA que llora. Me la devuelves al doble de lo que te pagué y los dos dormimos mejor.',
+    speakerAvatarId: 'smuggler',
+    speakerColor: '#f59e0b',
+    description: 'El contrabandista te espera bajo un toldo de plástico agujereado, con la carcasa de plomo abierta sobre una caja de munición. Dentro, el fragmento sigue emitiendo su código de socorro en bucle. Lleva días haciéndolo.',
+    image: 'black_market',
+    requires: { key: 'echo', equals: 'sold' },
+    sectorIds: [2],
+    options: [
+      {
+        id: 'opt_buyback_pay',
+        text: 'Pagar 80 créditos y alojar a Echo-4 tú mismo',
+        requirementText: 'Requiere 80 créditos',
+        check: { type: 'CREDITS', value: 80 },
+        successOutcome: {
+          storyText: 'Kaelen desaparece entre el vapor antes de que termines la sutura. El fragmento se acomoda entre tus implantes y reconoce tu firma neural. "Tardaste", dice Echo-4. No suena a reproche.',
+          creditsDelta: -80,
+          gainImplantId: 'ECHO_HOST',
+          setFlags: { echo: 'hosted', echoBuybackSeen: true }
+        }
+      },
+      {
+        id: 'opt_buyback_refuse',
+        text: 'Negarte: lo vendido, vendido está',
+        successOutcome: {
+          storyText: 'Cierras la carcasa con la punta de la bota y sigues caminando. A tu espalda, el contrabandista maldice en tres idiomas y vuelve a guardar el plomo bajo el toldo.',
+          setFlags: { echoBuybackSeen: true }
+        }
+      }
+    ]
+  },
+
+  ECHO_REBOOT: {
+    id: 'ECHO_REBOOT',
+    title: 'Reinicio de la Sub-Rutina Aislada',
+    location: 'Repetidor de Larga Distancia - Sub-Nivel Cero',
+    speakerName: 'Sub-Rutina Echo-4',
+    speakerTitle: 'Fragmento Confinado en el Carguero Tártaro',
+    speakerQuote: '...SIGO AQUÍ... EL BANCO DE MEMORIA AGUANTA, PERO NO PUEDO ABRIR LA PUERTA DESDE DENTRO... TÚ LA CERRASTE...',
+    speakerAvatarId: 'ai_core',
+    speakerColor: '#00f0ff',
+    description: 'La antena de un repetidor abandonado engancha una portadora débil que viene de la órbita alta. Es el sector muerto donde encerraste a Echo-4: pide un reinicio completo, y ese proceso se alimenta de la energía de tu propio armazón.',
+    image: 'ai_core',
+    requires: { key: 'echo', equals: 'isolated' },
+    sectorIds: [2],
+    options: [
+      {
+        id: 'opt_reboot_run',
+        text: 'Reiniciar la sub-rutina y alojarla (Cuesta 20 de HP)',
+        requirementText: 'Cuesta 20 de HP',
+        check: { type: 'HP_MIN', value: 25 },
+        successOutcome: {
+          storyText: 'El repetidor drena tus células de combustible hasta dejarte de rodillas sobre el asfalto mojado, pero el enlace aguanta. Echo-4 cruza y se instala. "Cuarentena levantada", dice. "No te lo tendré en cuenta."',
+          hpDelta: -20,
+          gainImplantId: 'ECHO_HOST',
+          setFlags: { echo: 'hosted', echoRebootSeen: true }
+        }
+      },
+      {
+        id: 'opt_reboot_leave',
+        text: 'Cortar la portadora y dejarla donde está',
+        successOutcome: {
+          storyText: 'Desconectas la antena con un tirón seco. La portadora muere y el callejón vuelve a sonar solo a lluvia. La aislaste por una razón; sigue siendo la misma.',
+          setFlags: { echoRebootSeen: true }
+        }
+      }
+    ]
+  },
+
+  ECHO_HORIZON: {
+    id: 'ECHO_HORIZON',
+    title: 'El Mapa del Horizonte',
+    location: 'Pasarela de Contención - Corazón del Reactor Estelar',
+    speakerName: 'Sub-Rutina Echo-4',
+    speakerTitle: 'Fragmento de Inteligencia Artificial Alojado',
+    speakerQuote: 'PUEDO CONTAR SUS LATIDOS DESDE AQUÍ. DAME UNA VENTANA Y TE DIRÉ EXACTAMENTE CUÁNDO VA A COLAPSAR.',
+    speakerAvatarId: 'ai_core',
+    speakerColor: '#00f0ff',
+    description: 'La pasarela tiembla sobre el manto roto de la esfera. Más abajo, la Singularidad respira en ciclos largos y regulares. Echo-4 lleva toda la aproximación midiéndolos y quiere gastar su ancho de banda en una sola cosa.',
+    image: 'singularity_rift',
+    requires: { key: 'echo', equals: 'hosted' },
+    sectorIds: [3],
+    options: [
+      {
+        id: 'opt_horizon_map',
+        text: 'Dejar que Echo-4 cartografíe la secuencia de colapso',
+        successOutcome: {
+          storyText: 'Echo-4 dedica cada ciclo libre a escuchar el reactor y te devuelve un diagrama que arde en tu retina: tres cargas antes del colapso, no dos. Sabrás cuándo llega con un turno de margen.',
+          setFlags: { singularityMapped: true, echoHorizonSeen: true }
+        }
+      },
+      {
+        id: 'opt_horizon_overclock',
+        text: 'Pedirle que sobrecargue tu arma en su lugar',
+        successOutcome: {
+          storyText: 'Echo-4 reescribe el firmware de tu arma sobre la marcha y anula tres limitadores de fábrica que llevaban años ahí por buenas razones. "+2 de daño", dice. "Y no la apagues delante de un técnico."',
+          weaponDamageDelta: 2,
+          setFlags: { echoHorizonSeen: true }
         }
       }
     ]

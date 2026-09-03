@@ -1,0 +1,95 @@
+import React, { useEffect, useMemo, useState } from 'react';
+
+/**
+ * VOIDCASTER v4 — graceful art loader (SPEC-v4 §6, owner: UI).
+ *
+ * Renders the first candidate URL that actually loads and the `fallback` node
+ * until then (and forever, if every candidate 404s). Two guarantees matter:
+ *
+ *  1. **Identical to v3 with no image files.** While no image has loaded the
+ *     component renders exactly the `fallback` node in the normal flow; the
+ *     `<img>` is a 1×1 transparent probe positioned out of flow, so it cannot
+ *     shift a single pixel of layout. Once an image loads, the probe becomes
+ *     the real `<img className={className}>` and the fallback disappears.
+ *  2. **One 404 per URL per session.** Failed URLs go into a module-level Set,
+ *     so a card that appears fifty times does not fire fifty requests for the
+ *     same missing file.
+ */
+const failedUrls = new Set<string>();
+
+/** 1×1, invisible, out of flow: loads the file without touching the layout. */
+const PROBE_STYLE: React.CSSProperties = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  opacity: 0,
+  pointerEvents: 'none'
+};
+
+export interface ArtImageProps {
+  /** Ordered candidate URLs (see `src/art/artPaths.ts`). */
+  sources: string[];
+  alt: string;
+  /** Classes for the `<img>` once an image has loaded — it is the frame. */
+  className?: string;
+  /** Rendered until an image loads; permanent when every candidate fails. */
+  fallback?: React.ReactNode;
+  style?: React.CSSProperties;
+  /** `false` renders the image eagerly (above-the-fold art such as a boss intro). */
+  lazy?: boolean;
+}
+
+export const ArtImage: React.FC<ArtImageProps> = ({
+  sources,
+  alt,
+  className,
+  fallback = null,
+  style,
+  lazy = true
+}) => {
+  const key = sources.join('|');
+  // Bumping this re-evaluates the candidate list after an error.
+  const [attempt, setAttempt] = useState(0);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+
+  // A new candidate list (different card / enemy) restarts the resolution.
+  useEffect(() => {
+    setAttempt(0);
+    setLoadedSrc(null);
+  }, [key]);
+
+  const src = useMemo(
+    () => sources.find((url) => !failedUrls.has(url)),
+    // `attempt` is intentionally part of the deps: it is the retry trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [key, attempt]
+  );
+
+  if (!src) return <>{fallback}</>;
+
+  const isLoaded = loadedSrc === src;
+
+  return (
+    <>
+      {!isLoaded && fallback}
+      <img
+        key={src}
+        src={src}
+        alt={alt}
+        loading={lazy ? 'lazy' : 'eager'}
+        decoding="async"
+        draggable={false}
+        onLoad={() => setLoadedSrc(src)}
+        onError={() => {
+          failedUrls.add(src);
+          setAttempt((a) => a + 1);
+        }}
+        className={isLoaded ? className : undefined}
+        style={isLoaded ? style : PROBE_STYLE}
+      />
+    </>
+  );
+};
+
+/** Test/debug helper: forget every recorded failure. */
+export const resetArtFailures = () => failedUrls.clear();

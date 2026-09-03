@@ -1,3 +1,9 @@
+// ============================================================================
+// VOIDCASTER v3 — playable classes.
+// `passiveDescription` must state exactly what CombatEngine does (SPEC §1.10).
+// Max HP sits inside the 70–82 reference band of SPEC §2.2.
+// ============================================================================
+
 import { CharacterClass } from '../types/game';
 import { WEAPONS } from './weapons';
 
@@ -22,7 +28,7 @@ export const CHARACTER_CLASSES: CharacterClass[] = [
       'SCRAP_SHIELD'
     ],
     passiveName: 'Camuflaje Cuántico',
-    passiveDescription: 'Inicia cada combate con 1 de Camuflaje (evade el primer ataque recibido) y roba +1 carta adicional en el turno inicial.',
+    passiveDescription: 'Inicia cada combate con 1 de Camuflaje (evade el primer impacto recibido) y roba 1 carta adicional en el primer turno.',
     icon: 'Crosshair',
     avatarImage: 'cyber_operative',
     themeColor: 'cyan',
@@ -35,7 +41,7 @@ export const CHARACTER_CLASSES: CharacterClass[] = [
     archetype: 'Vanguardia / Tanque Térmico',
     description: 'Piloto de armaduras pesadas con generadores de plasma. Aplasta las líneas enemigas con golpes sísmicos y calcina a sus oponentes con sobrecargas de fusión inestables.',
     maxHp: 82,
-    startingShield: 10,
+    startingShield: 6,
     primaryEnergy: 'PLASMA',
     weapon: WEAPONS.PLASMA_CLAYMORE,
     startingDeck: [
@@ -48,7 +54,7 @@ export const CHARACTER_CLASSES: CharacterClass[] = [
       'HEAT_SINK'
     ],
     passiveName: 'Horno de Fusión',
-    passiveDescription: 'Al romper el escudo de un enemigo o recibir daño directo, inflige 3 de Quemadura de plasma al atacante.',
+    passiveDescription: 'Cuando uno de tus impactos rompe el Escudo de un enemigo, ese enemigo recibe 4 de Quemadura. Cuando un ataque enemigo te causa daño directo a la salud, el atacante recibe 2 de Quemadura.',
     icon: 'Shield',
     avatarImage: 'exo_dreadnought',
     themeColor: 'amber',
@@ -60,7 +66,7 @@ export const CHARACTER_CLASSES: CharacterClass[] = [
     title: 'Hacker de Enjambres Moleculares',
     archetype: 'Tecnomago / Cibernético',
     description: 'Comanda billones de nanobots para disolver el blindaje de sus adversarios y tejer barreras de fase impenetrables. Maestro de la guerra electrónica y el pulso electromagnético.',
-    maxHp: 68,
+    maxHp: 80,
     startingShield: 8,
     primaryEnergy: 'CYBER',
     weapon: WEAPONS.NANITE_INJECTOR,
@@ -69,12 +75,12 @@ export const CHARACTER_CLASSES: CharacterClass[] = [
       'NANITE_SWARM',
       'EMP_PULSE',
       'DEFENSE_DRONE',
-      'FIREWALL',
+      'NANITE_REPAIR_CLOUD',
       'ICE_BREAKER_HACK',
       'ENERGY_CELL'
     ],
     passiveName: 'Enjambre Replicante',
-    passiveDescription: 'Cada vez que juegas una carta de tipo Protocolo o Desplegable, el objetivo sufre 1 de Corrosión de nanitos.',
+    passiveDescription: 'Cada carta de tipo Protocolo o Desplegable que juegas aplica 1 de Corrosión al objetivo seleccionado.',
     icon: 'Cpu',
     avatarImage: 'nano_mancer',
     themeColor: 'emerald',
@@ -86,8 +92,8 @@ export const CHARACTER_CLASSES: CharacterClass[] = [
     title: 'Psiónico de la Singularidad',
     archetype: 'Entrópico / Vampirismo Psiónico',
     description: 'Canaliza los misterios de la materia oscura y las anomalías gravitacionales. Sacrifica su propia integridad biológica para desgarrar la realidad y succionar la fuerza vital del oponente.',
-    maxHp: 62,
-    startingShield: 6,
+    maxHp: 70,
+    startingShield: 4,
     primaryEnergy: 'VOID',
     weapon: WEAPONS.VOID_HARVESTER,
     startingDeck: [
@@ -100,7 +106,7 @@ export const CHARACTER_CLASSES: CharacterClass[] = [
       'STIM_INJECTION'
     ],
     passiveName: 'Firma de Singularidad',
-    passiveDescription: 'Si tu salud cae por debajo del 50%, obtienes 4 de Escudo de Vacío al inicio de cada turno y tus ataques curan +1 de vida.',
+    passiveDescription: 'Mientras tu salud esté bajo el 50%: ganas 3 de Escudo al inicio de cada turno y cada carta tuya que cause daño a la salud enemiga te cura 1 de HP.',
     icon: 'Skull',
     avatarImage: 'void_stalker',
     themeColor: 'violet',

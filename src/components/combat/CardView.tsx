@@ -1,18 +1,26 @@
 import React, { useRef } from 'react';
 import { Card, EnergyType } from '../../types/game';
-import { 
-  Crosshair, 
-  Shield, 
-  Flame, 
-  Cpu, 
-  Zap, 
-  Skull, 
-  Layers, 
+import {
+  Crosshair,
+  Shield,
+  Flame,
+  Cpu,
+  Zap,
+  Skull,
+  Layers,
   Sparkles,
   Radio,
-  Info
+  Info,
+  Swords,
+  Users,
+  HeartPulse,
+  Bot
 } from 'lucide-react';
 import { useGame } from '../../engine/GameContext';
+import { ArtImage } from '../common/ArtImage';
+import { LucideIcon } from '../common/LucideIcon';
+import { cardArt } from '../../art/artPaths';
+import { ENCHANTMENTS } from '../../data/enchantments';
 
 interface CardViewProps {
   card: Card;
@@ -67,6 +75,16 @@ const getEnergyTheme = (type: EnergyType) => {
   }
 };
 
+/** Colour accents for the keywords that change how a card resolves. */
+const KEYWORD_THEME: Record<string, string> = {
+  COMBO: 'bg-fuchsia-950/90 text-fuchsia-300 border-fuchsia-500/50',
+  EXECUTE: 'bg-rose-950/90 text-rose-300 border-rose-500/50',
+  PIERCE: 'bg-red-950/90 text-red-300 border-red-500/50',
+  SIPHON: 'bg-purple-950/90 text-purple-300 border-purple-500/50',
+  RETAIN: 'bg-sky-950/90 text-sky-300 border-sky-500/50',
+  PURGE: 'bg-amber-950/90 text-amber-300 border-amber-500/50'
+};
+
 const getCardIcon = (card: Card) => {
   if (card.type === 'MALWARE') return <Radio className="w-8 h-8 text-pink-400" />;
   if (card.keywords?.includes('SIPHON')) return <Skull className="w-8 h-8 text-purple-400" />;
@@ -88,6 +106,13 @@ export const CardView: React.FC<CardViewProps> = ({
   const { openCardInspector } = useGame();
   const theme = getEnergyTheme(card.energyType);
   const cost = effectiveCost !== undefined ? effectiveCost : card.energyCost;
+  const hits = Math.max(1, card.hits || 1);
+  const isArea = card.target === 'ALL_ENEMIES';
+  const hasStatStrip = !!card.damage || !!card.shield || !!(card.heal && card.heal > 0);
+  // v4: the enchantment baked into this instance and the unit it deploys.
+  const enchantment = card.enchantment ? ENCHANTMENTS[card.enchantment] : undefined;
+  const deployable = card.deployable;
+  const hasTagRow = !!enchantment || !!deployable || (card.keywords?.length || 0) > 0;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isLongPress = useRef(false);
 
@@ -182,20 +207,88 @@ export const CardView: React.FC<CardViewProps> = ({
         </div>
       </div>
 
-      {/* Card Art Center Visualizer */}
-      <div className="relative my-auto flex flex-col items-center justify-center py-2">
-        <div className="relative flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-950/80 border border-white/10 shadow-inner">
-          <div className="absolute inset-0 rounded-full animate-pulse opacity-30 bg-current" style={{ color: theme.accent }} />
-          {getCardIcon(card)}
+      {/* Quick stat strip: damage x hits, shield, heal, area */}
+      {(hasStatStrip || isArea) && (
+        <div className="z-10 flex flex-wrap items-center justify-center gap-1 mt-1">
+          {!!card.damage && (
+            <span
+              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-red-500/50 bg-red-950/80 text-red-200 font-mono text-[10px] font-bold tabular-nums"
+              title={hits > 1 ? `${card.damage} de daño por impacto × ${hits} impactos` : `${card.damage} de daño`}
+            >
+              <Swords className="w-2.5 h-2.5" />
+              {card.damage}
+              {hits > 1 && <span>×{hits}</span>}
+            </span>
+          )}
+          {!!card.shield && (
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-cyan-500/50 bg-cyan-950/80 text-cyan-200 font-mono text-[10px] font-bold tabular-nums">
+              <Shield className="w-2.5 h-2.5" />
+              {card.shield}
+            </span>
+          )}
+          {!!card.heal && card.heal > 0 && (
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-emerald-500/50 bg-emerald-950/80 text-emerald-200 font-mono text-[10px] font-bold tabular-nums">
+              <HeartPulse className="w-2.5 h-2.5" />
+              {card.heal}
+            </span>
+          )}
+          {isArea && (
+            <span
+              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-amber-500/60 bg-amber-950/80 text-amber-200 font-mono text-[10px] font-bold tracking-wider"
+              title="Afecta a todos los enemigos vivos"
+            >
+              <Users className="w-2.5 h-2.5" />
+              ÁREA
+            </span>
+          )}
         </div>
+      )}
 
-        {/* Keywords tags row */}
-        {card.keywords && card.keywords.length > 0 && (
+      {/* Card Art Center Visualizer — the illustration when one exists (v4 art
+          window, 5:4 / 4:3 in compact mode), the v3 icon medallion otherwise. */}
+      <div className="relative my-auto flex flex-col items-center justify-center py-2 w-full">
+        <ArtImage
+          sources={cardArt(card.baseId)}
+          alt={card.name}
+          className={`w-full object-cover rounded-lg border border-white/10 shadow-inner ${
+            compact ? 'aspect-[4/3]' : 'aspect-[5/4]'
+          }`}
+          fallback={
+            <div className="relative flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-950/80 border border-white/10 shadow-inner">
+              <div className="absolute inset-0 rounded-full animate-pulse opacity-30 bg-current" style={{ color: theme.accent }} />
+              {getCardIcon(card)}
+            </div>
+          }
+        />
+
+        {/* Tag row: deployable unit, enchantment and keywords */}
+        {hasTagRow && (
           <div className="flex flex-wrap items-center justify-center gap-1 mt-2">
-            {card.keywords.map(kw => (
+            {deployable && (
+              <span
+                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono font-bold tracking-wide border rounded bg-emerald-950/90 text-emerald-300 border-emerald-500/50 max-w-full"
+                title={`Despliega ${deployable.name} durante ${deployable.turns} turno(s)`}
+              >
+                <LucideIcon name={deployable.icon} fallback={Bot} className="w-2.5 h-2.5 shrink-0" />
+                <span className="truncate max-w-[86px]">{deployable.name}</span>
+                <span className="opacity-80 tabular-nums">{deployable.turns}T</span>
+              </span>
+            )}
+            {enchantment && (
+              <span
+                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono font-bold tracking-wide border rounded bg-violet-950/90 text-violet-300 border-violet-500/50 max-w-full"
+                title={`Encantamiento: ${enchantment.name} — ${enchantment.description}`}
+              >
+                <LucideIcon name={enchantment.icon} fallback={Sparkles} className="w-2.5 h-2.5 shrink-0" />
+                <span className="truncate max-w-[86px]">{enchantment.name}</span>
+              </span>
+            )}
+            {card.keywords?.map(kw => (
               <span
                 key={kw}
-                className="px-1.5 py-0.5 text-[9px] font-mono font-bold tracking-wide bg-slate-900/90 text-cyan-300 border border-cyan-500/40 rounded"
+                className={`px-1.5 py-0.5 text-[9px] font-mono font-bold tracking-wide border rounded ${
+                  KEYWORD_THEME[kw] || 'bg-slate-900/90 text-cyan-300 border-cyan-500/40'
+                }`}
               >
                 {kw}
               </span>

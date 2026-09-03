@@ -1,12 +1,15 @@
 import React from 'react';
+import { ArtImage } from './ArtImage';
+import { sectorBackdrop } from '../../art/artPaths';
 
 interface SectorBackdropProps {
   sectorId: number;
 }
 
-export const SectorBackdrop: React.FC<SectorBackdropProps> = ({ sectorId }) => {
+/** The v3 procedural scenes: the fallback when no painted backdrop exists. */
+const ProceduralBackdrop: React.FC<SectorBackdropProps> = ({ sectorId }) => {
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden select-none z-0">
+    <>
       {sectorId === 1 && (
         /* SECTOR 1: STARSHIP REACTOR CORE & ENGINE ROOM */
         <div className="absolute inset-0 bg-gradient-to-b from-[#020914] via-[#051121] to-[#010408]">
@@ -105,6 +108,21 @@ export const SectorBackdrop: React.FC<SectorBackdropProps> = ({ sectorId }) => {
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,_rgba(79,70,229,0.15)_0%,_transparent_70%)]" />
         </div>
       )}
+    </>
+  );
+};
+
+export const SectorBackdrop: React.FC<SectorBackdropProps> = ({ sectorId }) => {
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden select-none z-0">
+      {/* v4: painted sector art when the file exists, the procedural scene
+          otherwise — so the game looks exactly like v3 without image files. */}
+      <ArtImage
+        sources={sectorBackdrop(sectorId)}
+        alt=""
+        className="absolute inset-0 w-full h-full object-cover opacity-70"
+        fallback={<ProceduralBackdrop sectorId={sectorId} />}
+      />
 
       {/* Subtle CRT scanline overlay across all backdrops */}
       <div className="absolute inset-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.35)_50%)] bg-[length:100%_4px] opacity-35" />

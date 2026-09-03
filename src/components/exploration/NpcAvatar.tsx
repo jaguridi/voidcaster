@@ -1,5 +1,7 @@
 import React from 'react';
 import { Cpu, Skull, Heart, Shield, Radio, Sparkles } from 'lucide-react';
+import { ArtImage } from '../common/ArtImage';
+import { npcArt } from '../../art/artPaths';
 
 interface NpcAvatarProps {
   avatarId?: 'ai_core' | 'smuggler' | 'ripperdoc' | 'med_android' | 'void_entity' | 'broker';
@@ -24,8 +26,16 @@ export const NpcAvatar: React.FC<NpcAvatarProps> = ({ avatarId = 'ai_core', colo
         style={{ backgroundColor: color }}
       />
 
-      {/* Specific NPC Graphic Icon / Avatar */}
-      <div className="relative z-0 flex flex-col items-center justify-center">
+      {/* Specific NPC Graphic: painted portrait when the art exists (v4),
+          the v3 holo-icon otherwise. */}
+      <div className="z-0 flex flex-col items-center justify-center">
+        {/* When loaded, the portrait anchors to the avatar card (position:relative
+            lives on the root), so it fills the frame edge to edge. */}
+        <ArtImage
+          sources={npcArt(avatarId)}
+          alt={name}
+          className="absolute inset-0 w-full h-full object-cover"
+          fallback={<>
         {avatarId === 'ai_core' && (
           <div className="relative">
             <Cpu className="w-12 h-12 text-cyan-400 filter drop-shadow-[0_0_10px_rgba(0,240,255,0.7)]" />
@@ -60,6 +70,8 @@ export const NpcAvatar: React.FC<NpcAvatarProps> = ({ avatarId = 'ai_core', colo
             <Sparkles className="absolute -top-2 -right-2 w-4 h-4 text-purple-300 animate-spin" />
           </div>
         )}
+          </>}
+        />
 
         {/* Dynamic Comms Signal Waveform Bars */}
         <div className="flex items-center gap-1 mt-2">

@@ -1,14 +1,73 @@
-import { 
-  Card, 
-  Enemy, 
-  CharacterClass, 
-  Weapon, 
-  CyberwareImplant, 
+// ============================================================================
+// VOIDCASTER v3 — CombatEngine
+// ----------------------------------------------------------------------------
+// One rule, one place: cards, the weapon, enemy intents, damage-over-time and
+// thorns all resolve through the same damage/status pipeline. Nothing is keyed
+// by `baseId` (the only exception the spec grants is the malware-in-hand
+// penalty of section 1.1). Every gameplay random decision goes through `Rng`.
+// See docs/SPEC-v3.md section 1.
+// ============================================================================
+
+import {
+  Card,
+  CharacterClass,
+  ConditionType,
+  CyberwareImplant,
+  DeployedUnit,
+  Enemy,
+  EnemyIntent,
+  EnergyType,
+  IntentType,
   StatusEffectType,
-  EnergyType
+  Talent,
+  Weapon
 } from '../types/game';
+import { Rng } from './rng';
+import { ENEMY_DATABASE, createEnemyInstance } from '../data/enemies';
+import { CARD_DATABASE, STATUS_LABEL, createCardInstance } from '../data/cards';
 import { SoundFX } from '../audio/SoundFX';
-import { ParticleFX } from '../fx/ParticleSystem';
+import { ParticleFX, type FXAnchor } from '../fx/ParticleSystem';
+
+// ----------------------------------------------------------------------------
+// Public contract
+// ----------------------------------------------------------------------------
+
+export interface IntentPreview {
+  /** Enemy this forecast belongs to (used to match `getIntentPreviews()` rows). */
+  instanceId: string;
+  type: IntentType;
+  description: string;
+  /** Per-hit damage after enemy WEAK/OVERCLOCK and player SHOCK/VULNERABLE. 0 for non-attacks. */
+  perHit: number;
+  hits: number;
+  /** Sum of every hit before shield (equals perHit * hits unless OVERCLOCK boosts hit 1). */
+  total: number;
+  pierce: boolean;
+  /** Damage the player's current shield would absorb. */
+  blocked: number;
+  /** Expected HP loss (cloak evades the first hit(s)). */
+  hpLoss: number;
+  /** The enemy is STUNned: it loses this action and deals nothing. */
+  stunned: boolean;
+  statusType?: StatusEffectType;
+  statusValue?: number;
+  summonId?: string;
+  summonName?: string;
+  shieldGain?: number;
+  healAmount?: number;
+}
+
+/**
+ * Mutable pool of player statuses threaded through a preview run: each enemy's
+ * hits eat cloak stacks first, then shield, and every ATTACK action spends one
+ * SHOCK stack — exactly like the real enemy phase.
+ */
+interface DefenceBudget {
+  cloak: number;
+  shield: number;
+  /** SHOCK stacks left; > 0 amplifies the next attacker by 1.25 and then -1. */
+  shock: number;
+}
 
 export interface CombatState {
   isPlayerTurn: boolean;
@@ -20,766 +79,1544 @@ export interface CombatState {
   energy: number;
   maxEnergy: number;
   primaryEnergyType: EnergyType;
-  
+
   hand: Card[];
   drawPile: Card[];
   discardPile: Card[];
   exhaustPile: Card[];
-  
-  enemy: Enemy;
+
+  /** Living enemies only, in spawn order. */
+  enemies: Enemy[];
+  defeatedEnemies: Enemy[];
+  selectedTargetId: string | null;
+
   weapon: Weapon;
   implants: CyberwareImplant[];
+  talents: Talent[];
   characterClass: CharacterClass;
+
+  /** v4: persistent units in deployment order (oldest first), capacity MAX_DEPLOYABLES. */
+  deployables: DeployedUnit[];
 
   cardsPlayedThisTurn: number;
   attacksPlayedThisTurn: number;
+  /** Newest first, capped at 60 entries. */
   combatLog: string[];
   isCombatOver: boolean;
   result: 'VICTORY' | 'DEFEAT' | null;
-  emergencyCloakUsed?: boolean;
-  creditsGained?: number;
+  creditsGained: number;
+  debuffImmunity: number;
+  emergencyCloakUsed: boolean;
+  seed: number;
+}
+
+export interface CombatEngineOptions {
+  characterClass: CharacterClass;
+  deck: Card[];
+  enemies: Enemy[];
+  implants: CyberwareImplant[];
+  talents: Talent[];
+  currentHp: number;
+  maxHp: number;
+  rng: Rng;
+  onStateChange: (state: CombatState) => void;
+}
+
+// ----------------------------------------------------------------------------
+// Constants
+// ----------------------------------------------------------------------------
+
+const MAX_HAND_SIZE = 7;
+const MAX_LOG_ENTRIES = 60;
+const MAX_LIVING_ENEMIES = 3;
+/** v4 spec §2: deploying a third unit retires the oldest one. */
+const MAX_DEPLOYABLES = 2;
+const BASE_DRAW = 4;
+const BASE_MAX_ENERGY = 3;
+const ENEMY_ACTION_DELAY = 620;
+const ENEMY_PHASE_END_DELAY = 620;
+const LOW_HP_FRACTION = 0.5;
+const DEFAULT_EXECUTE_THRESHOLD = 0.3;
+const UPGRADED_EXECUTE_THRESHOLD = 0.5;
+const BASE_SIPHON_RATE = 0.3;
+const SUMMON_FALLBACK_SHIELD = 6;
+const EXO_SHIELD_BREAK_BURN = 4;
+const EXO_HP_DAMAGE_BURN = 2;
+const VOID_STALKER_TURN_SHIELD = 3;
+const EMERGENCY_CLOAK_SHIELD = 12;
+const EMERGENCY_CLOAK_HP_FRACTION = 0.3;
+const REACTIVE_ARMOR_DEFAULT = 5;
+
+/**
+ * FX anchor for the player rig. The engine only names the target; the particle
+ * layer resolves it to canvas pixels from the live DOM at spawn time, and falls
+ * back to the legacy coordinates when there is no DOM (headless scripts).
+ */
+const PLAYER_ANCHOR: FXAnchor = { kind: 'player' };
+
+/** Statuses that FIREWALL charges (debuffImmunity) can block on the player. */
+const NEGATIVE_PLAYER_STATUSES: StatusEffectType[] = [
+  'WEAK',
+  'VULNERABLE',
+  'CORROSION',
+  'SHOCK',
+  'BURN',
+  'STUN'
+];
+
+/** SYSTEM_PURGE removal priority. */
+const PURGE_PRIORITY: StatusEffectType[] = [
+  'CORROSION',
+  'BURN',
+  'SHOCK',
+  'WEAK',
+  'VULNERABLE',
+  'STUN'
+];
+
+/** Spanish status names come from the card data so text and rules never drift. */
+const STATUS_LABELS: Record<StatusEffectType, string> = STATUS_LABEL;
+
+type DamageSource = 'CARD' | 'WEAPON' | 'DOT' | 'THORNS' | 'PASSIVE';
+
+
+interface EnemyDamageOptions {
+  pierce?: boolean;
+  /** A "hit" can be evaded by CLOAK; damage-over-time cannot. */
+  isHit?: boolean;
+  source: DamageSource;
+  label?: string;
+}
+
+interface PlayerDamageOptions {
+  pierce?: boolean;
+  isHit?: boolean;
+  attacker?: Enemy | null;
+  label?: string;
 }
 
 export class CombatEngine {
   private state: CombatState;
   private onStateChange: (state: CombatState) => void;
+  private rng: Rng;
 
-  constructor(
-    characterClass: CharacterClass,
-    deck: Card[],
-    enemy: Enemy,
-    implants: CyberwareImplant[],
-    currentHp: number,
-    onStateChange: (state: CombatState) => void
-  ) {
-    this.onStateChange = onStateChange;
+  /** Guards the terminal (VICTORY/DEFEAT) emission so it happens exactly once. */
+  private terminalEmitted = false;
+  /** Unique instance indices for summons (encounter enemies use 0..n). */
+  private summonCounter = 100;
+  /** Unique instance indices for deployed units (v4). */
+  private deployableCounter = 0;
+  /** Set while resolving a card/weapon so BURN_TO_SHIELD triggers once per action. */
+  private burnAppliedThisAction = false;
+  /** Kills caused by the action currently being resolved. */
+  private killsThisAction = 0;
+  private protocolPlayedThisTurn = false;
+  private totalDamageDealt = 0;
+  private enemyLabelCounts: Record<string, number> = {};
 
-    // Shuffle deck
-    const shuffledDeck = [...deck].sort(() => Math.random() - 0.5);
+  constructor(opts: CombatEngineOptions) {
+    this.onStateChange = opts.onStateChange;
+    this.rng = opts.rng;
 
-    // Initial state
+    const talents = [...opts.talents];
+    const implants = [...opts.implants];
+
+    const weapon: Weapon = { ...opts.characterClass.weapon, currentCooldown: 0 };
+    const cooldownDown = this.sumPassive(implants, talents, 'WEAPON_COOLDOWN_DOWN');
+    weapon.cooldown = Math.max(0, weapon.cooldown - cooldownDown);
+    const weaponPower = this.sumPassive(implants, talents, 'WEAPON_POWER_UP');
+    if (weaponPower > 0) {
+      if (weapon.damage) weapon.damage += weaponPower;
+      if (weapon.shield) weapon.shield += weaponPower;
+    }
+
+    const enemies = opts.enemies.map(e => this.cloneEnemy(e));
+
     this.state = {
       isPlayerTurn: true,
       turnNumber: 1,
-      playerHp: currentHp,
-      playerMaxHp: characterClass.maxHp,
-      playerShield: characterClass.startingShield,
+      playerHp: opts.currentHp,
+      playerMaxHp: opts.maxHp,
+      playerShield: opts.characterClass.startingShield,
       playerStatuses: {},
-      energy: 3,
-      maxEnergy: 3,
-      primaryEnergyType: characterClass.primaryEnergy,
-      
+      energy: 0,
+      maxEnergy: BASE_MAX_ENERGY + this.sumPassive(implants, talents, 'MAX_ENERGY_UP'),
+      primaryEnergyType: opts.characterClass.primaryEnergy,
+
       hand: [],
-      drawPile: shuffledDeck,
+      drawPile: opts.rng.shuffle(opts.deck),
       discardPile: [],
       exhaustPile: [],
-      
-      enemy: { ...enemy, statuses: { ...enemy.statuses } },
-      weapon: { ...characterClass.weapon, currentCooldown: 0 },
-      implants: [...implants],
-      characterClass,
+
+      enemies,
+      defeatedEnemies: [],
+      selectedTargetId: enemies.length > 0 ? enemies[0].instanceId : null,
+
+      weapon,
+      implants,
+      talents,
+      characterClass: opts.characterClass,
+
+      deployables: [],
 
       cardsPlayedThisTurn: 0,
       attacksPlayedThisTurn: 0,
-      combatLog: [`¡Combate iniciado contra ${enemy.name}!`],
+      combatLog: [],
       isCombatOver: false,
-      result: null
+      result: null,
+      creditsGained: 0,
+      debuffImmunity: 0,
+      emergencyCloakUsed: false,
+      seed: opts.rng.seed
     };
 
+    for (const enemy of enemies) {
+      this.enemyLabelCounts[enemy.name] = (this.enemyLabelCounts[enemy.name] || 0) + 1;
+    }
+
+    this.addLog(`=== Combate iniciado contra ${enemies.map(e => e.name).join(', ')} ===`);
     this.applyCombatStartEffects();
     this.startPlayerTurn(true);
+    // Guard against an empty roster (bad data): never hand the UI an unwinnable fight.
+    this.checkCombatEnd();
+  }
+
+  // --------------------------------------------------------------------------
+  // Passives (implants + talents)
+  // --------------------------------------------------------------------------
+
+  private sumPassive(implants: CyberwareImplant[], talents: Talent[], effectId: string): number {
+    let total = 0;
+    for (const imp of implants) if (imp.effectId === effectId) total += imp.value ?? 0;
+    for (const t of talents) if (t.effectId === effectId) total += t.value ?? 0;
+    return total;
+  }
+
+  /** True when any implant or talent provides the effect. */
+  public hasPassive(effectId: string): boolean {
+    return (
+      this.state.implants.some(i => i.effectId === effectId) ||
+      this.state.talents.some(t => t.effectId === effectId)
+    );
+  }
+
+  /** Summed value of the effect across implants and talents (stacking talents add up). */
+  public passiveValue(effectId: string): number {
+    return this.sumPassive(this.state.implants, this.state.talents, effectId);
+  }
+
+  /**
+   * Display name of the talent/implant granting an effect, for the combat log.
+   * The names live in `src/data`, so spelling them out here made the log quote
+   * talents the player never picked. Talents win over implants when both grant
+   * the same effect id; unknown ids fall back to the id itself.
+   */
+  private passiveName(effectId: string): string {
+    const talent = this.state.talents.find(t => t.effectId === effectId);
+    if (talent?.name) return talent.name;
+    const implant = this.state.implants.find(i => i.effectId === effectId);
+    if (implant?.name) return implant.name;
+    return effectId;
+  }
+
+  private classId(): string {
+    return this.state.characterClass.id;
+  }
+
+  private isLowHp(): boolean {
+    return this.state.playerHp < this.state.playerMaxHp * LOW_HP_FRACTION;
+  }
+
+  // --------------------------------------------------------------------------
+  // Bookkeeping helpers
+  // --------------------------------------------------------------------------
+
+  private cloneEnemy(enemy: Enemy): Enemy {
+    return {
+      ...enemy,
+      statuses: { ...enemy.statuses },
+      intentSequence: enemy.intentSequence.map(i => ({ ...i })),
+      currentIntent: { ...enemy.currentIntent },
+      phases: enemy.phases
+        ? enemy.phases.map(p => ({ ...p, intentSequence: p.intentSequence.map(i => ({ ...i })) }))
+        : undefined,
+      rewards: { ...enemy.rewards }
+    };
+  }
+
+  /** Display name; disambiguated when several enemies share the same name. */
+  private label(enemy: Enemy): string {
+    if ((this.enemyLabelCounts[enemy.name] || 0) <= 1) return enemy.name;
+    const suffix = enemy.instanceId.split('#')[1];
+    return suffix ? `${enemy.name} #${suffix}` : enemy.name;
+  }
+
+  private addLog(msg: string) {
+    this.state.combatLog.unshift(msg);
+    if (this.state.combatLog.length > MAX_LOG_ENTRIES) {
+      this.state.combatLog.length = MAX_LOG_ENTRIES;
+    }
+  }
+
+  private notify() {
+    this.onStateChange(this.state);
   }
 
   public getState(): CombatState {
     return this.state;
   }
 
-  private notify() {
-    this.onStateChange({ ...this.state });
+  /** Total HP damage the player dealt this combat (feeds run statistics). */
+  public getDamageDealt(): number {
+    return this.totalDamageDealt;
   }
 
-  private addLog(msg: string) {
-    this.state.combatLog.unshift(msg);
-    if (this.state.combatLog.length > 20) {
-      this.state.combatLog.pop();
+  private isAlive(enemy: Enemy): boolean {
+    return enemy.hp > 0 && this.state.enemies.indexOf(enemy) !== -1;
+  }
+
+  /** Logical FX anchor for an enemy; the FX layer resolves it against the DOM. */
+  private enemyAnchor(enemy: Enemy): FXAnchor {
+    return { kind: 'enemy', instanceId: enemy.instanceId };
+  }
+
+  /**
+   * Fallback screen X used only when the anchored element is not mounted
+   * (headless scripts, or the enemy card is unmounted mid-animation).
+   */
+  private enemyScreenX(enemy: Enemy): number {
+    const idx = this.state.enemies.indexOf(enemy);
+    const count = Math.max(1, this.state.enemies.length);
+    if (idx < 0 || count === 1) return 200;
+    return 120 + idx * (160 / Math.max(1, count - 1));
+  }
+
+  /** Re-selects the first living enemy when the current target is gone. */
+  private ensureTarget() {
+    const current = this.state.enemies.find(e => e.instanceId === this.state.selectedTargetId);
+    if (!current) {
+      this.state.selectedTargetId =
+        this.state.enemies.length > 0 ? this.state.enemies[0].instanceId : null;
     }
   }
 
-  /** Triggers at the very beginning of combat */
+  public selectTarget(instanceId: string) {
+    const target = this.state.enemies.find(e => e.instanceId === instanceId);
+    if (!target) return;
+    this.state.selectedTargetId = instanceId;
+    SoundFX.click();
+    this.notify();
+  }
+
+  private resolveTarget(targetId?: string): Enemy | null {
+    if (targetId) {
+      const explicit = this.state.enemies.find(e => e.instanceId === targetId);
+      if (explicit) return explicit;
+    }
+    const selected = this.state.enemies.find(e => e.instanceId === this.state.selectedTargetId);
+    if (selected) return selected;
+    return this.state.enemies[0] ?? null;
+  }
+
+  // --------------------------------------------------------------------------
+  // Combat start & turn structure (spec 1.1)
+  // --------------------------------------------------------------------------
+
   private applyCombatStartEffects() {
-    // Class passives
-    if (this.state.characterClass.id === 'CYBER_OPERATIVE') {
-      this.state.playerStatuses.CLOAK = 1;
-      this.addLog('Pasiva [Camuflaje Cuántico]: 1 Evasión activa.');
+    // Class passive
+    if (this.classId() === 'CYBER_OPERATIVE') {
+      this.state.playerStatuses.CLOAK = (this.state.playerStatuses.CLOAK || 0) + 1;
+      this.addLog('Pasiva [Camuflaje Cuántico]: +1 Camuflaje.');
     }
 
-    // Implants
-    this.state.implants.forEach(imp => {
-      if (imp.effectId === 'START_SHIELD' && imp.value) {
-        this.state.playerShield += imp.value;
-        this.addLog(`Implante [${imp.name}]: +${imp.value} de Escudo inicial.`);
+    // START_SHIELD (implant and/or talent share the effect id)
+    const startShield = this.passiveValue('START_SHIELD');
+    if (startShield > 0) {
+      this.state.playerShield += startShield;
+      this.addLog(`Sistemas defensivos: +${startShield} de Escudo inicial.`);
+    }
+
+    // REGEN_START talent (Nano-Mancer)
+    const regen = this.passiveValue('REGEN_START');
+    if (regen > 0) {
+      this.state.playerStatuses.REGENERATION =
+        (this.state.playerStatuses.REGENERATION || 0) + regen;
+      this.addLog(`Talento [${this.passiveName('REGEN_START')}]: comienzas con ${regen} de Regeneración.`);
+    }
+
+    // ECHO_HOST implant (v4 spec §3): the hosted routine weakens the whole room.
+    if (this.hasPassive('ECHO_HOST') && this.state.enemies.length > 0) {
+      this.addLog('Echo-4 alojada: sabotea los sistemas de puntería enemigos.');
+      for (const enemy of this.state.enemies) {
+        this.applyStatusToEnemy(enemy, 'WEAK', 1, 'PASSIVE');
       }
-      if (imp.effectId === 'MAX_HP_BOOST' && imp.value) {
-        this.state.playerMaxHp += imp.value;
-        this.state.playerHp = Math.min(this.state.playerMaxHp, this.state.playerHp + imp.value);
-      }
-    });
+    }
   }
 
-  /** Begins a new player turn */
-  public startPlayerTurn(isFirstTurn: boolean = false) {
+  /** Begins a player turn. `isFirstTurn` skips the shield reset (spec 1.1). */
+  private startPlayerTurn(isFirstTurn: boolean) {
+    if (this.state.isCombatOver) return;
+
     this.state.isPlayerTurn = true;
     this.state.cardsPlayedThisTurn = 0;
     this.state.attacksPlayedThisTurn = 0;
+    this.protocolPlayedThisTurn = false;
 
-    // In Dawncaster / roguelikes: shields dissipate at the start of rounds (except combat setup on turn 1)
     if (!isFirstTurn) {
-      this.state.playerShield = 0;
+      // 1. shield decay / retention
+      const retention = this.passiveValue('SHIELD_RETENTION');
+      if (retention > 0 && this.state.playerShield > 0) {
+        const kept = Math.floor((this.state.playerShield * retention) / 100);
+        if (kept > 0) {
+          this.addLog(`Talento [${this.passiveName('SHIELD_RETENTION')}]: conservas ${kept} de Escudo.`);
+        }
+        this.state.playerShield = kept;
+      } else {
+        this.state.playerShield = 0;
+      }
+
+      // 2. player debuff decay
+      this.decayStatus(this.state.playerStatuses, 'WEAK');
+      this.decayStatus(this.state.playerStatuses, 'VULNERABLE');
     }
 
-    // Reset Energy (+ Focus bonus if any)
-    const focusBonus = this.state.playerStatuses.FOCUS || 0;
-    this.state.energy = this.state.maxEnergy + focusBonus;
-    if (focusBonus > 0) {
+    // 3. energy
+    const focus = this.state.playerStatuses.FOCUS || 0;
+    this.state.energy = this.state.maxEnergy + focus;
+    if (focus > 0) {
       this.state.playerStatuses.FOCUS = 0;
-      this.addLog(`[Enfoque]: +${focusBonus} de Energía este turno.`);
+      this.addLog(`[Enfoque]: +${focus} de Energía este turno.`);
     }
-
-    // Reserve Cell meta/implant check on turn 1
-    if (isFirstTurn && this.state.implants.some(i => i.effectId === 'STARTING_ENERGY' || i.id === 'RESERVE_CELL')) {
+    if (isFirstTurn && this.hasPassive('STARTING_ENERGY')) {
       this.state.energy += 1;
-      this.addLog('Implante [Célula de Reserva]: +1 Energía inicial en Turno 1.');
+      this.addLog(`Implante [${this.passiveName('STARTING_ENERGY')}]: +1 de Energía en el turno 1.`);
+    }
+    if (this.hasPassive('LOW_HP_ENERGY') && this.isLowHp()) {
+      const bonus = Math.max(1, this.passiveValue('LOW_HP_ENERGY'));
+      this.state.energy += bonus;
+      this.addLog(`Talento [${this.passiveName('LOW_HP_ENERGY')}]: +${bonus} de Energía por salud crítica.`);
     }
 
-    // Cooldown decrement for weapon
+    // 4. weapon cooldown
     if (this.state.weapon.currentCooldown > 0) {
       this.state.weapon.currentCooldown--;
     }
 
-    // Resolve Player Regeneration
-    if ((this.state.playerStatuses.REGENERATION || 0) > 0) {
-      const healAmount = this.state.playerStatuses.REGENERATION!;
-      this.healPlayer(healAmount);
-      this.addLog(`[Regeneración]: Recuperas +${healAmount} HP.`);
+    // 5. regeneration
+    const regenStacks = this.state.playerStatuses.REGENERATION || 0;
+    if (regenStacks > 0) {
+      const healed = this.healPlayer(regenStacks);
+      this.state.playerStatuses.REGENERATION = regenStacks - 1;
+      this.addLog(`[Regeneración]: recuperas ${healed} HP (quedan ${regenStacks - 1}).`);
     }
 
-    // Resolve Player Burn
-    if ((this.state.playerStatuses.BURN || 0) > 0) {
-      const burnDmg = this.state.playerStatuses.BURN!;
-      this.damagePlayer(burnDmg, 'BURN');
-      this.state.playerStatuses.BURN = Math.max(0, burnDmg - 1);
-      this.addLog(`[Quemadura]: Sufres ${burnDmg} daño de calor.`);
+    // 6. burn on the player (bypasses shield, no cloak consumption)
+    const burnStacks = this.state.playerStatuses.BURN || 0;
+    if (burnStacks > 0) {
+      this.addLog(`[Quemadura]: sufres ${burnStacks} de daño directo (quedan ${burnStacks - 1}).`);
+      this.loseHpDirect(burnStacks, 'BURN');
+      this.state.playerStatuses.BURN = Math.max(0, burnStacks - 1);
+      if (this.state.isCombatOver) return;
     }
 
-    // Resolve Player Corrosion
-    if ((this.state.playerStatuses.CORROSION || 0) > 0) {
-      const corrDmg = this.state.playerStatuses.CORROSION!;
-      this.damagePlayer(corrDmg, 'CORROSION');
-      this.state.playerStatuses.CORROSION = Math.max(0, corrDmg - 1);
-      this.addLog(`[Corrosión de Nanitos]: Sufres ${corrDmg} daño por nanobots.`);
+    // 7. corrosion on the player (normal damage, shield first)
+    const corrStacks = this.state.playerStatuses.CORROSION || 0;
+    if (corrStacks > 0) {
+      this.addLog(`[Corrosión]: los nanitos te causan ${corrStacks} de daño (quedan ${corrStacks - 1}).`);
+      this.applyDamageToPlayer(corrStacks, { isHit: false, label: 'Corrosión' });
+      this.state.playerStatuses.CORROSION = Math.max(0, corrStacks - 1);
+      if (this.state.isCombatOver) return;
     }
 
-    // Draw cards: standard 4 cards (+1 if Cyber-Operative first turn)
-    let cardsToDraw = 4;
-    if (isFirstTurn && this.state.characterClass.id === 'CYBER_OPERATIVE') {
-      cardsToDraw += 1;
-    }
+    // 8. draw
+    let cardsToDraw = BASE_DRAW + this.passiveValue('DRAW_UP');
+    if (isFirstTurn && this.classId() === 'CYBER_OPERATIVE') cardsToDraw += 1;
     this.drawCards(cardsToDraw);
 
-    // Class check: Void-Stalker passive low HP shield
-    if (this.state.characterClass.id === 'VOID_STALKER' && this.state.playerHp < this.state.playerMaxHp * 0.5) {
-      this.state.playerShield += 6;
-      this.addLog('Pasiva [Firma de Singularidad]: Generas 6 de Escudo de Vacío.');
+    // 8b. deployed units act (v4 spec §2), in deployment order
+    this.resolveDeployables();
+    if (this.state.isCombatOver) return;
+
+    // 9. Void Stalker passive
+    if (this.classId() === 'VOID_STALKER' && this.isLowHp()) {
+      this.state.playerShield += VOID_STALKER_TURN_SHIELD;
+      this.addLog(
+        `Pasiva [Firma de Singularidad]: +${VOID_STALKER_TURN_SHIELD} de Escudo por salud crítica.`
+      );
     }
 
+    this.addLog(`--- Turno ${this.state.turnNumber}: tu movimiento ---`);
     this.notify();
   }
 
-  /** Draw N cards from drawPile, reshuffling discardPile if needed */
-  public drawCards(count: number) {
-    for (let i = 0; i < count; i++) {
-      if (this.state.hand.length >= 7) {
-        this.addLog('¡Mano llena! No puedes robar más cartas.');
-        break;
-      }
-
-      if (this.state.drawPile.length === 0) {
-        if (this.state.discardPile.length === 0) break;
-        // Reshuffle discard into draw
-        this.state.drawPile = [...this.state.discardPile].sort(() => Math.random() - 0.5);
-        this.state.discardPile = [];
-        this.addLog('Mazo de robo recargado y barajado.');
-      }
-
-      const drawnCard = this.state.drawPile.pop();
-      if (drawnCard) {
-        this.state.hand.push(drawnCard);
-      }
-    }
-    SoundFX.cardWhoosh();
+  private decayStatus(bag: Partial<Record<StatusEffectType, number>>, type: StatusEffectType) {
+    const current = bag[type] || 0;
+    if (current > 0) bag[type] = current - 1;
   }
 
-  /** Calculate current energy cost for a card (considering implants) */
-  public getCardEffectiveCost(card: Card): number {
-    let cost = card.energyCost;
-    if (card.type === 'ATTACK' && this.state.attacksPlayedThisTurn === 0) {
-      const hasAutoLoader = this.state.implants.some(i => i.effectId === 'FIRST_ATTACK_DISCOUNT');
-      if (hasAutoLoader) {
-        cost = Math.max(0, cost - 1);
+  public drawCards(count: number) {
+    let drawn = 0;
+    for (let i = 0; i < count; i++) {
+      if (this.state.hand.length >= MAX_HAND_SIZE) {
+        this.addLog('Mano llena: no puedes robar más cartas.');
+        break;
+      }
+      if (this.state.drawPile.length === 0) {
+        if (this.state.discardPile.length === 0) break;
+        this.state.drawPile = this.rng.shuffle(this.state.discardPile);
+        this.state.discardPile = [];
+        this.addLog('Mazo de robo reciclado y barajado.');
+      }
+      const card = this.state.drawPile.pop();
+      if (card) {
+        this.state.hand.push(card);
+        drawn++;
       }
     }
-    return cost;
+    if (drawn > 0) SoundFX.cardWhoosh();
+  }
+
+  // --------------------------------------------------------------------------
+  // Card play (spec 1.3, 1.8, 1.9)
+  // --------------------------------------------------------------------------
+
+  public getCardEffectiveCost(card: Card): number {
+    let cost = card.energyCost;
+    if (card.type === 'ATTACK' && this.state.attacksPlayedThisTurn === 0 &&
+        this.hasPassive('FIRST_ATTACK_DISCOUNT')) {
+      cost -= 1;
+    }
+    if (this.state.cardsPlayedThisTurn === 0 && this.hasPassive('FIRST_CARD_DISCOUNT')) {
+      cost -= 1;
+    }
+    if ((card.heal ?? 0) < 0 && this.hasPassive('SACRIFICE_DISCOUNT')) {
+      cost -= Math.max(1, this.passiveValue('SACRIFICE_DISCOUNT'));
+    }
+    return Math.max(0, cost);
   }
 
   public canPlayCard(card: Card): boolean {
     if (!this.state.isPlayerTurn || this.state.isCombatOver) return false;
-    if (card.type === 'MALWARE') return false; // Non-playable directly
-    const cost = this.getCardEffectiveCost(card);
-    return this.state.energy >= cost;
+    // Malware is dead weight unless the card can purge itself (data-driven).
+    if (card.type === 'MALWARE' && !card.keywords?.includes('PURGE')) return false;
+    return this.state.energy >= this.getCardEffectiveCost(card);
   }
 
-  /** Play a card from hand */
-  public playCard(cardId: string) {
+  public playCard(cardId: string, targetId?: string) {
     const cardIndex = this.state.hand.findIndex(c => c.id === cardId);
     if (cardIndex === -1) return;
-
     const card = this.state.hand[cardIndex];
     if (!this.canPlayCard(card)) {
       SoundFX.errorBuzz();
       return;
     }
 
-    const cost = this.getCardEffectiveCost(card);
-    this.state.energy -= cost;
-    this.state.cardsPlayedThisTurn++;
-    if (card.type === 'ATTACK') {
-      this.state.attacksPlayedThisTurn++;
+    if (targetId && this.state.enemies.some(e => e.instanceId === targetId)) {
+      this.state.selectedTargetId = targetId;
     }
 
-    // Remove from hand
+    const comboActive =
+      (card.keywords?.includes('COMBO') ?? false) && this.state.cardsPlayedThisTurn > 0;
+
+    this.state.energy -= this.getCardEffectiveCost(card);
+    this.state.cardsPlayedThisTurn++;
+    if (card.type === 'ATTACK') this.state.attacksPlayedThisTurn++;
     this.state.hand.splice(cardIndex, 1);
 
-    // Play sound depending on energy type & card type
-    if (card.type === 'ATTACK') {
-      if (card.energyType === 'PLASMA') SoundFX.plasmaBlast();
-      else if (card.energyType === 'CYBER') SoundFX.shock();
-      else SoundFX.laser();
-    } else {
-      if (card.shield) SoundFX.shield();
-      else SoundFX.click();
+    this.playCardSound(card);
+
+    // MALWARE data fields describe the penalty for HOLDING the card, not a play
+    // effect: playing one (only possible when it carries PURGE) just removes it.
+    if (card.type === 'MALWARE') {
+      this.addLog(`Purgas [${card.name}] de tu mano.`);
+      if (card.keywords?.includes('PURGE')) this.state.exhaustPile.push(card);
+      else this.state.discardPile.push(card);
+      this.notify();
+      return;
     }
 
-    this.addLog(`Jugaste: [${card.name}].`);
+    this.addLog(`Juegas [${card.name}]${comboActive ? ' (COMBO activo)' : ''}.`);
 
-    // 1. Resolve Damage
-    if (card.damage && card.damage > 0) {
-      let finalDamage = card.damage;
+    this.burnAppliedThisAction = false;
+    this.killsThisAction = 0;
 
-      // Semantic Card Bonuses:
-      if (card.baseId === 'THERMAL_LANCE' && (this.state.enemy.statuses.BURN || 0) > 0) {
-        finalDamage += 6;
-        this.applyStatusToEnemy('BURN', 2);
-        this.addLog('[Lanza Térmica]: +6 daño y +2 Quemadura contra objetivo ardiendo.');
-      }
+    const primary = this.resolveTarget(targetId);
+    const affected: Enemy[] =
+      card.target === 'ALL_ENEMIES' ? [...this.state.enemies] : primary ? [primary] : [];
 
-      if (card.baseId === 'SEISMIC_SLAM' && this.state.enemy.shield > 0) {
-        finalDamage = 26;
-        this.addLog('[Impacto Sísmico]: ¡26 de daño demoledor contra blindaje cargado!');
-      }
+    // Snapshot for GLITCH_CASCADE: the values *before* this card's hits.
+    const preHit = primary
+      ? { corrosion: primary.statuses.CORROSION || 0, shock: primary.statuses.SHOCK || 0 }
+      : { corrosion: 0, shock: 0 };
 
-      if (card.baseId === 'GAUSS_SNIPER_SHOT' && this.state.enemy.shield > 0) {
-        finalDamage += 8;
-        this.addLog('[Francotirador Gauss]: +8 daño perforante extra contra blindaje.');
-      }
-
-      if (card.baseId === 'ELDRITCH_RESONANCE' && this.state.playerHp < this.state.playerMaxHp * 0.5) {
-        finalDamage = 16;
-        this.addLog('[Resonancia Eldritch]: ¡Daño duplicado a 16 por salud crítica!');
-      }
-
-      if (card.baseId === 'ZERO_DAY_EXPLOIT' && this.state.enemy.hp < this.state.enemy.maxHp * 0.5) {
-        finalDamage = 30;
-        this.addLog('[Zero-Day Exploit]: ¡Ejecución militar de 30 daño activada!');
-      }
-
-      // Overclock bonus
-      const overclock = this.state.playerStatuses.OVERCLOCK || 0;
-      if (overclock > 0) {
-        finalDamage += overclock;
-        this.state.playerStatuses.OVERCLOCK = 0;
-        this.addLog(`[Sobrecarga]: +${overclock} daño adicional.`);
-      }
-
-      // Enemy Vulnerable (+25%)
-      if ((this.state.enemy.statuses.VULNERABLE || 0) > 0) {
-        finalDamage = Math.round(finalDamage * 1.25);
-      }
-
-      // Enemy EMP Shock (+50% or +75% with Superconductor)
-      if ((this.state.enemy.statuses.SHOCK || 0) > 0) {
-        const hasSuperconductor = this.state.implants.some(i => i.effectId === 'BOOST_EMP');
-        const multiplier = hasSuperconductor ? 1.75 : 1.5;
-        finalDamage = Math.round(finalDamage * multiplier);
-        this.state.enemy.statuses.SHOCK = Math.max(0, (this.state.enemy.statuses.SHOCK || 1) - 1);
-        this.addLog(`[EMP]: ¡Impacto potenciado por resonancia eléctrica!`);
-      }
-
-      // Player Weakness (-25%)
-      if ((this.state.playerStatuses.WEAK || 0) > 0) {
-        finalDamage = Math.round(finalDamage * 0.75);
-      }
-
-      // Execute keyword
-      if (card.keywords?.includes('EXECUTE') && card.baseId !== 'ZERO_DAY_EXPLOIT' && this.state.enemy.hp < this.state.enemy.maxHp * 0.3) {
-        finalDamage = Math.round(finalDamage * 2);
-        this.addLog('¡[EJECUTAR]: Daño crítico duplicado por baja salud enemiga!');
-      }
-
-      const isPierce = card.keywords?.includes('PIERCE') || false;
-      const actualDmg = this.damageEnemy(finalDamage, isPierce);
-
-      // Siphon keyword (Only heals when actual HP damage penetrates shields)
-      if (card.keywords?.includes('SIPHON') || this.state.implants.some(i => i.effectId === 'SIPHON_BONUS')) {
-        if (actualDmg > 0) {
-          const bonus = this.state.implants.some(i => i.effectId === 'SIPHON_BONUS') ? 2 : 0;
-          const siphonHeal = Math.max(1, Math.round(actualDmg * 0.4) + bonus);
-          this.healPlayer(siphonHeal);
-          this.addLog(`[Sifón]: Drenas +${siphonHeal} HP del objetivo.`);
-        }
-      }
-
-      // PSIONIC_DRAIN (heal 8 on kill)
-      if (card.baseId === 'PSIONIC_DRAIN' && this.state.enemy.hp <= 0) {
-        this.healPlayer(8);
-        this.addLog('[Drenaje Psiónico]: +8 HP cosechados por eliminación del enemigo.');
-      }
+    // 1. damage
+    let totalHpDamage = 0;
+    if ((card.damage ?? 0) > 0 && affected.length > 0) {
+      totalHpDamage = this.resolveCardDamage(card, affected, comboActive);
     }
 
-    // Special Card Actions:
-    // SHRAPNEL_BURST (deals 4 damage twice)
-    if (card.baseId === 'SHRAPNEL_BURST') {
-      this.damageEnemy(4, false);
-      this.damageEnemy(4, false);
-      this.addLog('[Ráfaga de Metralla]: 2 impactos sucesivos de metralla.');
+    // 2. lifesteal (SIPHON keyword, implant, Void Stalker passive)
+    this.resolveLifesteal(card.keywords?.includes('SIPHON') ?? false, totalHpDamage);
+
+    // 3. heal on kill
+    if (card.healOnKill && this.killsThisAction > 0) {
+      const healed = this.healPlayer(card.healOnKill * this.killsThisAction);
+      if (healed > 0) this.addLog(`[Cosecha]: +${healed} HP por eliminacion.`);
     }
 
-    // GLITCH_CASCADE (doubles corrosion and shock on enemy)
-    if (card.baseId === 'GLITCH_CASCADE') {
-      if ((this.state.enemy.statuses.CORROSION || 0) > 0) {
-        this.state.enemy.statuses.CORROSION! *= 2;
-        this.addLog(`[Cascada de Glitch]: Corrosión duplicada a ${this.state.enemy.statuses.CORROSION}.`);
-      }
-      if ((this.state.enemy.statuses.SHOCK || 0) > 0) {
-        this.state.enemy.statuses.SHOCK! *= 2;
-        this.addLog(`[Cascada de Glitch]: Sobrecarga EMP duplicada a ${this.state.enemy.statuses.SHOCK}.`);
-      }
+    // 4. shield
+    let shieldGain = card.shield ?? 0;
+    if (comboActive && card.comboBonus?.shield) shieldGain += card.comboBonus.shield;
+    if (shieldGain > 0) {
+      const bonus = this.passiveValue('SHIELD_CARD_BONUS');
+      shieldGain += bonus;
+      this.gainShield(shieldGain, `[${card.name}]`);
     }
 
-    // SYSTEM_PURGE (removes 1 debuff from player)
-    if (card.baseId === 'SYSTEM_PURGE') {
-      const debuffs: StatusEffectType[] = ['CORROSION', 'SHOCK', 'WEAK', 'VULNERABLE', 'BURN'];
-      for (const d of debuffs) {
-        if ((this.state.playerStatuses[d] || 0) > 0) {
-          delete this.state.playerStatuses[d];
-          this.addLog(`[Purga de Sistema]: Eliminaste estado negativo [${d}].`);
-          break;
-        }
-      }
-    }
-
-    // PHASE_FIREWALL (cloaks against next status/attack)
-    if (card.baseId === 'PHASE_FIREWALL') {
-      this.state.playerStatuses.CLOAK = (this.state.playerStatuses.CLOAK || 0) + 1;
-      this.addLog('[Cortafuegos de Fase]: Evasión de estados hostiles activa.');
-    }
-
-    // SCRAP_MAGNET (+12 credits)
-    if (card.baseId === 'SCRAP_MAGNET') {
-      this.state.creditsGained = (this.state.creditsGained || 0) + 12;
-      this.addLog('[Electroimán de Chatarra]: +12 Créditos saqueados de la nave.');
-    }
-
-    // 2. Resolve Shield
-    if (card.shield && card.shield > 0) {
-      this.state.playerShield += card.shield;
-      ParticleFX.spawnShieldRipple(200, 480, '#00f0ff');
-      this.addLog(`[Escudo]: +${card.shield} de protección.`);
-    }
-
-    // 3. Resolve Healing & Self-Sacrifice
+    // 5. heal / HP sacrifice
     if (card.heal) {
       if (card.heal > 0) {
-        // ECLIPSE_BARRIER (heals only if HP < 50%)
-        if (card.baseId === 'ECLIPSE_BARRIER') {
-          if (this.state.playerHp < this.state.playerMaxHp * 0.5) {
-            this.healPlayer(card.heal);
-            this.addLog('[Barrera de Eclipse]: Sanación por umbral umbrío (+4 HP).');
-          }
+        if (!card.healOnlyWhenLowHp || this.isLowHp()) {
+          const healed = this.healPlayer(card.heal);
+          if (healed > 0) this.addLog(`[Reparación]: +${healed} HP.`);
         } else {
-          this.healPlayer(card.heal);
+          this.addLog('[Reparación]: sin efecto, tu salud no es crítica.');
         }
       } else {
-        // Real self sacrifice: bypasses shield and evasion completely!
-        this.sacrificePlayerHp(Math.abs(card.heal));
+        const cost = Math.abs(card.heal);
+        this.addLog(`[Sacrificio]: pagas ${cost} HP.`);
+        const overclock = this.passiveValue('SACRIFICE_OVERCLOCK');
+        if (overclock > 0) {
+          this.state.playerStatuses.OVERCLOCK =
+            (this.state.playerStatuses.OVERCLOCK || 0) + overclock;
+          this.addLog(`Talento [${this.passiveName('SACRIFICE_OVERCLOCK')}]: +${overclock} de Sobrecarga.`);
+        }
+        this.loseHpDirect(cost, 'SACRIFICE');
       }
     }
 
-    // 4. Resolve Energy Gain
+    // 6. energy
     if (card.energyGain) {
       this.state.energy += card.energyGain;
-      this.addLog(`[Energía]: +${card.energyGain} punto(s) de energía.`);
+      this.addLog(`[Energía]: +${card.energyGain}.`);
     }
 
-    // 5. Resolve Card Draw
-    if (card.drawCards) {
-      // FIREWALL_BURST (draws only if implants > 0)
-      if (card.baseId === 'FIREWALL_BURST') {
-        if (this.state.implants.length > 0) {
-          this.drawCards(card.drawCards);
-          this.addLog('[Estallido de Cortafuegos]: Robas 1 carta gracias a tus implantes activos.');
+    // 7. draw
+    let draw = card.drawCards ?? 0;
+    if (draw > 0 && card.customEffectId === 'FIREWALL_BURST' && this.state.implants.length === 0) {
+      draw = 0;
+      this.addLog('[Estallido de Cortafuegos]: sin implantes activos, no robas cartas.');
+    }
+    if (comboActive && card.comboBonus?.draw) draw += card.comboBonus.draw;
+    if (draw > 0) this.drawCards(draw);
+
+    // 8. statuses on the affected enemies
+    if (card.statusesApplied && card.statusesApplied.length > 0) {
+      for (const target of affected) {
+        if (!this.isAlive(target)) continue;
+        for (const st of card.statusesApplied) {
+          this.applyStatusToEnemy(target, st.type, st.value, 'CARD');
         }
-      } else {
-        this.drawCards(card.drawCards);
       }
     }
 
-    // 6. Apply Enemy Statuses
-    if (card.statusesApplied) {
-      card.statusesApplied.forEach(st => {
-        this.applyStatusToEnemy(st.type, st.value);
-      });
-    }
-
-    // 7. Apply Self Statuses
+    // 9. self statuses
     if (card.selfStatusesApplied) {
-      card.selfStatusesApplied.forEach(st => {
+      for (const st of card.selfStatusesApplied) {
         this.applyStatusToPlayer(st.type, st.value);
-      });
-    }
-
-    // 8. Class Passives & Implants
-    if (this.state.characterClass.id === 'NANO_MANCER' && (card.type === 'PROTOCOL' || card.type === 'DEPLOYABLE')) {
-      this.applyStatusToEnemy('CORROSION', 1);
-      this.addLog('Pasiva [Enjambre Replicante]: Enemigo recibe 1 de Corrosión.');
-    }
-
-    // Plasma Recirculator implant: Gain 3 Shield when applying Burn
-    if (card.statusesApplied?.some(s => s.type === 'BURN')) {
-      const hasRecirculator = this.state.implants.some(i => i.effectId === 'BURN_TO_SHIELD');
-      if (hasRecirculator) {
-        this.state.playerShield += 3;
-        this.addLog('Implante [Recirculador Térmico]: +3 Escudo por Quemadura.');
       }
     }
 
-    // 9. Send to Exhaust or Discard Pile
+    // 10. custom effects
+    if (card.customEffectId) {
+      this.resolveCustomEffect(card, primary, preHit);
+    }
+
+    // 10b. deployable: the persistent unit is created after every instant effect
+    // (v4 spec §2). It never acts on the turn it is played.
+    if (card.deployable && !this.state.isCombatOver) {
+      this.deployUnit(card);
+    }
+
+    // 11. class passive + talent riders
+    if (card.type === 'PROTOCOL' || card.type === 'DEPLOYABLE') {
+      if (this.classId() === 'NANO_MANCER' && primary && this.isAlive(primary)) {
+        this.applyStatusToEnemy(primary, 'CORROSION', 1, 'PASSIVE');
+        this.addLog('Pasiva [Enjambre Replicante]: 1 de Corrosión adicional.');
+      }
+      if (!this.protocolPlayedThisTurn && this.hasPassive('PROTOCOL_DRAW')) {
+        this.protocolPlayedThisTurn = true;
+        const amount = Math.max(1, this.passiveValue('PROTOCOL_DRAW'));
+        this.addLog(`Talento [${this.passiveName('PROTOCOL_DRAW')}]: robas ${amount}.`);
+        this.drawCards(amount);
+      } else {
+        this.protocolPlayedThisTurn = true;
+      }
+    }
+
+    // 12. BURN_TO_SHIELD implant fires once per action
+    if (this.burnAppliedThisAction && this.hasPassive('BURN_TO_SHIELD')) {
+      const value = Math.max(1, this.passiveValue('BURN_TO_SHIELD'));
+      this.gainShield(value, `Implante [${this.passiveName('BURN_TO_SHIELD')}]`);
+    }
+
+    // 13. discard / exhaust
     if (card.keywords?.includes('PURGE')) {
       this.state.exhaustPile.push(card);
-      this.addLog(`Carta [${card.name}] ha sido purgada (agotada).`);
+      this.addLog(`[${card.name}] se purga del combate.`);
     } else {
       this.state.discardPile.push(card);
     }
 
-    // Check Victory
+    this.ensureTarget();
     this.checkCombatEnd();
     this.notify();
   }
 
-  /** Use player's equipped weapon */
+  private playCardSound(card: Card) {
+    if (card.type === 'ATTACK') {
+      if (card.energyType === 'PLASMA') SoundFX.plasmaBlast();
+      else if (card.energyType === 'CYBER') SoundFX.shock();
+      else SoundFX.laser();
+    } else if (card.shield) {
+      SoundFX.shield();
+    } else {
+      SoundFX.click();
+    }
+  }
+
+  /** Full player damage pipeline for a card. Returns the HP damage dealt overall. */
+  private resolveCardDamage(card: Card, targets: Enemy[], comboActive: boolean): number {
+    const hits = Math.max(1, card.hits ?? 1);
+    const pierce = card.keywords?.includes('PIERCE') ?? false;
+    const hasExecute = card.keywords?.includes('EXECUTE') ?? false;
+    const executeThreshold = this.hasPassive('EXECUTE_THRESHOLD_UP')
+      ? Math.max(card.executeThreshold ?? DEFAULT_EXECUTE_THRESHOLD, UPGRADED_EXECUTE_THRESHOLD)
+      : card.executeThreshold ?? DEFAULT_EXECUTE_THRESHOLD;
+    const vulnerableTalent = this.passiveValue('VULNERABLE_BONUS_DAMAGE');
+    const comboDamage = comboActive ? card.comboBonus?.damage ?? 0 : 0;
+
+    let overclock = this.state.playerStatuses.OVERCLOCK || 0;
+    let overclockSpent = false;
+    let totalHpDamage = 0;
+
+    for (const target of targets) {
+      // SHOCK is read once per card and target: it boosts every hit of this card
+      // and exactly one stack is spent per card, not per hit (spec 1.3 / 1.7).
+      // The stack is consumed after the hits so TARGET_SHOCKED conditions still
+      // see the pre-card state on every hit.
+      const shockActive = (target.statuses.SHOCK || 0) > 0;
+      for (let h = 0; h < hits; h++) {
+        if (!this.isAlive(target) || this.state.isCombatOver) break;
+
+        let dmg = card.damage ?? 0;
+
+        // conditional bonus
+        if (card.conditionalBonus && this.checkCondition(card.conditionalBonus.condition, target,
+            card.conditionalBonus.threshold)) {
+          if (card.conditionalBonus.bonusDamage) dmg += card.conditionalBonus.bonusDamage;
+          if (card.conditionalBonus.multiplier) dmg *= card.conditionalBonus.multiplier;
+        }
+
+        // overclock: first hit of the card only
+        if (!overclockSpent && overclock > 0) {
+          dmg += overclock;
+          overclockSpent = true;
+          this.addLog(`[Sobrecarga]: +${overclock} de daño en el primer impacto.`);
+        }
+
+        // talent + combo flat bonuses
+        if (vulnerableTalent > 0 && (target.statuses.VULNERABLE || 0) > 0) {
+          dmg += vulnerableTalent;
+        }
+        if (comboDamage > 0) dmg += comboDamage;
+
+        // multipliers
+        if ((target.statuses.VULNERABLE || 0) > 0) dmg *= 1.25;
+        if (shockActive) {
+          dmg *= this.hasPassive('BOOST_EMP') ? 1.75 : 1.5;
+        }
+        if ((this.state.playerStatuses.WEAK || 0) > 0) dmg *= 0.75;
+        if (hasExecute && target.hp < target.maxHp * executeThreshold) {
+          dmg *= 2;
+          this.addLog(`[EJECUTAR]: daño duplicado contra ${this.label(target)}.`);
+        }
+
+        const final = Math.max(0, Math.round(dmg));
+        totalHpDamage += this.applyDamageToEnemy(target, final, {
+          pierce,
+          isHit: true,
+          source: 'CARD',
+          label: card.name
+        });
+      }
+      if (shockActive) {
+        target.statuses.SHOCK = Math.max(0, (target.statuses.SHOCK || 1) - 1);
+      }
+    }
+
+    if (overclockSpent) this.state.playerStatuses.OVERCLOCK = 0;
+    return totalHpDamage;
+  }
+
+  private checkCondition(condition: ConditionType, target: Enemy, threshold?: number): boolean {
+    switch (condition) {
+      case 'TARGET_SHIELDED':
+        return target.shield > 0;
+      case 'TARGET_BURNING':
+        return (target.statuses.BURN || 0) > 0;
+      case 'TARGET_CORRODED':
+        return (target.statuses.CORROSION || 0) > 0;
+      case 'TARGET_SHOCKED':
+        return (target.statuses.SHOCK || 0) > 0;
+      case 'TARGET_LOW_HP':
+        return target.hp < target.maxHp * (threshold ?? LOW_HP_FRACTION);
+      case 'SELF_LOW_HP':
+        return this.state.playerHp < this.state.playerMaxHp * (threshold ?? LOW_HP_FRACTION);
+      default:
+        return false;
+    }
+  }
+
+  /** SIPHON keyword + VOID_CORE_SIPHON implant + Void Stalker low-HP passive. */
+  private resolveLifesteal(hasSiphonKeyword: boolean, totalHpDamage: number) {
+    if (totalHpDamage <= 0) return;
+    let heal = 0;
+    if (hasSiphonKeyword) {
+      const rate = BASE_SIPHON_RATE + this.passiveValue('SIPHON_AMPLIFY');
+      heal += Math.max(1, Math.round(totalHpDamage * rate));
+    }
+    if (this.hasPassive('SIPHON_BONUS')) {
+      heal += Math.max(1, this.passiveValue('SIPHON_BONUS'));
+    }
+    if (this.classId() === 'VOID_STALKER' && this.isLowHp()) {
+      heal += 1;
+    }
+    if (heal > 0) {
+      const healed = this.healPlayer(heal);
+      if (healed > 0) this.addLog(`[Sifón]: drenas ${healed} HP.`);
+    }
+  }
+
+  private resolveCustomEffect(
+    card: Card,
+    primary: Enemy | null,
+    preHit: { corrosion: number; shock: number }
+  ) {
+    switch (card.customEffectId) {
+      case 'GLITCH_CASCADE': {
+        if (!primary) return;
+        if (preHit.corrosion > 0) {
+          primary.statuses.CORROSION = preHit.corrosion * 2;
+          this.addLog(
+            `[Cascada de Glitch]: Corrosión de ${this.label(primary)} duplicada a ${preHit.corrosion * 2}.`
+          );
+        }
+        if (preHit.shock > 0) {
+          primary.statuses.SHOCK = preHit.shock * 2;
+          this.addLog(
+            `[Cascada de Glitch]: Descarga EMP de ${this.label(primary)} duplicada a ${preHit.shock * 2}.`
+          );
+        }
+        break;
+      }
+      case 'SYSTEM_PURGE': {
+        for (const status of PURGE_PRIORITY) {
+          if ((this.state.playerStatuses[status] || 0) > 0) {
+            delete this.state.playerStatuses[status];
+            this.addLog(`[Purga de Sistema]: eliminas ${STATUS_LABELS[status]}.`);
+            return;
+          }
+        }
+        this.addLog('[Purga de Sistema]: no tenias estados negativos.');
+        break;
+      }
+      case 'FIREWALL': {
+        this.state.debuffImmunity += 1;
+        this.addLog(`[Cortafuegos]: +1 carga de inmunidad (total ${this.state.debuffImmunity}).`);
+        break;
+      }
+      case 'SCRAP_MAGNET': {
+        this.state.creditsGained += 12;
+        this.addLog('[Electroimán de Chatarra]: +12 créditos al botin.');
+        break;
+      }
+      case 'FIREWALL_BURST':
+        // Handled in the draw step (draw only with at least one implant).
+        break;
+      default:
+        break;
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Deployables (v4 spec §2)
+  // --------------------------------------------------------------------------
+
+  /**
+   * Creates the persistent unit of a DEPLOYABLE card. Capacity is
+   * `MAX_DEPLOYABLES`: a third deployment retires the oldest unit.
+   */
+  private deployUnit(card: Card) {
+    const spec = card.deployable;
+    if (!spec) return;
+
+    while (this.state.deployables.length >= MAX_DEPLOYABLES) {
+      const retired = this.state.deployables.shift();
+      if (!retired) break;
+      this.addLog(`[${retired.spec.name}] se retira para dejar espacio a [${spec.name}].`);
+    }
+
+    const unit: DeployedUnit = {
+      instanceId: `${card.baseId}#D${++this.deployableCounter}`,
+      cardBaseId: card.baseId,
+      // Copied so an upgrade or enchantment of the source card cannot mutate a
+      // unit that is already on the field.
+      spec: { ...spec },
+      turnsLeft: spec.turns
+    };
+    this.state.deployables.push(unit);
+    this.addLog(`Despliegas [${spec.name}] (${spec.turns} turnos).`);
+    SoundFX.deploy();
+  }
+
+  /**
+   * Every deployed unit acts once, in deployment order: shield, heal, one hit on
+   * the selected target (CLOAK can evade it), a status on that target and a
+   * status on the player. Then its counter drops and expired units are removed.
+   * Resolution stops the moment the combat ends.
+   */
+  private resolveDeployables() {
+    if (this.state.isCombatOver || this.state.deployables.length === 0) return;
+
+    // Snapshot: a unit deployed later cannot join this round, and a retired one
+    // (there is no such trigger today) would be skipped by the membership check.
+    const acting = [...this.state.deployables];
+
+    for (const unit of acting) {
+      if (this.state.isCombatOver) return;
+      if (this.state.deployables.indexOf(unit) === -1) continue;
+      const spec = unit.spec;
+      const name = spec.name;
+
+      if (spec.shieldPerTurn && spec.shieldPerTurn > 0) {
+        this.gainShield(spec.shieldPerTurn, `[${name}]`);
+      }
+
+      if (spec.healPerTurn && spec.healPerTurn > 0) {
+        const healed = this.healPlayer(spec.healPerTurn);
+        if (healed > 0) this.addLog(`[${name}]: repara ${healed} HP.`);
+      }
+
+      if (spec.damagePerTurn && spec.damagePerTurn > 0) {
+        const target = this.resolveTarget();
+        if (target && this.isAlive(target)) {
+          this.applyDamageToEnemy(target, spec.damagePerTurn, {
+            isHit: true,
+            pierce: false,
+            source: 'PASSIVE',
+            label: name
+          });
+        }
+      }
+      if (this.state.isCombatOver) return;
+
+      if (spec.targetStatusPerTurn) {
+        const target = this.resolveTarget();
+        if (target && this.isAlive(target)) {
+          this.addLog(`[${name}] marca a ${this.label(target)}.`);
+          this.applyStatusToEnemy(
+            target,
+            spec.targetStatusPerTurn.type,
+            spec.targetStatusPerTurn.value,
+            'PASSIVE'
+          );
+        }
+      }
+
+      if (spec.selfStatusPerTurn) {
+        this.addLog(`[${name}] refuerza tus sistemas.`);
+        this.applyStatusToPlayer(spec.selfStatusPerTurn.type, spec.selfStatusPerTurn.value);
+      }
+      if (this.state.isCombatOver) return;
+
+      unit.turnsLeft -= 1;
+      if (unit.turnsLeft <= 0) {
+        const index = this.state.deployables.indexOf(unit);
+        if (index !== -1) this.state.deployables.splice(index, 1);
+        this.addLog(`[${name}] se desactiva.`);
+      }
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Weapon (spec 1.6)
+  // --------------------------------------------------------------------------
+
   public canUseWeapon(): boolean {
     if (!this.state.isPlayerTurn || this.state.isCombatOver) return false;
     if (this.state.weapon.currentCooldown > 0) return false;
     return this.state.energy >= this.state.weapon.energyCost;
   }
 
-  public useWeapon() {
+  public useWeapon(targetId?: string) {
     if (!this.canUseWeapon()) {
       SoundFX.errorBuzz();
       return;
     }
+    if (targetId && this.state.enemies.some(e => e.instanceId === targetId)) {
+      this.state.selectedTargetId = targetId;
+    }
 
-    this.state.energy -= this.state.weapon.energyCost;
-    this.state.weapon.currentCooldown = this.state.weapon.cooldown;
+    const weapon = this.state.weapon;
+    this.state.energy -= weapon.energyCost;
+    // Cooldown 0 = usable every turn, 1 = every other turn (decrements at turn start).
+    weapon.currentCooldown = weapon.cooldown + 1;
 
-    this.addLog(`Activaste arma: [${this.state.weapon.name}]!`);
+    this.burnAppliedThisAction = false;
+    this.killsThisAction = 0;
+
+    this.addLog(`Activas [${weapon.name}].`);
     SoundFX.critHit();
 
-    if (this.state.weapon.damage) {
-      let finalWeaponDmg = this.state.weapon.damage;
-      if ((this.state.enemy.statuses.VULNERABLE || 0) > 0) {
-        finalWeaponDmg = Math.round(finalWeaponDmg * 1.25);
+    const target = this.resolveTarget(targetId);
+    let hpDamage = 0;
+
+    if (weapon.damage && target && this.isAlive(target)) {
+      let dmg = weapon.damage;
+      const overclock = this.state.playerStatuses.OVERCLOCK || 0;
+      if (overclock > 0) {
+        dmg += overclock;
+        this.state.playerStatuses.OVERCLOCK = 0;
+        this.addLog(`[Sobrecarga]: +${overclock} de daño canalizado en el arma.`);
       }
-      if ((this.state.enemy.statuses.SHOCK || 0) > 0) {
-        finalWeaponDmg = Math.round(finalWeaponDmg * 1.5);
-        this.state.enemy.statuses.SHOCK = Math.max(0, (this.state.enemy.statuses.SHOCK || 1) - 1);
-        this.addLog('[EMP]: ¡Impacto de arma aumentado por sobrecarga!');
+      if ((target.statuses.VULNERABLE || 0) > 0) dmg *= 1.25;
+      if ((target.statuses.SHOCK || 0) > 0) {
+        dmg *= this.hasPassive('BOOST_EMP') ? 1.75 : 1.5;
+        target.statuses.SHOCK = Math.max(0, (target.statuses.SHOCK || 1) - 1);
       }
-      if ((this.state.playerStatuses.WEAK || 0) > 0) {
-        finalWeaponDmg = Math.round(finalWeaponDmg * 0.75);
-      }
-      const isPierce = this.state.weapon.id === 'GAUSS_SIDEARM';
-      this.damageEnemy(finalWeaponDmg, isPierce);
+      if ((this.state.playerStatuses.WEAK || 0) > 0) dmg *= 0.75;
+
+      hpDamage = this.applyDamageToEnemy(target, Math.max(0, Math.round(dmg)), {
+        pierce: weapon.pierce,
+        isHit: true,
+        source: 'WEAPON',
+        label: weapon.name
+      });
     }
 
-    if (this.state.weapon.shield) {
-      this.state.playerShield += this.state.weapon.shield;
-      ParticleFX.spawnShieldRipple(200, 480, '#00f0ff');
+    this.resolveLifesteal(false, hpDamage);
+
+    if (weapon.shield) {
+      this.gainShield(weapon.shield, `[${weapon.name}]`);
+    }
+    if (weapon.heal && weapon.heal > 0) {
+      const healed = this.healPlayer(weapon.heal);
+      if (healed > 0) this.addLog(`[${weapon.name}]: +${healed} HP.`);
+    }
+    if (weapon.statusType && weapon.statusValue && target && this.isAlive(target)) {
+      this.applyStatusToEnemy(target, weapon.statusType, weapon.statusValue, 'WEAPON');
     }
 
-    if (this.state.weapon.statusType && this.state.weapon.statusValue) {
-      this.applyStatusToEnemy(this.state.weapon.statusType, this.state.weapon.statusValue);
+    if (this.burnAppliedThisAction && this.hasPassive('BURN_TO_SHIELD')) {
+      const value = Math.max(1, this.passiveValue('BURN_TO_SHIELD'));
+      this.gainShield(value, `Implante [${this.passiveName('BURN_TO_SHIELD')}]`);
     }
 
-    // Void harvester weapon heals
-    if (this.state.weapon.id === 'VOID_HARVESTER') {
-      this.healPlayer(2);
-    }
-
+    this.ensureTarget();
     this.checkCombatEnd();
     this.notify();
   }
 
-  /** Apply damage to enemy, handling shields and effects */
-  public damageEnemy(rawAmount: number, isPierce: boolean = false): number {
-    let dmg = rawAmount;
+  // --------------------------------------------------------------------------
+  // Damage pipeline — enemy side (spec 1.3)
+  // --------------------------------------------------------------------------
 
-    // Check enemy Cloak (Evasion)
-    if ((this.state.enemy.statuses.CLOAK || 0) > 0) {
-      this.state.enemy.statuses.CLOAK = Math.max(0, (this.state.enemy.statuses.CLOAK || 1) - 1);
-      ParticleFX.addDamageText(200, 160, '0', 'EVADE');
-      this.addLog(`¡${this.state.enemy.name} esquivó el ataque con Camuflaje!`);
+  /** Applies damage to an enemy. Returns the HP damage actually dealt. */
+  private applyDamageToEnemy(enemy: Enemy, amount: number, opts: EnemyDamageOptions): number {
+    if (!this.isAlive(enemy) || this.state.isCombatOver) return 0;
+
+    const isHit = opts.isHit ?? true;
+    if (isHit && (enemy.statuses.CLOAK || 0) > 0) {
+      enemy.statuses.CLOAK = Math.max(0, (enemy.statuses.CLOAK || 1) - 1);
+      ParticleFX.addDamageText(this.enemyScreenX(enemy), 160, '0', 'EVADE', this.enemyAnchor(enemy));
+      this.addLog(`${this.label(enemy)} evade el impacto con Camuflaje.`);
+      SoundFX.evade();
       return 0;
     }
 
-    let actualDamageToHp = dmg;
-
-    if (!isPierce && this.state.enemy.shield > 0) {
-      if (this.state.enemy.shield >= dmg) {
-        this.state.enemy.shield -= dmg;
-        actualDamageToHp = 0;
-        ParticleFX.addDamageText(200, 150, dmg, 'SHIELD');
-      } else {
-        const remainingDmg = dmg - this.state.enemy.shield;
-        ParticleFX.addDamageText(200, 140, this.state.enemy.shield, 'SHIELD');
-        this.state.enemy.shield = 0;
-        actualDamageToHp = remainingDmg;
-
-        // Broken shield trigger for Exo-Dreadnought passive
-        if (this.state.characterClass.id === 'EXO_DREADNOUGHT') {
-          this.applyStatusToEnemy('BURN', 4);
-          this.addLog('Pasiva [Horno de Fusión]: ¡Escudo quebrado! Enemigo sufre 4 Quemadura.');
-        }
+    let remaining = amount;
+    let absorbed = 0;
+    if (!opts.pierce && enemy.shield > 0) {
+      const shieldBefore = enemy.shield;
+      absorbed = Math.min(shieldBefore, remaining);
+      enemy.shield = shieldBefore - absorbed;
+      remaining -= absorbed;
+      ParticleFX.addDamageText(this.enemyScreenX(enemy), 145, absorbed, 'SHIELD', this.enemyAnchor(enemy), -18);
+      if (enemy.shield === 0 && shieldBefore > 0) {
+        this.onEnemyShieldBroken(enemy);
       }
     }
 
-    if (actualDamageToHp > 0) {
-      this.state.enemy.hp = Math.max(0, this.state.enemy.hp - actualDamageToHp);
-      ParticleFX.addDamageText(200, 170, actualDamageToHp, dmg > 14 ? 'CRIT' : 'DAMAGE');
+    // Overkill is not counted: the return value is the HP actually removed.
+    const hpDamage = Math.min(enemy.hp, Math.max(0, remaining));
+    if (hpDamage > 0) {
+      enemy.hp -= hpDamage;
+      this.totalDamageDealt += hpDamage;
+      ParticleFX.addDamageText(
+        this.enemyScreenX(enemy),
+        170,
+        hpDamage,
+        hpDamage > 14 ? 'CRIT' : 'DAMAGE',
+        this.enemyAnchor(enemy),
+        10
+      );
+      if (opts.pierce && isHit && this.hasPassive('PIERCE_APPLY_WEAK')) {
+        const value = Math.max(1, this.passiveValue('PIERCE_APPLY_WEAK'));
+        this.applyStatusToEnemy(enemy, 'WEAK', value, 'PASSIVE');
+      }
     }
 
-    return actualDamageToHp;
+    const source = opts.label ? `[${opts.label}] ` : '';
+    if (absorbed > 0 && hpDamage > 0) {
+      this.addLog(`${source}${this.label(enemy)}: ${absorbed} bloqueados por su escudo, ${hpDamage} al casco.`);
+    } else if (absorbed > 0) {
+      this.addLog(`${source}${this.label(enemy)}: ${absorbed} absorbidos por su escudo.`);
+    } else if (hpDamage > 0) {
+      this.addLog(`${source}${this.label(enemy)} recibe ${hpDamage} de daño (${enemy.hp}/${enemy.maxHp} HP).`);
+    } else {
+      this.addLog(`${source}${this.label(enemy)} no sufre daño.`);
+    }
+
+    if (enemy.hp <= 0) {
+      this.onEnemyDeath(enemy);
+    } else {
+      this.checkPhaseTransition(enemy);
+    }
+
+    return hpDamage;
   }
 
-  /** Damage player */
-  public damagePlayer(rawAmount: number, _typeLabel: string = 'NORMAL') {
-    // Check player Cloak
-    if ((this.state.playerStatuses.CLOAK || 0) > 0) {
-      this.state.playerStatuses.CLOAK = Math.max(0, (this.state.playerStatuses.CLOAK || 1) - 1);
-      ParticleFX.addDamageText(200, 520, '0', 'EVADE');
-      this.addLog('¡Esquivaste el ataque enemigo con tu Camuflaje Táctico!');
+  private onEnemyShieldBroken(enemy: Enemy) {
+    this.addLog(`El escudo de ${this.label(enemy)} se quiebra.`);
+    if (this.classId() === 'EXO_DREADNOUGHT') {
+      this.applyStatusToEnemy(enemy, 'BURN', EXO_SHIELD_BREAK_BURN, 'PASSIVE');
+      this.addLog('Pasiva [Horno de Fusión]: el blanco arde por la brecha.');
+    }
+  }
+
+  private onEnemyDeath(enemy: Enemy) {
+    const index = this.state.enemies.indexOf(enemy);
+    if (index === -1) return;
+    this.state.enemies.splice(index, 1);
+    this.state.defeatedEnemies.push(enemy);
+    this.killsThisAction++;
+    this.addLog(`${this.label(enemy)} ha sido neutralizado.`);
+
+    if (this.hasPassive('KILL_HEAL_ENERGY')) {
+      const value = Math.max(1, this.passiveValue('KILL_HEAL_ENERGY'));
+      const healed = this.healPlayer(value);
+      if (healed > 0) this.addLog(`Implante [${this.passiveName('KILL_HEAL_ENERGY')}]: +${healed} HP.`);
+    }
+    if (this.hasPassive('KILL_CLOAK')) {
+      const value = Math.max(1, this.passiveValue('KILL_CLOAK'));
+      this.state.playerStatuses.CLOAK = (this.state.playerStatuses.CLOAK || 0) + value;
+      this.addLog(`Talento [${this.passiveName('KILL_CLOAK')}]: +${value} de Camuflaje.`);
+    }
+    if (this.hasPassive('CORROSION_SPREAD')) {
+      const left = enemy.statuses.CORROSION || 0;
+      const next = this.state.enemies[0];
+      if (left > 0 && next) {
+        this.applyStatusToEnemy(next, 'CORROSION', left, 'PASSIVE');
+        this.addLog(`Talento [${this.passiveName('CORROSION_SPREAD')}]: ${left} de Corrosión salta a ${this.label(next)}.`);
+      }
+    }
+
+    this.ensureTarget();
+    this.checkCombatEnd();
+  }
+
+  /** Phase transitions only ever move forward (spec 1.5). */
+  private checkPhaseTransition(enemy: Enemy) {
+    if (!enemy.phases || enemy.phases.length === 0) return;
+    while (
+      enemy.currentPhase + 1 < enemy.phases.length &&
+      enemy.hp <= enemy.phases[enemy.currentPhase + 1].hpThreshold * enemy.maxHp
+    ) {
+      enemy.currentPhase++;
+      const phase = enemy.phases[enemy.currentPhase];
+      // Phase arrays are per instance and already corruption-scaled: never rescale.
+      enemy.intentSequence = phase.intentSequence;
+      enemy.intentIndex = 0;
+      enemy.currentIntent = { ...enemy.intentSequence[0] };
+      if (phase.onEnterShield) {
+        enemy.shield += phase.onEnterShield;
+      }
+      if (phase.onEnterStatuses) {
+        for (const st of phase.onEnterStatuses) {
+          enemy.statuses[st.type] = (enemy.statuses[st.type] || 0) + st.value;
+        }
+      }
+      this.addLog(`### ${this.label(enemy)} entra en fase: ${phase.name} ###`);
+      if (phase.onEnterLog) this.addLog(phase.onEnterLog);
+      SoundFX.shock();
+    }
+  }
+
+  private applyStatusToEnemy(
+    enemy: Enemy,
+    type: StatusEffectType,
+    value: number,
+    source: DamageSource
+  ) {
+    if (!this.isAlive(enemy) || value <= 0) return;
+
+    let amount = value;
+    const playerSourced = source === 'CARD' || source === 'WEAPON' || source === 'PASSIVE';
+    if (playerSourced && type === 'BURN') {
+      amount += this.passiveValue('BURN_AMPLIFY');
+      this.burnAppliedThisAction = true;
+    }
+    if (playerSourced && type === 'CORROSION') {
+      amount += this.passiveValue('CORROSION_AMPLIFY');
+    }
+
+    if (type === 'STUN' && enemy.isBoss) {
+      this.addLog(`${this.label(enemy)} es inmune al Aturdimiento.`);
       return;
     }
 
-    let dmg = rawAmount;
+    enemy.statuses[type] = (enemy.statuses[type] || 0) + amount;
+    this.addLog(`${this.label(enemy)}: +${amount} de ${STATUS_LABELS[type]} (total ${enemy.statuses[type]}).`);
+  }
+
+  // --------------------------------------------------------------------------
+  // Damage pipeline — player side (spec 1.4)
+  // --------------------------------------------------------------------------
+
+  private applyDamageToPlayer(amount: number, opts: PlayerDamageOptions): number {
+    if (this.state.isCombatOver) return 0;
+    const isHit = opts.isHit ?? true;
+    const attacker = opts.attacker ?? null;
+    const sourceName = attacker ? this.label(attacker) : opts.label ?? 'El sistema';
+
+    if (isHit && (this.state.playerStatuses.CLOAK || 0) > 0) {
+      this.state.playerStatuses.CLOAK = Math.max(0, (this.state.playerStatuses.CLOAK || 1) - 1);
+      ParticleFX.addDamageText(200, 520, '0', 'EVADE', PLAYER_ANCHOR);
+      this.addLog(`Evades el ataque de ${sourceName} con Camuflaje.`);
+      SoundFX.evade();
+      if (this.hasPassive('EVADE_DRAW')) {
+        const value = Math.max(1, this.passiveValue('EVADE_DRAW'));
+        this.addLog(`Talento [${this.passiveName('EVADE_DRAW')}]: robas ${value}.`);
+        this.drawCards(value);
+      }
+      return 0;
+    }
+
+    // Thorns react to any connecting hit, even one the shield eats.
+    if (isHit && attacker) {
+      this.resolveThorns(attacker);
+      if (this.state.isCombatOver) return 0;
+    }
+
+    let dmg = amount;
     if ((this.state.playerStatuses.VULNERABLE || 0) > 0) {
       dmg = Math.round(dmg * 1.25);
     }
 
-    let unblockedHpDamage = 0;
+    let absorbed = 0;
+    let hpDamage = dmg;
+    if (!opts.pierce && this.state.playerShield > 0) {
+      absorbed = Math.min(this.state.playerShield, dmg);
+      this.state.playerShield -= absorbed;
+      hpDamage = dmg - absorbed;
+    }
+    hpDamage = Math.min(hpDamage, this.state.playerHp);
 
-    if (this.state.playerShield > 0) {
-      if (this.state.playerShield >= dmg) {
-        this.state.playerShield -= dmg;
-        ParticleFX.addDamageText(200, 500, dmg, 'SHIELD');
-        SoundFX.shield();
-      } else {
-        const remaining = dmg - this.state.playerShield;
-        ParticleFX.addDamageText(200, 490, this.state.playerShield, 'SHIELD');
-        this.state.playerShield = 0;
-        this.state.playerHp = Math.max(0, this.state.playerHp - remaining);
-        unblockedHpDamage = remaining;
-        ParticleFX.addDamageText(200, 520, remaining, 'DAMAGE');
-        SoundFX.plasmaBlast();
-      }
-    } else {
-      this.state.playerHp = Math.max(0, this.state.playerHp - dmg);
-      unblockedHpDamage = dmg;
-      ParticleFX.addDamageText(200, 520, dmg, 'DAMAGE');
+    if (hpDamage > 0) {
+      this.state.playerHp = Math.max(0, this.state.playerHp - hpDamage);
+      ParticleFX.addDamageText(200, 520, hpDamage, 'DAMAGE', PLAYER_ANCHOR, 10);
       SoundFX.plasmaBlast();
     }
-
-    // Emergency Cloak implant check on lethal damage
-    if (this.state.playerHp <= 0 && this.state.implants.some(i => i.effectId === 'EMERGENCY_CLOAK') && !this.state.emergencyCloakUsed) {
-      this.state.emergencyCloakUsed = true;
-      this.state.playerHp = 1;
-      this.state.playerStatuses.CLOAK = (this.state.playerStatuses.CLOAK || 0) + 1;
-      this.addLog('¡[PROYECTOR DE EMERGENCIA ACTIVADO]: Daño mortal prevenido! HP fijado en 1 y obtienes Camuflaje Cuántico.');
-      ParticleFX.addDamageText(200, 520, 'SALVADO', 'HEAL');
+    if (absorbed > 0 && hpDamage === 0) {
+      ParticleFX.addDamageText(200, 500, absorbed, 'SHIELD', PLAYER_ANCHOR, -12);
       SoundFX.shield();
+    }
+
+    if (absorbed > 0 && hpDamage > 0) {
+      this.addLog(`${sourceName} inflige ${dmg}: ${absorbed} bloqueados, ${hpDamage} a tu salud (${this.state.playerHp}/${this.state.playerMaxHp}).`);
+    } else if (absorbed > 0) {
+      this.addLog(`${sourceName} inflige ${dmg}: tu escudo lo absorbe por completo.`);
+    } else {
+      this.addLog(`${sourceName} inflige ${hpDamage} a tu salud (${this.state.playerHp}/${this.state.playerMaxHp}).`);
+    }
+
+    if (hpDamage > 0) {
+      this.onPlayerHpDamage(isHit, attacker);
+    }
+    this.triggerEmergencyCloak();
+    this.checkCombatEnd();
+    return hpDamage;
+  }
+
+  private resolveThorns(attacker: Enemy) {
+    let thorns = this.state.playerStatuses.THORNS || 0;
+    if (this.state.playerShield > 0) {
+      thorns += this.passiveValue('SHIELDED_THORNS');
+    }
+    if (thorns <= 0) return;
+    this.addLog(`[Púas]: ${this.label(attacker)} se hiere con tu blindaje (${thorns}).`);
+    this.applyDamageToEnemy(attacker, thorns, {
+      pierce: true,
+      isHit: false,
+      source: 'THORNS',
+      label: 'Púas'
+    });
+  }
+
+  private onPlayerHpDamage(isHit: boolean, attacker: Enemy | null) {
+    if (this.hasPassive('DAMAGE_TO_SHIELD')) {
+      const value = Math.max(1, this.passiveValue('DAMAGE_TO_SHIELD') || REACTIVE_ARMOR_DEFAULT);
+      this.gainShield(value, `Implante [${this.passiveName('DAMAGE_TO_SHIELD')}]`);
+    }
+    if (!isHit) return;
+    if (this.hasPassive('HP_DAMAGE_OVERCLOCK')) {
+      const value = Math.max(1, this.passiveValue('HP_DAMAGE_OVERCLOCK'));
+      this.state.playerStatuses.OVERCLOCK = (this.state.playerStatuses.OVERCLOCK || 0) + value;
+      this.addLog(`Talento [${this.passiveName('HP_DAMAGE_OVERCLOCK')}]: +${value} de Sobrecarga.`);
+    }
+    if (this.classId() === 'EXO_DREADNOUGHT' && attacker && this.isAlive(attacker)) {
+      this.applyStatusToEnemy(attacker, 'BURN', EXO_HP_DAMAGE_BURN, 'PASSIVE');
+      this.addLog('Pasiva [Horno de Fusión]: el atacante se incendia.');
+    }
+  }
+
+  private triggerEmergencyCloak() {
+    if (this.state.emergencyCloakUsed) return;
+    if (!this.hasPassive('EMERGENCY_CLOAK')) return;
+    const crítical =
+      this.state.playerHp <= this.state.playerMaxHp * EMERGENCY_CLOAK_HP_FRACTION ||
+      this.state.playerHp <= 0;
+    if (!crítical) return;
+
+    this.state.emergencyCloakUsed = true;
+    if (this.state.playerHp <= 0) this.state.playerHp = 1;
+    this.state.playerStatuses.CLOAK = (this.state.playerStatuses.CLOAK || 0) + 1;
+    this.state.playerShield += EMERGENCY_CLOAK_SHIELD;
+    this.addLog(
+      `Implante [${this.passiveName('EMERGENCY_CLOAK')}]: sobrevives con ${this.state.playerHp} HP, +1 Camuflaje y +${EMERGENCY_CLOAK_SHIELD} de Escudo.`
+    );
+    ParticleFX.addDamageText(200, 520, 'EMERGENCIA', 'HEAL', PLAYER_ANCHOR);
+    SoundFX.shield();
+  }
+
+  /** HP loss that ignores shield, cloak and vulnerability (sacrifices, BURN). */
+  private loseHpDirect(amount: number, reason: 'BURN' | 'SACRIFICE' | 'MALWARE') {
+    if (this.state.isCombatOver || amount <= 0) return;
+    this.state.playerHp = Math.max(0, this.state.playerHp - amount);
+    ParticleFX.addDamageText(200, 520, amount, reason === 'BURN' ? 'BURN' : 'DAMAGE', PLAYER_ANCHOR, 10);
+    this.triggerEmergencyCloak();
+    this.checkCombatEnd();
+  }
+
+  private healPlayer(amount: number): number {
+    if (amount <= 0) return 0;
+    const before = this.state.playerHp;
+    this.state.playerHp = Math.min(this.state.playerMaxHp, before + amount);
+    const healed = this.state.playerHp - before;
+    if (healed > 0) {
+      ParticleFX.addDamageText(200, 480, healed, 'HEAL', PLAYER_ANCHOR, -20);
+      SoundFX.heal();
+    }
+    return healed;
+  }
+
+  private gainShield(amount: number, reason: string) {
+    if (amount <= 0) return;
+    this.state.playerShield += amount;
+    ParticleFX.spawnShieldRipple(200, 480, '#00f0ff', PLAYER_ANCHOR);
+    this.addLog(`${reason}: +${amount} de Escudo (total ${this.state.playerShield}).`);
+  }
+
+  private applyStatusToPlayer(type: StatusEffectType, value: number) {
+    if (value <= 0) return;
+    if (this.state.debuffImmunity > 0 && NEGATIVE_PLAYER_STATUSES.includes(type)) {
+      this.state.debuffImmunity--;
+      this.addLog(`[Cortafuegos]: bloquea ${STATUS_LABELS[type]} (+${value}).`);
+      return;
+    }
+    this.state.playerStatuses[type] = (this.state.playerStatuses[type] || 0) + value;
+    this.addLog(`Recibes +${value} de ${STATUS_LABELS[type]} (total ${this.state.playerStatuses[type]}).`);
+    // v4 spec §6: only a debuff that actually lands gets the cue (a FIREWALL
+    // charge returns above, before this point).
+    if (NEGATIVE_PLAYER_STATUSES.includes(type)) SoundFX.statusApplied();
+  }
+
+  // --------------------------------------------------------------------------
+  // End of player turn + enemy phase (spec 1.1, 1.4)
+  // --------------------------------------------------------------------------
+
+  public endTurn(immediate: boolean = false) {
+    if (!this.state.isPlayerTurn || this.state.isCombatOver) return;
+    this.state.isPlayerTurn = false;
+    this.addLog('--- Fin de tu turno ---');
+
+    // Unspent energy converted to shield
+    const perEnergy = this.passiveValue('UNSPENT_ENERGY_SHIELD');
+    if (perEnergy > 0 && this.state.energy > 0) {
+      this.gainShield(perEnergy * this.state.energy, `Talento [${this.passiveName('UNSPENT_ENERGY_SHIELD')}]`);
+    }
+
+    // Malware penalties for cards left in hand: read straight from the card data
+    // (`heal < 0` is an HP cost, `selfStatusesApplied` are the statuses it inflicts).
+    for (const card of this.state.hand.filter(c => c.type === 'MALWARE')) {
+      if ((card.heal ?? 0) < 0) {
+        const loss = Math.abs(card.heal as number);
+        this.addLog(`[${card.name}]: pierdes ${loss} HP por retener datos corruptos.`);
+        this.loseHpDirect(loss, 'MALWARE');
+      }
+      if (card.selfStatusesApplied) {
+        for (const st of card.selfStatusesApplied) {
+          this.addLog(`[${card.name}]: el código corrupto te infecta.`);
+          this.applyStatusToPlayer(st.type, st.value);
+        }
+      }
+      if (this.state.isCombatOver) break;
+    }
+    if (this.state.isCombatOver) {
       this.notify();
       return;
     }
 
-    // Reactive Armor Implant: Gain 5 shield on taking HP damage
-    if (unblockedHpDamage > 0) {
-      const hasReactive = this.state.implants.some(i => i.effectId === 'DAMAGE_TO_SHIELD');
-      if (hasReactive) {
-        this.state.playerShield += 5;
-        this.addLog('Implante [Placas Reactivas]: +5 Escudo tras impacto directo.');
-      }
+    // Discard everything except RETAIN cards
+    const retained: Card[] = [];
+    for (const card of this.state.hand) {
+      if (card.keywords?.includes('RETAIN')) retained.push(card);
+      else this.state.discardPile.push(card);
     }
-
-    this.checkCombatEnd();
-  }
-
-  /** Direct HP sacrifice that bypasses shields and evasion (for Entropic cards and Malware) */
-  public sacrificePlayerHp(amount: number) {
-    if (this.state.isCombatOver) return;
-    this.state.playerHp = Math.max(0, this.state.playerHp - amount);
-    ParticleFX.addDamageText(200, 520, amount, 'DAMAGE');
-    this.addLog(`[Sacrificio Vital]: Pagas ${amount} HP directamente de tu reserva.`);
-    this.checkCombatEnd();
-  }
-
-  /** Heal player HP */
-  public healPlayer(amount: number) {
-    const prev = this.state.playerHp;
-    this.state.playerHp = Math.min(this.state.playerMaxHp, this.state.playerHp + amount);
-    const healed = this.state.playerHp - prev;
-    if (healed > 0) {
-      ParticleFX.addDamageText(200, 480, healed, 'HEAL');
-      SoundFX.heal();
-    }
-  }
-
-  public applyStatusToEnemy(type: StatusEffectType, value: number) {
-    this.state.enemy.statuses[type] = (this.state.enemy.statuses[type] || 0) + value;
-    this.addLog(`Enemigo recibe: +${value} [${type}].`);
-  }
-
-  public applyStatusToPlayer(type: StatusEffectType, value: number) {
-    this.state.playerStatuses[type] = (this.state.playerStatuses[type] || 0) + value;
-    this.addLog(`Jugador recibe: +${value} [${type}].`);
-  }
-
-  /** Ends player's turn and triggers enemy action */
-  public endTurn(immediate: boolean = false) {
-    if (!this.state.isPlayerTurn || this.state.isCombatOver) return;
-
-    this.state.isPlayerTurn = false;
-    this.addLog('--- Fin del Turno del Jugador ---');
-
-    // Trigger Malware Glitch if kept in hand
-    const glitchCards = this.state.hand.filter(c => c.baseId === 'MALWARE_GLITCH' || c.id.includes('MALWARE_GLITCH'));
-    if (glitchCards.length > 0) {
-      const glitchDmg = glitchCards.length * 2;
-      this.sacrificePlayerHp(glitchDmg);
-      this.addLog(`[Malware Glitch]: Pierdes ${glitchDmg} HP por retener datos corruptos.`);
-    }
-
-    // Discard non-retain cards
-    const retainedCards: Card[] = [];
-    this.state.hand.forEach(card => {
-      if (card.keywords?.includes('RETAIN')) {
-        retainedCards.push(card);
-      } else {
-        this.state.discardPile.push(card);
-      }
-    });
-    this.state.hand = retainedCards;
-
-    // Player debuff decay (Weak & Vulnerable decay by 1 stack per round)
-    if ((this.state.playerStatuses.WEAK || 0) > 0) {
-      this.state.playerStatuses.WEAK = Math.max(0, this.state.playerStatuses.WEAK! - 1);
-    }
-    if ((this.state.playerStatuses.VULNERABLE || 0) > 0) {
-      this.state.playerStatuses.VULNERABLE = Math.max(0, this.state.playerStatuses.VULNERABLE! - 1);
-    }
+    this.state.hand = retained;
 
     this.notify();
 
     if (immediate) {
-      this.executeEnemyTurn(true);
+      this.runEnemyPhase(true);
     } else {
-      // Trigger Enemy Actions with timed sequence for visual clarity
-      setTimeout(() => {
-        this.executeEnemyTurn(false);
-      }, 650);
+      setTimeout(() => this.runEnemyPhase(false), ENEMY_ACTION_DELAY);
     }
   }
 
-  /** Execute enemy turn AI */
-  public executeEnemyTurn(immediate: boolean = false) {
+  private runEnemyPhase(immediate: boolean) {
     if (this.state.isCombatOver) return;
+    this.addLog('--- Fase enemiga ---');
+    // Snapshot: summons created during this phase act from the next round.
+    const actors = [...this.state.enemies];
+    let index = 0;
 
-    const enemy = this.state.enemy;
-    // Enemy shield expires at turn start
+    const step = () => {
+      if (this.state.isCombatOver) return;
+      while (index < actors.length) {
+        const enemy = actors[index++];
+        if (!this.isAlive(enemy)) continue;
+        this.enemyAct(enemy);
+        this.notify();
+        if (this.state.isCombatOver) return;
+        if (!immediate) {
+          setTimeout(step, ENEMY_ACTION_DELAY);
+          return;
+        }
+      }
+      this.finishEnemyPhase(actors, immediate);
+    };
+
+    step();
+  }
+
+  private enemyAct(enemy: Enemy) {
+    // a. enemy shield expires
     enemy.shield = 0;
+
+    // b. stun
+    const stun = enemy.statuses.STUN || 0;
+    if (stun > 0) {
+      enemy.statuses.STUN = stun - 1;
+      this.addLog(`${this.label(enemy)} está aturdido y pierde su acción (quedan ${stun - 1}).`);
+      return;
+    }
+
+    // c. resolve intent
     const intent = enemy.currentIntent;
+    this.addLog(`${this.label(enemy)}: ${intent.description}`);
+    this.resolveIntent(enemy, intent);
+  }
 
-    this.addLog(`[${enemy.name}] ejecuta: ${intent.description}`);
-
-    // Laser beam animation from enemy to player
-    ParticleFX.spawnLaserBeam(200, 160, 200, 500, intent.color || '#ef4444');
-
+  private resolveIntent(enemy: Enemy, intent: EnemyIntent) {
     switch (intent.type) {
       case 'ATTACK': {
-        let baseDmg = intent.value || 8;
-        // Enemy Weakness
-        if ((enemy.statuses.WEAK || 0) > 0) {
-          baseDmg = Math.round(baseDmg * 0.75);
-        }
-        // Enemy Overclock
-        if ((enemy.statuses.OVERCLOCK || 0) > 0) {
-          baseDmg += enemy.statuses.OVERCLOCK!;
+        ParticleFX.spawnLaserBeam(
+          this.enemyScreenX(enemy),
+          160,
+          200,
+          500,
+          intent.color || '#ef4444',
+          this.enemyAnchor(enemy),
+          PLAYER_ANCHOR
+        );
+        const hits = Math.max(1, intent.hits ?? 1);
+        const base = intent.value ?? 0;
+        const overclock = enemy.statuses.OVERCLOCK || 0;
+        if (overclock > 0) {
           enemy.statuses.OVERCLOCK = 0;
+          this.addLog(`${this.label(enemy)} descarga ${overclock} de Sobrecarga en el primer golpe.`);
         }
-        // Player Vulnerable
-        if ((this.state.playerStatuses.VULNERABLE || 0) > 0) {
-          baseDmg = Math.round(baseDmg * 1.25);
+        // SHOCK is read once for the whole action: spec 1.4/1.7 say the ×1.25
+        // applies to *every* hit and one stack is spent per ATTACK action.
+        // Re-reading it per hit made hits 2..n unboosted whenever the player
+        // held fewer stacks than the attack had hits.
+        const shocked = (this.state.playerStatuses.SHOCK || 0) > 0;
+        if (shocked) {
+          this.state.playerStatuses.SHOCK = Math.max(0, (this.state.playerStatuses.SHOCK || 1) - 1);
         }
-        // Player Shock (EMP): Enemy deals +25% damage and consumes 1 shock stack
-        if ((this.state.playerStatuses.SHOCK || 0) > 0) {
-          baseDmg = Math.round(baseDmg * 1.25);
-          this.state.playerStatuses.SHOCK = Math.max(0, this.state.playerStatuses.SHOCK! - 1);
-          this.addLog('[EMP]: ¡Impacto aumentado por sobrecarga en tus circuitos!');
+        for (let h = 0; h < hits; h++) {
+          if (this.state.isCombatOver || !this.isAlive(enemy)) break;
+          let dmg = base;
+          if ((enemy.statuses.WEAK || 0) > 0) dmg = Math.round(dmg * 0.75);
+          if (h === 0 && overclock > 0) dmg += overclock;
+          if (shocked) dmg = Math.round(dmg * 1.25);
+          this.applyDamageToPlayer(Math.max(0, dmg), {
+            pierce: intent.pierce,
+            isHit: true,
+            attacker: enemy
+          });
         }
-
-        this.damagePlayer(baseDmg, 'ENEMY_ATTACK');
-
-        if (intent.statusType && intent.statusValue) {
+        // Debuffs land even when every hit was evaded.
+        if (intent.statusType && intent.statusValue && !this.state.isCombatOver) {
           this.applyStatusToPlayer(intent.statusType, intent.statusValue);
         }
         break;
       }
       case 'DEFEND': {
-        const shieldVal = intent.value || 10;
-        enemy.shield += shieldVal;
-        ParticleFX.spawnShieldRipple(200, 160, '#00f0ff');
+        const value = intent.value ?? 0;
+        const targets = intent.buffAllies ? [...this.state.enemies] : [enemy];
+        for (const t of targets) {
+          t.shield += value;
+          this.addLog(`${this.label(t)}: +${value} de Escudo (total ${t.shield}).`);
+        }
+        ParticleFX.spawnShieldRipple(this.enemyScreenX(enemy), 160, '#00f0ff', this.enemyAnchor(enemy));
         SoundFX.shield();
         break;
       }
+      case 'BUFF':
       case 'CHARGE': {
-        if (intent.statusType && intent.statusValue) {
-          this.applyStatusToEnemy(intent.statusType, intent.statusValue);
+        if (!intent.statusType) break;
+        const value = intent.statusValue ?? 0;
+        const targets = intent.buffAllies ? [...this.state.enemies] : [enemy];
+        for (const t of targets) {
+          t.statuses[intent.statusType] = (t.statuses[intent.statusType] || 0) + value;
+          this.addLog(
+            `${this.label(t)}: +${value} de ${STATUS_LABELS[intent.statusType]} (total ${t.statuses[intent.statusType]}).`
+          );
         }
         SoundFX.laser();
-        break;
-      }
-      case 'BUFF': {
-        if (intent.statusType) {
-          this.applyStatusToEnemy(intent.statusType, intent.value || 1);
-        }
         break;
       }
       case 'DEBUFF': {
@@ -788,85 +1625,275 @@ export class CombatEngine {
         }
         break;
       }
-    }
-
-    // Resolve Enemy Burn at end of enemy turn
-    if ((enemy.statuses.BURN || 0) > 0) {
-      const burnDmg = enemy.statuses.BURN!;
-      this.damageEnemy(burnDmg, true); // Pierce
-      enemy.statuses.BURN = Math.max(0, burnDmg - 1);
-      this.addLog(`[Quemadura]: ${enemy.name} sufre ${burnDmg} de daño de plasma.`);
-      ParticleFX.addDamageText(200, 150, burnDmg, 'BURN');
-    }
-
-    // Resolve Enemy Corrosion
-    if ((enemy.statuses.CORROSION || 0) > 0) {
-      const corrDmg = enemy.statuses.CORROSION!;
-      this.damageEnemy(corrDmg, false);
-      enemy.statuses.CORROSION = Math.max(0, corrDmg - 1);
-      this.addLog(`[Nanitos]: ${enemy.name} sufre ${corrDmg} de daño por corrosión.`);
-      ParticleFX.addDamageText(200, 170, corrDmg, 'CORROSION');
-    }
-
-    // Enemy debuff decay
-    if ((enemy.statuses.WEAK || 0) > 0) {
-      enemy.statuses.WEAK = Math.max(0, enemy.statuses.WEAK! - 1);
-    }
-    if ((enemy.statuses.VULNERABLE || 0) > 0) {
-      enemy.statuses.VULNERABLE = Math.max(0, enemy.statuses.VULNERABLE! - 1);
-    }
-
-    // Advance Enemy Intent Sequence
-    enemy.intentIndex = (enemy.intentIndex + 1) % enemy.intentSequence.length;
-    enemy.currentIntent = { ...enemy.intentSequence[enemy.intentIndex] };
-
-    this.checkCombatEnd();
-
-    if (!this.state.isCombatOver) {
-      if (immediate) {
-        this.state.turnNumber++;
-        this.startPlayerTurn(false);
-      } else {
-        // Resume Player Turn
-        setTimeout(() => {
-          this.state.turnNumber++;
-          this.startPlayerTurn(false);
-        }, 700);
+      case 'HEAL': {
+        const value = intent.value ?? 0;
+        const targets = intent.buffAllies ? [...this.state.enemies] : [enemy];
+        for (const t of targets) {
+          const before = t.hp;
+          t.hp = Math.min(t.maxHp, t.hp + value);
+          if (t.hp > before) {
+            this.addLog(`${this.label(t)} se repara ${t.hp - before} HP (${t.hp}/${t.maxHp}).`);
+          }
+        }
+        SoundFX.heal();
+        break;
       }
-    } else {
-      this.notify();
+      case 'SUMMON': {
+        this.resolveSummon(enemy, intent);
+        break;
+      }
+      case 'MALWARE': {
+        // Data sets both `value` and `statusValue` to the number of copies.
+        const copies = Math.max(1, intent.statusValue ?? intent.value ?? 1);
+        const baseId = intent.summonId ?? 'MALWARE_GLITCH';
+        for (let i = 0; i < copies; i++) {
+          this.state.discardPile.push(createCardInstance(baseId));
+        }
+        this.addLog(`${this.label(enemy)} inyecta ${copies} carta(s) de malware en tu descarte.`);
+        SoundFX.errorBuzz();
+        break;
+      }
+      case 'STUN':
+      default:
+        break;
     }
   }
 
-  /** Check if combat has reached victory or defeat */
+  private resolveSummon(enemy: Enemy, intent: EnemyIntent) {
+    if (!intent.summonId) return;
+    if (this.state.enemies.length >= MAX_LIVING_ENEMIES) {
+      enemy.shield += SUMMON_FALLBACK_SHIELD;
+      this.addLog(
+        `${this.label(enemy)} no puede desplegar refuerzos (límite de ${MAX_LIVING_ENEMIES}); canaliza +${SUMMON_FALLBACK_SHIELD} de Escudo.`
+      );
+      return;
+    }
+    const summon = this.cloneEnemy(createEnemyInstance(intent.summonId, this.summonCounter++));
+    summon.isSummon = true;
+    summon.rewards = { credits: 0, xp: 0 };
+    this.state.enemies.push(summon);
+    this.enemyLabelCounts[summon.name] = (this.enemyLabelCounts[summon.name] || 0) + 1;
+    this.addLog(`${this.label(enemy)} invoca a ${summon.name}.`);
+    SoundFX.shock();
+  }
+
+  /** DoTs, decay, phase checks and intent advance after every enemy has acted. */
+  private finishEnemyPhase(actors: Enemy[], immediate: boolean) {
+    for (const enemy of actors) {
+      if (!this.isAlive(enemy) || this.state.isCombatOver) continue;
+
+      // e. burn (pierce)
+      const burn = enemy.statuses.BURN || 0;
+      if (burn > 0) {
+        this.addLog(`[Quemadura]: ${this.label(enemy)} arde por ${burn}.`);
+        ParticleFX.addDamageText(this.enemyScreenX(enemy), 150, burn, 'BURN', this.enemyAnchor(enemy), -14);
+        this.applyDamageToEnemy(enemy, burn, { pierce: true, isHit: false, source: 'DOT' });
+        enemy.statuses.BURN = Math.max(0, burn - 1);
+      }
+      if (!this.isAlive(enemy)) continue;
+
+      // f. corrosion (normal)
+      const corrosion = enemy.statuses.CORROSION || 0;
+      if (corrosion > 0) {
+        this.addLog(`[Corrosión]: los nanitos carcomen a ${this.label(enemy)} por ${corrosion}.`);
+        ParticleFX.addDamageText(
+          this.enemyScreenX(enemy),
+          175,
+          corrosion,
+          'CORROSION',
+          this.enemyAnchor(enemy),
+          14
+        );
+        this.applyDamageToEnemy(enemy, corrosion, { pierce: false, isHit: false, source: 'DOT' });
+        enemy.statuses.CORROSION = Math.max(0, corrosion - 1);
+      }
+      if (!this.isAlive(enemy)) continue;
+
+      // g. debuff decay
+      this.decayStatus(enemy.statuses, 'WEAK');
+      this.decayStatus(enemy.statuses, 'VULNERABLE');
+
+      // h. phase check, then advance the intent
+      this.checkPhaseTransition(enemy);
+      if (!this.isAlive(enemy)) continue;
+      enemy.intentIndex = (enemy.intentIndex + 1) % enemy.intentSequence.length;
+      enemy.currentIntent = { ...enemy.intentSequence[enemy.intentIndex] };
+    }
+
+    this.checkCombatEnd();
+    this.notify();
+    if (this.state.isCombatOver) return;
+
+    if (immediate) {
+      this.state.turnNumber++;
+      this.startPlayerTurn(false);
+    } else {
+      setTimeout(() => {
+        if (this.state.isCombatOver) return;
+        this.state.turnNumber++;
+        this.startPlayerTurn(false);
+      }, ENEMY_PHASE_END_DELAY);
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Intent preview (single source of truth for the UI)
+  // --------------------------------------------------------------------------
+
+  /**
+   * Threat forecast for a single enemy, assuming the player's *whole* cloak and
+   * shield are available to it. Correct for one attacker; with several, the
+   * later ones would double-count defences that the earlier ones already ate,
+   * so the combat UI uses `getIntentPreviews()` instead. Kept for callers that
+   * only care about one enemy in isolation.
+   */
+  public getIntentPreview(enemy: Enemy): IntentPreview {
+    return this.buildIntentPreview(enemy, this.defenceBudget());
+  }
+
+  /**
+   * Threat forecast for every living enemy, in the order the enemy phase will
+   * resolve them (`state.enemies` order, the same snapshot `runEnemyPhase`
+   * takes). Cloak stacks and shield are consumed as the simulation walks the
+   * list, so the second attacker only sees what the first one left behind.
+   */
+  public getIntentPreviews(): IntentPreview[] {
+    const defence = this.defenceBudget();
+    return this.state.enemies
+      .filter(enemy => enemy.hp > 0)
+      .map(enemy => this.buildIntentPreview(enemy, defence));
+  }
+
+  /**
+   * Snapshot of the player statuses a preview run consumes.
+   */
+  private defenceBudget(): DefenceBudget {
+    return {
+      cloak: this.state.playerStatuses.CLOAK || 0,
+      shield: this.state.playerShield,
+      shock: this.state.playerStatuses.SHOCK || 0
+    };
+  }
+
+  /**
+   * Builds one forecast and *consumes* the shared defence budget, so callers can
+   * thread the same object through several enemies.
+   */
+  private buildIntentPreview(enemy: Enemy, defence: DefenceBudget): IntentPreview {
+    const intent = enemy.currentIntent;
+    const stunned = (enemy.statuses.STUN || 0) > 0;
+    const preview: IntentPreview = {
+      instanceId: enemy.instanceId,
+      stunned,
+      type: intent.type,
+      description: intent.description,
+      perHit: 0,
+      hits: 0,
+      total: 0,
+      pierce: intent.pierce ?? false,
+      blocked: 0,
+      hpLoss: 0,
+      statusType: intent.statusType,
+      statusValue: intent.statusValue
+    };
+
+    if (intent.type === 'DEFEND') preview.shieldGain = intent.value ?? 0;
+    if (intent.type === 'HEAL') preview.healAmount = intent.value ?? 0;
+    if (intent.type === 'SUMMON') {
+      preview.summonId = intent.summonId;
+      preview.summonName = intent.summonId ? ENEMY_DATABASE[intent.summonId]?.name : undefined;
+    }
+    if (intent.type === 'MALWARE') {
+      // The UI pill shows the number of malware copies injected.
+      const copies = Math.max(1, intent.statusValue ?? intent.value ?? 1);
+      const baseId = intent.summonId ?? 'MALWARE_GLITCH';
+      preview.perHit = copies;
+      preview.hits = 1;
+      preview.total = copies;
+      // summonId stays undefined on purpose: the UI reads it as "spawns an enemy".
+      preview.summonName = CARD_DATABASE[baseId]?.name;
+    }
+    if (intent.type !== 'ATTACK') return preview;
+
+    // A stunned enemy loses its action entirely: it deals nothing and — the
+    // reason this matters here — it burns none of the player's cloak or shield,
+    // which the enemies acting after it still get to face.
+    if (stunned) return preview;
+
+    const hits = Math.max(1, intent.hits ?? 1);
+    const base = intent.value ?? 0;
+    const overclock = enemy.statuses.OVERCLOCK || 0;
+    const weak = (enemy.statuses.WEAK || 0) > 0;
+    const shock = defence.shock > 0;
+    const vulnerable = (this.state.playerStatuses.VULNERABLE || 0) > 0;
+
+    // One SHOCK stack per ATTACK action, boosting every hit of that action.
+    if (defence.shock > 0) defence.shock--;
+
+    const hitValues: number[] = [];
+    for (let h = 0; h < hits; h++) {
+      let dmg = base;
+      if (weak) dmg = Math.round(dmg * 0.75);
+      if (h === 0 && overclock > 0) dmg += overclock;
+      if (shock) dmg = Math.round(dmg * 1.25);
+      dmg = Math.max(0, dmg);
+      if (vulnerable) dmg = Math.round(dmg * 1.25);
+      hitValues.push(dmg);
+    }
+
+    preview.hits = hits;
+    preview.perHit = hitValues[0] ?? 0;
+    preview.total = hitValues.reduce((a, b) => a + b, 0);
+
+    for (const value of hitValues) {
+      if (defence.cloak > 0) {
+        defence.cloak--;
+        continue;
+      }
+      let dmg = value;
+      if (!preview.pierce && defence.shield > 0) {
+        const absorbed = Math.min(defence.shield, dmg);
+        defence.shield -= absorbed;
+        dmg -= absorbed;
+        preview.blocked += absorbed;
+      }
+      preview.hpLoss += dmg;
+    }
+
+    return preview;
+  }
+
+  // --------------------------------------------------------------------------
+  // Combat end (idempotent, terminal result emitted once)
+  // --------------------------------------------------------------------------
+
   private checkCombatEnd() {
     if (this.state.isCombatOver) return;
 
-    // Player death check is terminal
     if (this.state.playerHp <= 0) {
       this.state.isCombatOver = true;
       this.state.result = 'DEFEAT';
-      this.addLog('¡Sistemas colapsados! Has sido derrotado.');
-      SoundFX.defeat();
-      this.notify();
+      this.state.isPlayerTurn = false;
+      this.state.deployables = [];
+      this.addLog('Sistemas colapsados. Has sido derrotado.');
+      if (!this.terminalEmitted) {
+        this.terminalEmitted = true;
+        SoundFX.defeat();
+        this.notify();
+      }
       return;
     }
 
-    // Enemy death check
-    if (this.state.enemy.hp <= 0) {
+    if (this.state.enemies.length === 0) {
       this.state.isCombatOver = true;
       this.state.result = 'VICTORY';
-      this.addLog(`¡${this.state.enemy.name} ha sido neutralizado! ¡Victoria!`);
-      SoundFX.victory();
-
-      // On Kill Implants: Adrenal valve heal
-      const hasAdrenal = this.state.implants.some(i => i.effectId === 'KILL_HEAL_ENERGY');
-      if (hasAdrenal) {
-        this.healPlayer(8);
-        this.addLog('Implante [Válvula Adrenal]: +8 HP al eliminar al objetivo.');
+      this.state.deployables = [];
+      this.addLog('Zona despejada. Victoria.');
+      if (!this.terminalEmitted) {
+        this.terminalEmitted = true;
+        SoundFX.victory();
+        this.notify();
       }
-      this.notify();
-      return;
     }
   }
 }

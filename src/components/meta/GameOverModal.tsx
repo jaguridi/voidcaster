@@ -1,6 +1,6 @@
 import React from 'react';
 import { useGame } from '../../engine/GameContext';
-import { Skull, RotateCcw, Crosshair, Coins, Layers, Clock } from 'lucide-react';
+import { Skull, RotateCcw, Crosshair, Coins, Layers, Clock, Star, ChevronsUp } from 'lucide-react';
 
 export const GameOverModal: React.FC = () => {
   const { currentSectorId, currentFloor, stats, restartRun } = useGame();
@@ -24,6 +24,20 @@ export const GameOverModal: React.FC = () => {
 
         {/* Statistics breakdown */}
         <div className="my-6 p-4 rounded-xl bg-slate-950 border border-slate-800 text-left font-mono text-xs space-y-2">
+          <div className="flex justify-between text-slate-300">
+            <span className="flex items-center gap-1.5 text-slate-400">
+              <ChevronsUp className="w-3.5 h-3.5 text-violet-400" /> Nivel Máximo Alcanzado:
+            </span>
+            <span className="font-bold text-violet-300">{stats.highestLevel}</span>
+          </div>
+
+          <div className="flex justify-between text-slate-300">
+            <span className="flex items-center gap-1.5 text-slate-400">
+              <Star className="w-3.5 h-3.5 text-fuchsia-400" /> Experiencia Acumulada:
+            </span>
+            <span className="font-bold text-fuchsia-300">{stats.xpEarned} XP</span>
+          </div>
+
           <div className="flex justify-between text-slate-300">
             <span className="flex items-center gap-1.5 text-slate-400">
               <Crosshair className="w-3.5 h-3.5 text-rose-500" /> Enemigos Derrotados:
