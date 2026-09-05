@@ -66,7 +66,7 @@ Cada porcentaje de esta tabla procede de 25 partidas: un solo resultado mueve la
 
 ```sh
 npm run sim -- --runs 25 --seed 20260905 --corruption 0,2,5 --policy prudent,sweep --json docs/sim-without-pacts.json
-npm run sim -- --runs 25 --seed 20260905 --corruption 0,2,5 --policy prudent,sweep --pacts --json docs/sim-with-pacts.json
+npm run sim -- --runs 25 --seed 20260905 --corruption 0,2,5 --policy prudent,sweep --pacts --pact-mode legacy --json docs/sim-with-pacts.json
 node scripts/balance-report.cjs
 ```
 

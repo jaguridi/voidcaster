@@ -26,7 +26,7 @@ Para producción: `npm run build` y `npm run preview`. No requiere backend ni cl
 ```sh
 npm test
 npm run sim -- --runs 25 --seed 20260905 --corruption 0,2,5 --policy prudent,sweep --json docs/sim-without-pacts.json
-npm run sim -- --runs 25 --seed 20260905 --corruption 0,2,5 --policy prudent,sweep --pacts --json docs/sim-with-pacts.json
+npm run sim -- --runs 25 --seed 20260905 --corruption 0,2,5 --policy prudent,sweep --pacts --pact-mode legacy --json docs/sim-with-pacts.json
 ```
 
 `--pacts` acepta un dispositivo por sector y escoge el que conecta con más cartas actuales. Es una política de prueba; el jugador puede rechazar ofertas. El bot usa el motor real, pero su controlador de ruta y su política de compras son aproximaciones. No simula percepción humana, aprendizaje o satisfacción.
@@ -35,9 +35,14 @@ Pruebas separadas: `test:engine`, `test:content`, `test:void2`, `test:controller
 
 ## Documentación
 
+- [Mejoras 2.1: pactos, lectura táctica y arte](docs/INFORME-2.1.md)
+- [Experimento de 3.000 partidas de 2.1](docs/PACT-EXPERIMENT-2.1.md)
+
 - [Diseño, decisiones y compatibilidad](docs/VOIDCASTER-2.0.md)
 - [Informe de implementación y feedback para Antigravity](docs/INFORME-2.0.md)
 - [Comparación reproducible de balance](docs/BALANCE-2.0.md)
 - [Encargo listo para Antigravity](docs/ANTIGRAVITY-NEXT.md)
 
 Los guardados utilizan `voidcaster_saved_run_v2`, con una extensión opcional para el estado completo del combate. Los antiguos v2 sin instantánea reinician su encuentro una vez al continuar. El guardado exacto de esta versión conserva azar, mano, escudos, enfriamientos y la fase enemiga pendiente.
+
+En 2.1, `--pacts` usa ofertas adaptadas a las piezas del equipo. Añade `--pact-mode legacy` para reproducir la condición histórica de 2.0 y `--build-aware` para la nueva heurística de bot. `npm run sim:pacts` ejecuta cinco condiciones comparables, conserva trazas en `.cache` y regenera el informe compacto. La oferta mostrada en el juego queda congelada en `pactOffersSectorN` dentro de los flags del guardado.

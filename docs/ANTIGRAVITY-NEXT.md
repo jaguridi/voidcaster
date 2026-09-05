@@ -1,5 +1,7 @@
 # Encargo para Antigravity — siguiente iteración de Voidcaster
 
+**Actualización 2.1:** la primera implementación de los puntos 1 y 2, la lectura de roles/fases y seis retratos ya están realizadas. Lee [INFORME-2.1.md](INFORME-2.1.md) y [PACT-EXPERIMENT-2.1.md](PACT-EXPERIMENT-2.1.md) antes de trabajar. Las ofertas inertes iniciales se redujeron en la batería, pero no mejoró la tasa de victoria; el siguiente experimento debe aislar dispositivo y momento de adquisición. Las cadenas narrativas siguen pendientes. El caso 4242 descrito abajo es la reproducción histórica corregida, no un fallo todavía abierto.
+
 Mantén **ciencia ficción con horror cósmico** y el combate táctico de cartas. Trabaja sobre `feat/voidcaster-2-0`. Lee primero `AGENTS.md`, `VOIDCASTER-2.0.md`, `INFORME-2.0.md` y `BALANCE-2.0.md`. Verifica el estado de Git antes de modificar. La iteración anterior ya implementó guardado de combate, siete resonancias, pactos, previsualización, nuevas pantallas y ajustes; parte de esa base.
 
 ## Diagnóstico que debe guiar el trabajo

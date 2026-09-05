@@ -53,7 +53,7 @@ lines.push('', '## Lectura de diseño y siguiente experimento', '',
   '5. Hacer sesiones observadas con jugadores nuevos y experimentados: primera decisión entendida, primera sinergia voluntaria, causa de muerte explicable, momentos de repetición y deseo de otra partida. Estas simulaciones no miden diversión.', '',
   '## Reproducir', '', '```sh',
   'npm run sim -- --runs 25 --seed 20260905 --corruption 0,2,5 --policy prudent,sweep --json docs/sim-without-pacts.json',
-  'npm run sim -- --runs 25 --seed 20260905 --corruption 0,2,5 --policy prudent,sweep --pacts --json docs/sim-with-pacts.json',
+  'npm run sim -- --runs 25 --seed 20260905 --corruption 0,2,5 --policy prudent,sweep --pacts --pact-mode legacy --json docs/sim-with-pacts.json',
   'node scripts/balance-report.cjs', '```', '',
   'Datos completos: [sin pactos](sim-without-pacts.json), [con pactos](sim-with-pacts.json). Incluyen detalle por intento, profundidad, encuentros, economía y resúmenes por celda. Los archivos `.log` conservan la salida legible.', '');
 fs.writeFileSync(path.join(root, 'docs', 'BALANCE-2.0.md'), lines.join('\n'));
