@@ -1,0 +1,98 @@
+VOIDCASTER v4 simulator
+  runs/cell=25  classes=CYBER_OPERATIVE,EXO_DREADNOUGHT,NANO_MANCER,VOID_STALKER  corruption=0,2,5  policies=prudent,sweep  seed=20260905  maxRounds=60
+  24 cells x 25 runs = 600 runs
+Determinism self-check OK (seed 1000 battery hash = 0b8e6e2b).
+
+======================================================================================================================================================
+VOIDCASTER v4 — balance simulation
+======================================================================================================================================================
+CLASS              CORR  POLICY   RUNS WINS   WIN%            95% CI  DEPTH  LVL  DECK  CRED  CENS  ALERT   ECHO  TURNS N/E/B     HP% N/E/B
+------------------------------------------------------------------------------------------------------------------------------------------------------
+CYBER_OPERATIVE       0  prudent    25    9  36.0%  [20.2% .. 55.5%]   14.7  5.2  13.4   360     0   0.00  36.0%  4.1/6.7/8.4     14.8/31.9/37.2
+CYBER_OPERATIVE       0  sweep      25   16  64.0%  [44.5% .. 79.8%]   14.7  8.2  17.4   881     0   3.88  20.0%  3.9/5.6/7.6     5.5/24.2/9.5
+CYBER_OPERATIVE       2  prudent    25    9  36.0%  [20.2% .. 55.5%]   13.1  4.4  12.9   304     0   0.00  40.0%  4.0/6.9/8.8     14.3/41.4/39.7
+CYBER_OPERATIVE       2  sweep      25    6  24.0%  [11.5% .. 43.4%]    8.4  5.0  14.5   475     0   3.92  16.0%  3.8/5.5/7.9     10.7/22.8/10.1
+CYBER_OPERATIVE       5  prudent    25    3  12.0%   [4.2% .. 30.0%]    9.5  2.8  11.1   126     0   0.00  36.0%  4.2/8.0/8.4     30.9/8.8/56.6
+CYBER_OPERATIVE       5  sweep      25    0   0.0%   [0.0% .. 13.3%]    3.1  2.3  12.1   138     0   2.56   0.0%  3.8/4.9/7.0     21.4/38.9/32.1
+EXO_DREADNOUGHT       0  prudent    25   20  80.0%  [60.9% .. 91.1%]   17.2  7.0  14.8   709     0   0.00  44.0%  3.8/6.1/7.1     9.2/40.2/24.8
+EXO_DREADNOUGHT       0  sweep      25   16  64.0%  [44.5% .. 79.8%]   14.6  8.2  17.1   901     0   3.84  44.0%  3.8/4.8/6.4     7.0/22.0/11.7
+EXO_DREADNOUGHT       2  prudent    25   14  56.0%  [37.1% .. 73.3%]   15.8  5.9  14.1   458     0   0.00  40.0%  3.8/5.6/7.2     14.2/51.8/37.0
+EXO_DREADNOUGHT       2  sweep      25    6  24.0%  [11.5% .. 43.4%]    9.1  5.5  15.2   575     0   4.20  24.0%  3.5/5.2/6.5     10.6/26.8/17.3
+EXO_DREADNOUGHT       5  prudent    25    3  12.0%   [4.2% .. 30.0%]   12.9  4.4  12.7   257     0   0.00  28.0%  3.9/6.3/8.2     22.9/56.9/49.9
+EXO_DREADNOUGHT       5  sweep      25    0   0.0%   [0.0% .. 13.3%]    3.5  2.4  12.8   129     0   3.08   4.0%  3.5/4.1/5.5     19.4/26.4/27.4
+NANO_MANCER           0  prudent    25   18  72.0%  [52.4% .. 85.7%]   16.8  7.2  14.5   581     0   0.00  36.0%  3.9/5.5/7.3     7.8/24.9/14.0
+NANO_MANCER           0  sweep      25    7  28.0%  [14.3% .. 47.6%]   12.8  7.1  16.6   610     0   3.92  32.0%  4.3/5.3/6.4     7.9/20.0/13.8
+NANO_MANCER           2  prudent    25   12  48.0%  [30.0% .. 66.5%]   16.0  6.2  14.4   506     0   0.00  40.0%  4.1/5.8/7.0     11.8/36.5/24.7
+NANO_MANCER           2  sweep      25    7  28.0%  [14.3% .. 47.6%]   12.4  7.4  16.8   717     0   4.80  28.0%  4.2/5.3/6.5     8.5/20.9/12.9
+NANO_MANCER           5  prudent    25    2   8.0%   [2.2% .. 25.0%]   13.4  4.7  13.2   299     0   0.00  48.0%  4.4/6.3/7.5     18.4/53.9/35.4
+NANO_MANCER           5  sweep      25    1   4.0%   [0.7% .. 19.5%]    7.3  4.7  14.6   299     0   3.96  24.0%  4.2/5.0/6.8     11.0/27.9/26.9
+VOID_STALKER          0  prudent    25   16  64.0%  [44.5% .. 79.8%]   16.7  6.4  14.1   537     0   0.00  56.0%  5.1/8.0/11.2    11.4/33.1/25.9
+VOID_STALKER          0  sweep      25   22  88.0%  [70.0% .. 95.8%]   17.1  9.4  17.9  1102     0   3.96  32.0%  4.6/6.6/9.1     3.9/26.0/9.4
+VOID_STALKER          2  prudent    25    4  16.0%   [6.4% .. 34.7%]   11.6  3.4  12.0   180     0   0.00  24.0%  5.4/8.2/12.8    18.0/34.3/55.3
+VOID_STALKER          2  sweep      25   12  48.0%  [30.0% .. 66.5%]   12.5  7.2  15.9   894     0   4.40  28.0%  4.6/6.7/8.7     7.3/27.7/8.3
+VOID_STALKER          5  prudent    25    2   8.0%   [2.2% .. 25.0%]    7.8  1.9  10.3    93     0   0.00  36.0%  5.2/8.2/12.1    34.6/52.5/61.5
+VOID_STALKER          5  sweep      25    3  12.0%   [4.2% .. 30.0%]    5.1  3.4  12.8   293     0   2.96   4.0%  4.8/6.8/9.4     15.5/51.3/12.8
+------------------------------------------------------------------------------------------------------------------------------------------------------
+DEPTH = 1..18 linear progress ((sector-1)*6 + floor). TURNS/HP% are per fight, by tier NORMAL/ELITE/BOSS.
+ALERT = average highest alert reached (0-5). ECHO = share of runs that hosted Echo-4.
+
+FIGHTS BY TIER (all cells)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+TIER        FIGHTS   AVG TURNS  AVG HP LOSS%   LOSS RATE   TARGET (SPEC 0)
+NORMAL        3370        4.16          10.8        5.3%   4-6 turns
+ELITE          707        5.91          29.4       11.3%   6-9 turns
+BOSS          1083        8.16          26.6       12.3%   8-12 turns
+------------------------------------------------------------------------------------------------------------------------------------------------------
+
+BOSS LETHALITY (all cells)   target 5-12% each, NEXUS <= Malakor <= Singularity
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ENCOUNTER                           FIGHTS  DEATHS  LETHAL%   AVG TURNS   AVG HP%
+s1_boss_nexus                          497      51    10.3%         8.2      26.9
+s2_boss_malakor                        227      31    13.7%         8.7      23.1
+s2_boss_malakor_hacked                 120      20    16.7%         7.5      28.4
+s3_boss_singularity                    160      23    14.4%         8.1      28.8
+s3_boss_singularity_mapped              79       8    10.1%         7.8      26.8
+------------------------------------------------------------------------------------------------------------------------------------------------------
+
+ENCOUNTER LETHALITY (top 12 by lethality, min 40 fights)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ENCOUNTER                         TIER      FIGHTS  DEATHS  LETHAL%   AVG TURNS   AVG HP%
+s2_e_chimera_pack                 ELITE        129      33    25.6%         7.1      48.3
+s1_n_swarm                        NORMAL        75      15    20.0%         4.6      18.2
+s1_n_turret_post                  NORMAL        71      13    18.3%         4.4      17.9
+s2_boss_malakor_hacked            BOSS         120      20    16.7%         7.5      28.4
+s1_n_crawlers                     NORMAL        49       8    16.3%         4.7      14.5
+s1_e_sentinel                     ELITE        115      18    15.7%         4.9      20.3
+s3_boss_singularity               BOSS         160      23    14.4%         8.1      28.8
+s2_boss_malakor                   BOSS         227      31    13.7%         8.7      23.1
+s3_n_juggernaut                   NORMAL       293      37    12.6%         4.0       9.0
+s1_n_medic_squad                  NORMAL        80      10    12.5%         5.2      18.3
+s1_boss_nexus                     BOSS         497      51    10.3%         8.2      26.9
+s3_boss_singularity_mapped        BOSS          79       8    10.1%         7.8      26.8
+------------------------------------------------------------------------------------------------------------------------------------------------------
+
+STORY, ALERT AND FORGE (per corruption x policy, averaged over classes)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ CORR  POLICY    AVG ALERT  ECHO HOST   MALAKOR   MAPPED  ENCHANTS   TRANSF  WEAPONS
+    0  prudent        0.00      43.0%     43.0%    30.0%      0.43     0.41     0.14
+    0  sweep          3.90      32.0%     26.0%    20.0%      1.06     1.00     0.17
+    2  prudent        0.00      36.0%     32.0%    18.0%      0.28     0.33     0.08
+    2  sweep          4.33      24.0%     15.0%     9.0%      0.57     0.58     0.15
+    5  prudent        0.00      37.0%     24.0%     6.0%      0.06     0.09     0.01
+    5  sweep          3.14       8.0%      4.0%     2.0%      0.14     0.12     0.03
+------------------------------------------------------------------------------------------------------------------------------------------------------
+
+TOP KILLER ENCOUNTERS (per class, all corruptions and policies)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+CYBER_OPERATIVE   s1_boss_nexus x18   s2_boss_malakor x11   s2_boss_malakor_hacked x10   s2_e_chimera_pack x7   s1_n_turret_post x7
+                  deaths by floor: S2F6:21  S1F6:18  S1F2:14  S2F4:11  S1F3:10  S2F1:9
+EXO_DREADNOUGHT   s3_n_juggernaut x15   s2_e_chimera_pack x11   s1_n_swarm x7   s2_boss_malakor x5   s1_e_sentinel x5
+                  deaths by floor: S1F3:18  S3F1:15  S2F4:12  S2F2:9  S2F1:8  S1F4:8
+NANO_MANCER       s3_n_juggernaut x18   s2_e_chimera_pack x9   s2_boss_malakor x8   s3_boss_singularity x7   s2_n_patrol_mk2 x6
+                  deaths by floor: S3F1:22  S2F6:14  S2F4:13  S3F6:12  S2F1:12  S2F3:10
+VOID_STALKER      s1_boss_nexus x29   s1_e_sentinel x7   s3_boss_singularity x6   s2_boss_malakor_hacked x5   s2_e_chimera_pack x5
+                  deaths by floor: S1F6:31  S1F2:13  S2F6:10  S1F4:10  S3F6:8  S2F4:5
+------------------------------------------------------------------------------------------------------------------------------------------------------
+
+OVERALL: 208/600 wins = 34.7% [31.0% .. 38.6%]   censored=0   elapsed=2.2s
+JSON written to C:\Users\jguri\Dropbox\PC (2)\Desktop\Claude\Experiments\CardGame\docs\sim-with-pacts.json

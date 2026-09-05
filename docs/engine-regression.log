@@ -1,0 +1,431 @@
+
+--- Targeting / multi-enemy ---
+PASS  targeting: default target is the first living enemy
+PASS  targeting: state exposes only living enemies
+PASS  targeting: selectTarget switches target
+PASS  targeting: card hits the selected target
+PASS  targeting: other enemies untouched
+PASS  targeting: explicit targetId overrides selection
+PASS  targeting: explicit target becomes the new selection
+PASS  targeting: dead enemy leaves the living list
+PASS  targeting: dead enemy moves to defeatedEnemies
+PASS  targeting: selection falls back to the first living enemy
+
+--- ALL_ENEMIES ---
+PASS  ALL_ENEMIES: damages every living enemy
+PASS  ALL_ENEMIES: applies statuses to every living enemy
+
+--- Cloak / multi-hit / pierce ---
+PASS  cloak: 2x4 against 1 cloak deals 4
+PASS  cloak: one stack consumed per evaded hit
+PASS  pierce: ignores the enemy shield
+PASS  pierce: shield is left untouched
+PASS  shield: normal damage is absorbed first
+PASS  shield: hp untouched while the shield holds
+PASS  overclock: added to the first hit only (3+5 then 3)
+PASS  overclock: stacks are consumed
+
+--- Summons ---
+PASS  summon: a new enemy joins the fight
+PASS  summon: summons give no rewards
+PASS  summon: summons are flagged isSummon
+PASS  summon cap: never more than 3 living enemies
+PASS  summon cap: the summoner gains 6 shield instead
+
+--- Phase transition ---
+PASS  phases: advances when hp crosses the threshold
+PASS  phases: onEnterShield applied
+PASS  phases: onEnterStatuses applied
+PASS  phases: intent sequence swapped
+PASS  phases: intent index reset
+PASS  phases: onEnterLog written to the combat log
+PASS  phases: phase name logged
+
+--- Weapon cooldown and data fields ---
+PASS  weapon: usable on turn 1 (cooldown 1)
+PASS  weapon: deals its damage
+PASS  weapon: cooldown set to cooldown + 1
+PASS  weapon: blocked on turn 2
+PASS  weapon: usable again on turn 3
+PASS  weapon.pierce: ignores shield (data field, no id check)
+PASS  weapon.pierce: shield untouched
+PASS  weapon.heal: heals its flat value
+PASS  weapon: applies its status
+
+--- Regeneration decay ---
+PASS  REGEN_START: combat starts with the stacks
+PASS  regen: heals on turn 1
+PASS  regen: heals again on turn 2 (decayed)
+PASS  regen: stacks decay by 1 per tick
+PASS  regen: last tick
+PASS  regen: reaches zero
+
+--- STUN (and boss immunity) ---
+PASS  STUN: applied to a normal enemy
+PASS  STUN: the enemy loses its action
+PASS  STUN: one stack consumed
+PASS  STUN: logged
+PASS  STUN: bosses are immune
+PASS  STUN: immunity logged
+PASS  STUN: the boss still attacks
+
+--- THORNS ---
+PASS  THORNS: the attacker takes the thorns damage
+PASS  THORNS: lasts the whole combat
+
+--- Player damage-over-time ---
+PASS  player BURN: bypasses the shield
+PASS  player BURN: the retained shield is intact
+PASS  player BURN: stacks decay
+PASS  player CORROSION: hits the shield first
+PASS  player CORROSION: hp untouched while the shield holds
+
+--- Enemy damage-over-time ---
+PASS  enemy BURN: pierces the enemy shield
+PASS  enemy BURN: decays
+
+--- FOCUS and energy ---
+PASS  FOCUS: grants energy on the next turn
+PASS  FOCUS: consumed
+
+--- EXECUTE thresholds ---
+PASS  EXECUTE: doubles below 30% hp
+PASS  EXECUTE: normal damage above the threshold
+PASS  EXECUTE_THRESHOLD_UP: threshold becomes 50%
+
+--- COMBO ---
+PASS  COMBO: no bonus as the first card of the turn
+PASS  COMBO: no bonus shield
+PASS  COMBO: bonus damage after another card
+PASS  COMBO: bonus shield
+PASS  COMBO: bonus draw
+
+--- SIPHON maths ---
+PASS  SIPHON: heals 30% of the hp damage
+PASS  SIPHON_AMPLIFY: heals 50%
+PASS  SIPHON_BONUS implant: flat +2 on hp damage
+PASS  SIPHON: keyword and implant stack
+PASS  SIPHON: no heal when the shield eats everything
+
+--- RETAIN / PURGE ---
+PASS  PURGE: the card goes to the exhaust pile
+PASS  PURGE: not in the discard pile
+PASS  RETAIN: kept in hand at end of turn
+PASS  RETAIN: non-retain cards are discarded
+PASS  RETAIN: still in hand on the next turn
+
+--- ConditionalBonus conditions ---
+PASS  condition TARGET_SHIELDED
+PASS  condition TARGET_BURNING
+PASS  condition TARGET_CORRODED
+PASS  condition TARGET_SHOCKED
+PASS  condition TARGET_LOW_HP
+PASS  condition SELF_LOW_HP
+PASS  condition not met: no bonus
+PASS  conditionalBonus multiplier
+PASS  conditionalBonus: custom threshold + multiplier
+
+--- Custom effects ---
+PASS  GLITCH_CASCADE: doubles pre-hit CORROSION
+PASS  GLITCH_CASCADE: doubles pre-hit SHOCK
+PASS  SYSTEM_PURGE: removes CORROSION first
+PASS  SYSTEM_PURGE: leaves the other statuses
+PASS  FIREWALL: grants a debuff immunity charge
+PASS  FIREWALL: blocks the next negative status
+PASS  FIREWALL: the charge is spent
+PASS  SCRAP_MAGNET: +12 credits gained
+PASS  FIREWALL_BURST: no draw without implants
+PASS  FIREWALL_BURST: draws with at least one implant
+
+--- Class passives ---
+PASS  Cyber-Operativo: starts with 1 cloak
+PASS  Cyber-Operativo: draws one extra card on turn 1
+PASS  Exo-Dreadnought: breaking a shield applies 4 BURN
+PASS  Exo-Dreadnought: taking hp damage burns the attacker
+PASS  Nano-Mancer: protocols corrode the selected target
+PASS  Acechador del Vacio: +3 shield while below 50% hp
+PASS  Acechador del Vacio: attacks heal +1 while low
+
+--- Talents: generic ---
+PASS  MAX_ENERGY_UP: raises max energy
+PASS  MAX_ENERGY_UP: applied on turn 1
+PASS  DRAW_UP: one extra card per turn
+PASS  MAX_HP_UP: the engine never applies it (GameContext does)
+PASS  WEAPON_COOLDOWN_DOWN: reduces the weapon cooldown
+PASS  WEAPON_COOLDOWN_DOWN: usable every turn at cooldown 0
+PASS  WEAPON_POWER_UP: +3 weapon damage
+PASS  FIRST_CARD_DISCOUNT: first card costs 1 less
+PASS  FIRST_CARD_DISCOUNT: only the first card
+PASS  SHIELD_RETENTION: keeps 50% at turn start
+PASS  START_SHIELD: stacks with the class starting shield
+PASS  UNSPENT_ENERGY_SHIELD: +3 shield per unspent energy
+
+--- Talents: Cyber-Operativo ---
+PASS  EVADE_DRAW: draws a card when cloak evades
+PASS  PIERCE_APPLY_WEAK: pierce hits that damage hp apply WEAK
+PASS  VULNERABLE_BONUS_DAMAGE: +3 per hit vs vulnerable ((10+3)*1.25)
+PASS  KILL_CLOAK: +1 cloak on kill
+
+--- Talents: Exo-Dreadnought ---
+PASS  BURN_AMPLIFY: +1 burn per application
+PASS  SHIELDED_THORNS: attackers take 3 while shielded
+PASS  HP_DAMAGE_OVERCLOCK: +4 overclock when taking hp damage
+PASS  SHIELD_CARD_BONUS: shield cards grant +3
+
+--- Talents: Nano-Mancer ---
+PASS  CORROSION_AMPLIFY: +1 corrosion per application
+PASS  CORROSION_SPREAD: corrosion jumps to the next enemy
+PASS  PROTOCOL_DRAW: first protocol of the turn draws 1
+PASS  PROTOCOL_DRAW: only the first one
+
+--- Talents: Acechador del Vacio ---
+PASS  SACRIFICE_OVERCLOCK: +3 overclock when paying hp
+PASS  sacrifice: hp paid directly
+PASS  LOW_HP_ENERGY: +1 energy while below 50% hp
+PASS  SACRIFICE_DISCOUNT: hp-cost cards cost 1 less
+
+--- Implants ---
+PASS  implant START_SHIELD: applied at combat start
+PASS  implant FIRST_ATTACK_DISCOUNT: first attack costs 1 less
+PASS  implant BURN_TO_SHIELD: +3 shield when applying burn
+PASS  implant BOOST_EMP: shock multiplier becomes 1.75
+PASS  implant BOOST_EMP: shock consumed once per card
+PASS  implant KILL_HEAL_ENERGY: heals on kill
+PASS  implant DAMAGE_TO_SHIELD: +5 shield after hp damage
+PASS  implant EMERGENCY_CLOAK: survives lethal damage at 1 hp
+PASS  implant EMERGENCY_CLOAK: grants cloak and shield
+PASS  implant EMERGENCY_CLOAK: combat continues
+PASS  implant STARTING_ENERGY: +1 energy on turn 1
+
+--- Enemy intents ---
+PASS  intent DEFEND: shields itself
+PASS  intent DEFEND: buffAllies shields the allies too
+PASS  intent CHARGE: applies the status to itself
+PASS  intent CHARGE: buffAllies reaches the allies
+PASS  intent HEAL: restores hp
+PASS  intent HEAL: capped at max hp
+PASS  intent DEBUFF: applies the status to the player
+PASS  intent DEBUFF: the status decays on the next player turn
+PASS  intent MALWARE: injects cards into the discard pile
+PASS  intent ATTACK: multi-hit resolves every hit
+PASS  intent ATTACK: enemy WEAK reduces its damage by 25%
+PASS  intent ATTACK: rider status lands on the player
+PASS  intent ATTACK: pierce ignores the player shield
+
+--- Intent preview ---
+PASS  preview: per-hit damage
+PASS  preview: hit count
+PASS  preview: total damage
+PASS  preview: shield absorption
+PASS  preview: expected hp loss
+PASS  preview: cloak evades the first hit
+PASS  preview: pierce blocks nothing
+PASS  preview: pierce flag exposed
+PASS  preview: non-attacks report 0 damage
+PASS  preview: DEFEND exposes the shield gain
+PASS  preview: HEAL exposes the heal amount
+PASS  preview: SUMMON exposes the template id
+PASS  preview: SUMMON resolves the enemy name
+PASS  preview: MALWARE reports the copy count in total
+PASS  preview: MALWARE reports the copy count in perHit
+PASS  preview: MALWARE resolves the card name
+PASS  preview: attack rider status type
+PASS  preview: attack rider status value
+
+--- Sequential intent previews ---
+PASS  sequential: cloak stack is 1
+PASS  sequential: shield is 6
+PASS  sequential: one preview per living enemy
+PASS  sequential: previews follow enemy action order
+PASS  sequential: first enemy is evaded by cloak
+PASS  sequential: first enemy blocks nothing (cloak, not shield)
+PASS  sequential: second enemy loses the cloak and eats the shield
+PASS  sequential: second enemy gets through for 3
+PASS  sequential: raw damage is unchanged by the simulation
+PASS  isolated preview still assumes the whole cloak
+PASS  isolated preview still assumes the whole shield
+PASS  sequential: player cloak untouched
+PASS  sequential: player shield untouched
+PASS  sequential: forecast matches the resolved enemy phase
+PASS  stunned preview: flagged as stunned
+PASS  stunned preview: no hp loss
+PASS  stunned preview: no damage total
+PASS  stunned preview: no per-hit damage
+PASS  stunned preview: nothing blocked
+PASS  stunned preview: the cloak survives for the next enemy
+PASS  stunned preview: the next enemy is not stunned
+PASS  sequential: dead enemies are skipped
+
+--- Player SHOCK amplifies every hit of an attack (spec 1.4 / 1.7) ---
+PASS  SHOCK: applied to the player
+PASS  SHOCK: preview boosts every hit
+PASS  SHOCK: preview per-hit value
+PASS  SHOCK: preview hp loss
+PASS  SHOCK: single-enemy preview agrees
+PASS  SHOCK: the enemy phase deals 6+6+6
+PASS  SHOCK: exactly one stack consumed per ATTACK action
+PASS  SHOCK: two stacks on the player
+PASS  SHOCK: one stack left after a single attack action
+PASS  SHOCK: damage identical with 2 stacks
+PASS  SHOCK: first attacker is amplified
+PASS  SHOCK: second attacker is not
+PASS  SHOCK: sequential forecast matches the phase
+
+--- Enemy SHOCK amplifies every hit of a card (spec 1.3 / 1.7) ---
+PASS  card SHOCK: both hits amplified (4×1.5 twice)
+PASS  card SHOCK: one stack spent per card
+PASS  card SHOCK: damage identical with 2 stacks
+PASS  card SHOCK: one stack left after one card
+
+--- Passive log names come from data ---
+PASS  log: talent name resolved from data
+PASS  log: stale hardcoded name is gone
+PASS  log: end-of-turn talent name resolved from data
+PASS  log: implant name resolved from data
+
+--- Malware in hand (real card data) ---
+PASS  malware: MALWARE_GLITCH is unplayable
+PASS  malware: the hp cost is read from the card (heal < 0)
+PASS  malware: the burn is read from the card (selfStatusesApplied)
+PASS  malware: that burn then ticks on the next turn
+PASS  malware: the penalty applies once per copy held
+PASS  malware: a PURGE malware card can be played to discard it
+PASS  malware: playing it exhausts the card
+PASS  malware: playing it does NOT apply the in-hand penalty
+
+--- Hand limit and healing ---
+PASS  hand limit: never above 7 cards
+PASS  healOnlyWhenLowHp: no heal above 50% hp
+PASS  heal: capped at max hp
+PASS  healOnKill: heals when the card kills
+
+--- Terminal result emitted once ---
+PASS  victory: result set
+PASS  victory: combat flagged over
+PASS  victory: terminal log written exactly once
+PASS  victory: result never changes afterwards
+PASS  victory: no further log entries (checkCombatEnd is idempotent)
+PASS  defeat: result set
+PASS  defeat: terminal log written exactly once
+PASS  defeat: further calls are no-ops
+PASS  defeat: the enemy phase stops as soon as the player dies
+
+--- Seeded determinism ---
+PASS  determinism: same seed + same actions produce an identical log
+PASS  determinism: a different seed produces a different log
+PASS  determinism: the log is capped at 60 entries
+
+--- Real content: swarm enemy and intent preview ---
+PASS  real: MAINTENANCE_BOT telegraphs 3 hits
+PASS  real: MAINTENANCE_BOT per-hit damage
+PASS  real: preview total equals perHit * hits
+PASS  real: nothing blocked without a shield
+PASS  real: the swarm attack lands for the previewed total
+
+--- Real content: NEXUS-9 phases and summons ---
+PASS  real: NEXUS-9 starts in phase 0
+PASS  real: NEXUS-9 enters phase II below 60% hp
+PASS  real: the phase onEnterLog is written
+PASS  real: the phase intent sequence swapped to the summon
+PASS  real: NEXUS-9 summons a drone
+PASS  real: the summon gives no rewards
+
+--- Real content: boss stun immunity and 3-phase final boss ---
+PASS  real: SINGULARITY_CORE has 3 phases
+PASS  real: the final boss ignores STUN
+
+--- Real content: every talent survives a full turn ---
+PASS  real: the talent pool has 26 entries
+PASS  real: all 26 talents run two full turns without errors
+
+--- Real content: full seeded combat against a real encounter ---
+PASS  real: the encounter instantiates enemies
+PASS  real: the encounter grants xp and credits
+PASS  real: the combat reaches a terminal state
+PASS  real: the result is set exactly once
+PASS  real: a greedy bot wins a sector-1 normal fight
+      (fight resolved in 5 player turns)
+
+--- Real content: XP thresholds match the spec ---
+PASS  real: XP_THRESHOLDS length
+PASS  real: MAX_LEVEL
+PASS  real: level 1 at 0 xp
+PASS  real: level 2 at 70 xp
+PASS  real: level 2 just below 160 xp
+PASS  real: capped at MAX_LEVEL
+
+--- Deployables: deployment and capacity ---
+PASS  deployables: the field starts empty
+PASS  deployables: a DEPLOYABLE card creates a unit
+PASS  deployables: the unit remembers its source card
+PASS  deployables: turnsLeft starts at spec.turns
+PASS  deployables: the deployment is logged
+PASS  deployables: two units fit on the field
+PASS  deployables: instance ids are unique
+PASS  deployables: capacity is 2
+PASS  deployables: the oldest unit is the one retired
+PASS  deployables: the new unit joins last
+PASS  deployables: the retirement is logged
+
+--- Deployables: timing (never on the turn they are played) ---
+PASS  timing: no shield on the turn the unit is played
+PASS  timing: turnsLeft untouched on the deployment turn
+PASS  timing: the unit acts at the start of the next player turn
+PASS  timing: acting spends one turn
+PASS  timing: it acted exactly once
+
+--- Deployables: every per-turn effect field ---
+PASS  effects: shieldPerTurn grants shield
+PASS  effects: healPerTurn heals the player
+PASS  effects: damagePerTurn hits the selected target
+PASS  effects: other enemies are untouched
+PASS  effects: the hit is logged with the unit name
+PASS  effects: targetStatusPerTurn lands on the selected target
+PASS  effects: selfStatusPerTurn lands on the player
+PASS  effects: with no living target the combat simply ends
+
+--- Deployables: expiry after `turns` actions ---
+PASS  expiry: first action
+PASS  expiry: one turn consumed
+PASS  expiry: second action
+PASS  expiry: the unit leaves the field after 2 actions
+PASS  expiry: the shutdown is logged
+PASS  expiry: an expired unit no longer acts
+
+--- Deployables: enemy CLOAK evades a turret hit ---
+PASS  cloak: the cloaked enemy takes no turret damage
+PASS  cloak: the turret hit consumes one stack
+PASS  cloak: the evasion is logged
+PASS  cloak: the next turret hit connects
+
+--- Deployables: cleared when combat ends ---
+PASS  combat end: the unit is on the field
+PASS  combat end: victory clears the deployables
+PASS  combat end: the victory still resolves
+PASS  combat end: defeat clears the deployables
+PASS  combat end: the defeat still resolves
+
+--- ECHO_HOST: 1 WEAK on every enemy at combat start ---
+PASS  ECHO_HOST: every enemy starts with 1 Debilidad
+PASS  ECHO_HOST: the log names the hosted routine
+PASS  ECHO_HOST: no WEAK without the implant
+PASS  ECHO_HOST: the stack softens the first enemy attack (8 -> 6)
+
+--- Sound hooks resolve headless (evade / statusApplied / deploy) ---
+PASS  hooks: deploy() ran during the deployment
+PASS  hooks: evade() ran on the enemy CLOAK evasion
+PASS  hooks: evade() ran on the player CLOAK evasion
+PASS  hooks: the evaded attack cost no HP
+PASS  hooks: statusApplied() ran on the debuff that landed
+PASS  hooks: a FIREWALL-blocked debuff never lands
+PASS  hooks: the block is logged instead of the status (no statusApplied cue)
+
+--- Delayed enemy phase ---
+PASS  delayed: the enemy phase has not resolved yet
+PASS  delayed: every enemy acted through the timer chain
+PASS  delayed: the player turn resumed
+PASS  delayed: the turn counter advanced
+
+=====================================
+Engine tests: 326 passed, 0 failed
+=====================================
