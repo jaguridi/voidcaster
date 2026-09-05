@@ -1,29 +1,16 @@
-// ============================================================================
-// VOIDCASTER v4 — art path helpers (SPEC-v4 §6 / §10, owner: UI).
-// ----------------------------------------------------------------------------
-// Pure functions: they only build URLs, they never touch the network or the
-// filesystem. Every helper returns an ORDERED list of candidate URLs; the first
-// one that actually loads wins (see `components/common/ArtImage.tsx`). The
-// order is always `.webp` first (the format the art bible generates) and then
-// `.jpg`, so the three hand-made JPGs shipped since v2 keep working while the
-// generated webp set is still missing.
-//
-// Paths mirror `docs/art-bible/art-manifest.json`, where the `file` field is a
-// project-relative path under `public/`; Vite serves `public/images/x.webp` as
-// `/images/x.webp`, so the manifest path minus the `public` prefix is the URL.
-// ============================================================================
-
-/** `public/images/cards/kinetic_strike.webp` -> `/images/cards/kinetic_strike.webp`. */
-const BASE = '/images';
+// Pure, local SVG data URLs. Preserve the candidate-array interface used by
+// ArtImage so bespoke illustrations can later be added per content ID.
+// The legacy art manifest and JPG files remain available as production references.
+import { signalArt } from './signalArt';
 
 /** Manifest ids are SCREAMING_SNAKE; files are the same string lowercased. */
 const slug = (id: string): string => String(id || '').trim().toLowerCase();
 
-/** webp first (generated art), jpg second (legacy hand-made assets). */
-const candidates = (dir: string, name: string, extras: string[] = []): string[] => {
+/** One deterministic illustration; no requests to missing or remote assets. */
+const candidates = (dir: string, name: string): string[] => {
   const file = slug(name);
   if (!file) return [];
-  return [`${BASE}/${dir}/${file}.webp`, `${BASE}/${dir}/${file}.jpg`, ...extras];
+  return [signalArt(dir, file)];
 };
 
 /** Card illustration (5:4). `baseId` is the card template id, not the instance id. */
@@ -36,18 +23,11 @@ export function enemyArt(enemyId: string): string[] {
   return candidates('enemies', enemyId);
 }
 
-/**
- * Wide boss scene (16:9) for the boss intro overlay. Falls back to the square
- * boss portrait so a boss with only a portrait still gets an intro image.
- */
+/** Wide boss scene for the boss intro overlay. */
 export function bossScene(enemyId: string): string[] {
   const file = slug(enemyId);
   if (!file) return [];
-  return [
-    `${BASE}/enemies/${file}_wide.webp`,
-    `${BASE}/enemies/${file}_wide.jpg`,
-    ...enemyArt(enemyId)
-  ];
+  return [signalArt('events', file)];
 }
 
 /** Class avatar, keyed by `CharacterClass.avatarImage` (already snake_case). */

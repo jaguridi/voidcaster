@@ -3,7 +3,7 @@ import { useGame } from '../../engine/GameContext';
 import { Skull, RotateCcw, Crosshair, Coins, Layers, Clock, Star, ChevronsUp } from 'lucide-react';
 
 export const GameOverModal: React.FC = () => {
-  const { currentSectorId, currentFloor, stats, restartRun } = useGame();
+  const { currentSectorId, currentFloor, stats, restartRun, combatState, seed, voidExposure } = useGame();
 
   return (
     <div className="min-h-screen bg-black flex items-center justify-center p-4 relative overflow-hidden">
@@ -23,6 +23,7 @@ export const GameOverModal: React.FC = () => {
         </p>
 
         {/* Statistics breakdown */}
+        <div className="tactical-guide text-left"><strong>Última señal recibida</strong><p>{combatState?.combatLog.slice(1, 3).reverse().join(' ')}</p><p>Semilla {seed} · contacto {voidExposure}/3</p><p>Tu bitácora conserva estas coordenadas para volver a intentarlo.</p></div>
         <div className="my-6 p-4 rounded-xl bg-slate-950 border border-slate-800 text-left font-mono text-xs space-y-2">
           <div className="flex justify-between text-slate-300">
             <span className="flex items-center gap-1.5 text-slate-400">

@@ -304,7 +304,7 @@ export const EnemyView: React.FC<EnemyViewProps> = ({
       {/* Portrait */}
       <div
         className={`relative rounded-xl border bg-gradient-to-b from-slate-900/90 via-slate-950 to-black overflow-hidden flex items-center justify-center shrink-0 ${
-          compact ? 'w-14 h-14' : 'w-20 h-20 sm:w-24 sm:h-24'
+          compact ? 'w-20 h-16 sm:w-28 sm:h-20' : 'w-28 h-24 sm:w-40 sm:h-28'
         } ${isTargeted ? 'border-cyan-400/80' : 'border-slate-700/70'}`}
       >
         <div className="absolute inset-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.4)_50%)] bg-[length:100%_4px] pointer-events-none opacity-60" />

@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { useGame } from '../../engine/GameContext';
 import { getEpilogue } from '../../data/story';
+import { exposureEpilogue, getExposure } from '../../data/resonances';
+import { getPreferences } from '../../engine/preferences';
 import confetti from 'canvas-confetti';
 import {
   Trophy,
@@ -20,6 +22,7 @@ export const VictoryModal: React.FC = () => {
   const { stats, restartRun, storyFlags } = useGame();
 
   useEffect(() => {
+    if (!getPreferences().motion) return;
     // Launch celebratory cyber confetti
     const duration = 3.5 * 1000;
     const animationEnd = Date.now() + duration;
@@ -74,6 +77,7 @@ export const VictoryModal: React.FC = () => {
         </p>
 
         {/* Epilogue: the consequences of the Echo-4 chain */}
+        <p className="pact-ending">{exposureEpilogue(getExposure(storyFlags))}</p>
         {epilogue && (
           <div className="mt-5 p-4 rounded-xl bg-slate-950/90 border border-violet-500/40 text-left">
             <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-violet-300 mb-1.5">

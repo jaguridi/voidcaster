@@ -2,25 +2,37 @@ import React from 'react';
 import { GameProvider, useGame } from './engine/GameContext';
 import { ClassSelectModal } from './components/meta/ClassSelectModal';
 import { SectorMapView } from './components/exploration/SectorMapView';
-import { CombatScreen } from './components/combat/CombatScreen';
-import { StoryEventModal } from './components/exploration/StoryEventModal';
-import { CyberForgeModal } from './components/exploration/CyberForgeModal';
 import { RestStationModal } from './components/exploration/RestStationModal';
 import { RewardModal } from './components/exploration/RewardModal';
 import { LevelUpModal } from './components/meta/LevelUpModal';
 import { GameOverModal } from './components/meta/GameOverModal';
-import { VictoryModal } from './components/meta/VictoryModal';
 import { DeckInspectorModal } from './components/meta/DeckInspectorModal';
 import { ImplantsModal } from './components/meta/ImplantsModal';
 import { QuantumTerminalModal } from './components/meta/QuantumTerminalModal';
 import { CardInspectorModal } from './components/meta/CardInspectorModal';
+import { Settings } from './components/common/Settings';
+
+const StoryEventModal = React.lazy(() => import('./components/exploration/StoryEventModal').then(m => ({ default: m.StoryEventModal })));
+const CombatScreen = React.lazy(() => import('./components/combat/CombatScreen').then(m => ({ default: m.CombatScreen })));
+const CyberForgeModal = React.lazy(() => import('./components/exploration/CyberForgeModal').then(m => ({ default: m.CyberForgeModal })));
+const VictoryModal = React.lazy(() => import('./components/meta/VictoryModal').then(m => ({ default: m.VictoryModal })));
+
+class SignalBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (this.state.failed) return <main className="bridge-shell"><div className="signal-label">Interrupción de señal</div><h1 className="text-3xl my-5">La interfaz necesita reconectarse.</h1><p className="muted-copy">El último guardado permanece en este navegador. Recarga para intentar continuar la incursión.</p><button className="signal-button mt-5" onClick={() => window.location.reload()}>Reconectar</button></main>;
+    return this.props.children;
+  }
+}
 
 const MainView: React.FC = () => {
-  const { screen } = useGame();
+  const { screen, saveWarning } = useGame();
 
   return (
     <div className="min-h-screen bg-[#04060a] text-slate-100 font-cyber selection:bg-cyan-500 selection:text-black">
       {/* Active Screen */}
+      {saveWarning && <p role="alert" className="save-warning">{saveWarning}</p>}
       {screen === 'CLASS_SELECT' && <ClassSelectModal />}
       {screen === 'SECTOR_MAP' && <SectorMapView />}
       {screen === 'COMBAT' && <CombatScreen />}
@@ -33,6 +45,7 @@ const MainView: React.FC = () => {
       {screen === 'VICTORY' && <VictoryModal />}
 
       {/* Global Inspector Modals */}
+      <Settings />
       <DeckInspectorModal />
       <ImplantsModal />
       <QuantumTerminalModal />
@@ -43,9 +56,9 @@ const MainView: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <GameProvider>
-      <MainView />
-    </GameProvider>
+    <SignalBoundary><GameProvider>
+      <React.Suspense fallback={<main className="bridge-shell"><p className="signal-label">Restableciendo enlace…</p></main>}><MainView /></React.Suspense>
+    </GameProvider></SignalBoundary>
   );
 };
 

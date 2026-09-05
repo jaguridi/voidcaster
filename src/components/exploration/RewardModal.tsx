@@ -1,6 +1,7 @@
 import React from 'react';
 import { useGame } from '../../engine/GameContext';
 import { CardView } from '../combat/CardView';
+import { matchingResonances, cardTags, TAG_LABELS } from '../../data/resonances';
 import { LucideIcon } from '../common/LucideIcon';
 import { Card, CyberwareImplant } from '../../types/game';
 import { Gift, Cpu, X, Ban, Star, ChevronsUp } from 'lucide-react';
@@ -22,6 +23,7 @@ export const RewardModal: React.FC = () => {
     level,
     xpToNextLevel,
     pendingLevelUps
+    , implants
   } = useGame();
 
   const implantChoices: CyberwareImplant[] = implantRewardChoices || [];
@@ -133,11 +135,15 @@ export const RewardModal: React.FC = () => {
             <div key={card.id} className="flex flex-col items-center">
               <div className={implantPending ? 'opacity-50 grayscale pointer-events-none' : ''}>
                 <CardView card={card} />
+                <p className="reward-synergy">{matchingResonances(card, implants).length
+                  ? `Conecta con: ${matchingResonances(card, implants).map(r => r.name).join(', ')}`
+                  : cardTags(card).map(t => TAG_LABELS[t]).join(' · ')}</p>
               </div>
               <button
                 type="button"
                 disabled={implantPending}
-                onClick={() => !implantPending && claimCardReward(card)}
+                  onClick={() => !implantPending && claimCardReward(card)}
+                  aria-label={implantPending ? `${lockHint}: ${card.name}` : `Elegir ${card.name}`}
                 title={implantPending ? lockHint : undefined}
                 className={`mt-2 w-full min-h-[40px] rounded-lg font-mono font-bold text-xs tracking-wide shadow transition ${
                   implantPending

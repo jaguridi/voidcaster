@@ -9,6 +9,8 @@ import { ArtImage } from '../common/ArtImage';
 import { bossScene } from '../../art/artPaths';
 import { SoundFX } from '../../audio/SoundFX';
 import { Enemy } from '../../types/game';
+import { getPreferences, setPreferences } from '../../engine/preferences';
+import { EXPOSURE_COSTS } from '../../data/resonances';
 import {
   Coins,
   Layers,
@@ -33,6 +35,13 @@ const prefersReducedMotion = (): boolean =>
 
 export const CombatScreen: React.FC = () => {
   const [showLogModal, setShowLogModal] = React.useState(false);
+  const [armedId, setArmedId] = React.useState<string | null>(null);
+  const [showGuide, setShowGuide] = React.useState(!getPreferences().tutorialSeen);
+  React.useEffect(() => {
+    const sync = () => setShowGuide(!getPreferences().tutorialSeen);
+    window.addEventListener('voidcaster:preferences', sync);
+    return () => window.removeEventListener('voidcaster:preferences', sync);
+  }, []);
   const {
     combatState,
     combatEngine,
@@ -118,6 +127,8 @@ export const CombatScreen: React.FC = () => {
   } = combatState;
 
   const canUseWeapon = combatEngine.canUseWeapon();
+  const armedCard = hand.find(c => c.id === armedId && combatEngine.canPlayCard(c));
+  const actionPreview = armedCard ? combatEngine.previewCard(armedCard.id, selectedTargetId ?? undefined) : null;
   const compactEnemies = enemies.length > 1;
 
   // Sequential forecast: cloak and shield are consumed in enemy action order, so
@@ -244,7 +255,7 @@ export const CombatScreen: React.FC = () => {
           {enemies.map((enemy) => (
             <div
               key={enemy.instanceId}
-              className={compactEnemies ? 'flex-1 min-w-0 max-w-[132px]' : 'w-full max-w-[280px]'}
+              className={compactEnemies ? 'flex-1 min-w-0 max-w-[190px]' : 'w-full max-w-[280px]'}
             >
               <EnemyView
                 enemy={enemy}
@@ -277,6 +288,15 @@ export const CombatScreen: React.FC = () => {
 
       {/* Bottom Area: End Turn, Player Rig, Hand */}
       <footer className="relative z-20 shrink-0 w-full flex flex-col items-center">
+        {showGuide && <aside className="tactical-guide"><strong>Antes de abrir fuego</strong><p>1. Selecciona un enemigo y lee su próxima intención.</p><p>2. Selecciona una carta: verás el resultado contra ese objetivo antes de ejecutarla.</p><p>3. El escudo normal expira al comenzar tu siguiente turno. Camuflaje esquiva impactos; Quemadura atraviesa escudo y Corrosión lo desgasta.</p><button className="quiet-button" onClick={() => { setShowGuide(false); setPreferences({ tutorialSeen: true }); }}>Entendido · ocultar guía</button></aside>}
+        {(combatState.voidExposure ?? 0) > 0 && <details className="contact-details w-full max-w-2xl px-3"><summary>Contacto {combatState.voidExposure}/3 · amenazas activas</summary>{EXPOSURE_COSTS.slice(1, (combatState.voidExposure ?? 0) + 1).map(t => <p key={t}>{t}</p>)}</details>}
+        {armedCard && actionPreview && <section className="action-preview" aria-live="polite"><h3>{armedCard.name} → {armedCard.target === 'SELF' ? 'Tus sistemas' : armedCard.target === 'ALL_ENEMIES' ? 'Todos los enemigos' : enemies.find(e => e.instanceId === selectedTargetId)?.name}</h3>
+          <p>Energía {actionPreview.energyDelta > 0 ? '+' : ''}{actionPreview.energyDelta} · HP {actionPreview.hpDelta > 0 ? '+' : ''}{actionPreview.hpDelta} · escudo {actionPreview.shieldDelta > 0 ? '+' : ''}{actionPreview.shieldDelta}</p>
+          {actionPreview.targets.filter(t => t.hpLoss || t.shieldLoss || t.cloakSpent).map((t, i) => <p key={i}>{t.name}: {t.hpLoss >= 0 ? `${t.hpLoss} HP de daño` : `${-t.hpLoss} HP recuperados`}{t.shieldLoss ? ` · ${Math.abs(t.shieldLoss)} escudo ${t.shieldLoss > 0 ? 'perdido' : 'ganado'}` : ''}{t.cloakSpent ? ` · ${Math.abs(t.cloakSpent)} Camuflaje ${t.cloakSpent > 0 ? 'consumido' : 'ganado'}` : ''}</p>)}
+          <p>{armedCard.description}</p>
+          <p className={actionPreview.result === 'DEFEAT' ? 'lethal' : ''}>{actionPreview.result === 'DEFEAT' ? 'Este coste es letal: perderás la incursión.' : actionPreview.result === 'VICTORY' ? 'Esta acción despeja la zona.' : actionPreview.kills ? `${actionPreview.kills} enemigo(s) neutralizado(s).` : ''}</p>
+          <div className="action-buttons"><button autoFocus className="signal-button" onClick={() => { playCard(armedCard.id, selectedTargetId ?? undefined); setArmedId(null); }}>Ejecutar carta</button><button className="quiet-button" onClick={() => setArmedId(null)}>Cancelar selección</button></div>
+        </section>}
         <div className="w-full max-w-2xl flex justify-end px-3 mb-1">
           <button
             onClick={isPlayerTurn && !isCombatOver ? endTurn : undefined}
@@ -317,7 +337,7 @@ export const CombatScreen: React.FC = () => {
           exhaustCount={exhaustPile.length}
           canPlayCard={(card) => combatEngine.canPlayCard(card)}
           getCardEffectiveCost={(card) => combatEngine.getCardEffectiveCost(card)}
-          onPlayCard={playCard}
+          onPlayCard={setArmedId}
         />
       </footer>
 

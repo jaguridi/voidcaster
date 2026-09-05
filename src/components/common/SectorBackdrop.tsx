@@ -120,7 +120,7 @@ export const SectorBackdrop: React.FC<SectorBackdropProps> = ({ sectorId }) => {
       <ArtImage
         sources={sectorBackdrop(sectorId)}
         alt=""
-        className="absolute inset-0 w-full h-full object-cover opacity-70"
+        className="absolute inset-0 w-full h-full object-cover opacity-20"
         fallback={<ProceduralBackdrop sectorId={sectorId} />}
       />
 

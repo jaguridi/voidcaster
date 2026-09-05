@@ -3,9 +3,10 @@ import { useGame } from '../../engine/GameContext';
 import { CardView } from '../combat/CardView';
 import { CardType } from '../../types/game';
 import { Layers, X } from 'lucide-react';
+import { BuildSummary } from '../common/BuildSummary';
 
 export const DeckInspectorModal: React.FC = () => {
-  const { deck, isDeckModalOpen, closeDeckModal } = useGame();
+  const { deck, implants, isDeckModalOpen, closeDeckModal } = useGame();
   const [filter, setFilter] = useState<CardType | 'ALL'>('ALL');
 
   if (!isDeckModalOpen) return null;
@@ -35,6 +36,7 @@ export const DeckInspectorModal: React.FC = () => {
         </div>
 
         {/* Filter Navigation Tabs */}
+        <div className="px-6 py-3 overflow-y-auto max-h-60 shrink-0"><BuildSummary deck={deck} implants={implants} /></div>
         <div className="flex items-center gap-2 px-6 py-3 border-b border-slate-800/80 overflow-x-auto text-xs font-mono">
           <button
             onClick={() => setFilter('ALL')}

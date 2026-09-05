@@ -143,6 +143,11 @@ export const CardView: React.FC<CardViewProps> = ({
 
   return (
     <div
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-label={`${card.name}. Coste ${cost}. ${card.description}`}
+      aria-disabled={onClick ? !isPlayable : undefined}
+      onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); handleClick(); } }}
       onClick={handleClick}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -156,8 +161,8 @@ export const CardView: React.FC<CardViewProps> = ({
       onMouseLeave={cancelPress}
       className={`relative select-none transition-all duration-200 transform rounded-xl border-2 bg-gradient-to-b ${theme.bgGradient} ${theme.border} ${
         compact 
-          ? 'w-40 h-56 p-2 text-xs' 
-          : 'w-48 h-64 sm:w-52 sm:h-72 p-3 text-sm'
+          ? 'w-40 min-h-[240px] p-2 text-xs'
+          : 'w-48 min-h-[290px] sm:w-52 p-3 text-sm'
       } ${
         isPlayable 
           ? `cursor-pointer ${theme.activeGlow} hover:-translate-y-3 hover:scale-105 active:scale-95` 
@@ -246,12 +251,12 @@ export const CardView: React.FC<CardViewProps> = ({
 
       {/* Card Art Center Visualizer — the illustration when one exists (v4 art
           window, 5:4 / 4:3 in compact mode), the v3 icon medallion otherwise. */}
-      <div className="relative my-auto flex flex-col items-center justify-center py-2 w-full">
+      <div className="relative my-auto flex flex-col items-center justify-center py-2 w-full shrink-0">
         <ArtImage
           sources={cardArt(card.baseId)}
           alt={card.name}
           className={`w-full object-cover rounded-lg border border-white/10 shadow-inner ${
-            compact ? 'aspect-[4/3]' : 'aspect-[5/4]'
+            compact ? 'h-16' : 'h-20'
           }`}
           fallback={
             <div className="relative flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-950/80 border border-white/10 shadow-inner">

@@ -4,6 +4,8 @@ import { SectorNode } from '../../types/game';
 import { SECTORS } from '../../data/sectors';
 import { ALERT_PERCENT_PER_LEVEL } from '../../data/encounters';
 import { SectorBackdrop } from '../common/SectorBackdrop';
+import { PactPanel } from './PactPanel';
+import { EXPOSURE_COSTS } from '../../data/resonances';
 import {
   Crosshair,
   Skull,
@@ -39,6 +41,7 @@ export const SectorMapView: React.FC = () => {
     openDeckModal,
     openImplantsModal,
     alert
+    , voidExposure
   } = useGame();
 
   const sector = SECTORS.find(s => s.id === currentSectorId) || SECTORS[0];
@@ -162,6 +165,9 @@ export const SectorMapView: React.FC = () => {
 
       {/* Main Map Navigation Center */}
       <main className="relative z-10 w-full max-w-2xl mx-auto my-auto py-4">
+        <div className="signal-label mb-3" title={EXPOSURE_COSTS[voidExposure]}>Contacto con el Vacío {voidExposure}/3</div>
+        {voidExposure > 0 && <details className="contact-details"><summary>Amenazas del contacto</summary>{EXPOSURE_COSTS.slice(1, voidExposure + 1).map(t => <p key={t}>{t}</p>)}</details>}
+        <PactPanel />
         {/* Sector Dossier Header */}
         <div className="text-center mb-6">
           <div className="inline-block px-3 py-1 rounded-full bg-cyan-950/80 border border-cyan-500/50 text-cyan-300 text-xs font-mono tracking-widest uppercase mb-2 shadow-[0_0_15px_rgba(0,240,255,0.3)]">
@@ -226,6 +232,10 @@ export const SectorMapView: React.FC = () => {
             return (
               <div
                 key={node.id}
+                role="button"
+                tabIndex={isSelectable ? 0 : -1}
+                aria-disabled={!isSelectable}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (isSelectable) selectNode(node); } }}
                 onClick={() => isSelectable && selectNode(node)}
                 className={`group relative p-4 rounded-2xl border transition-all duration-200 ${
                   isLocked
@@ -349,7 +359,7 @@ export const SectorMapView: React.FC = () => {
 
       {/* Footer Lore Status */}
       <footer className="relative z-10 text-center text-[11px] font-mono text-slate-500">
-        VOIDCASTER v4 • SECTOR {currentSectorId} DE 3
+        VOIDCASTER 2.0 • SECTOR {currentSectorId} DE 3
       </footer>
     </div>
   );
