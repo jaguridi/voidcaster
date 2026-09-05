@@ -1,4 +1,5 @@
 /** Original code-native vector illustrations. No remote images, fonts or random gameplay state. */
+import { enemyIllustration } from './enemyIllustrations';
 const memo = new Map<string, string>();
 export function signalArt(category: string, id: string): string {
   const key = `${category}:${id}`;
@@ -15,6 +16,7 @@ export function signalArt(category: string, id: string): string {
     '<path d="M129 59H191L199 97 188 112 219 128 224 175H187L180 145H140L133 175H96L101 128 132 112 121 97Z"/><path d="M131 81H190L183 94H138Z" fill="ACCENT"/><path d="M142 117H178V142H142Z" fill="#283a41"/><path d="M148 127H172" stroke="ACCENT" stroke-width="5"/>',
     '<path d="M119 74H200V167H119Z"/><path d="M132 59H187V181H132Z"/><path d="M102 89H216V152H102Z"/><rect x="133" y="90" width="54" height="61" fill="#0a1419"/><path d="M145 122 156 106 169 133 180 116" fill="none" stroke="ACCENT" stroke-width="4"/>'
   ];
+  if (category === 'enemies') figures[family] = enemyIllustration(id) ?? figures[family];
   const stars = Array.from({ length: 24 }, (_, i) => `<rect x="${(hash + i * 73) % 320}" y="${(hash + i * 41) % 240}" width="${i % 6 === 0 ? 2 : 1}" height="1" fill="#91a9ac" opacity="${0.2 + (i % 3) * 0.15}"/>`).join('');
   const isScene = category === 'sectors' || category === 'events' || category === 'bridge';
   const scene = `<circle cx="199" cy="102" r="62" fill="#0c1119" stroke="${color}" stroke-width="2"/><ellipse cx="199" cy="102" rx="103" ry="20" fill="none" stroke="${color}" opacity=".45" transform="rotate(-23 199 102)"/><circle cx="199" cy="102" r="45" fill="#06090e"/><path d="M0 178 35 178 35 147 74 147 74 181 102 181 102 164 137 164 137 218 173 218 173 201 232 201 232 178 270 178 270 199 320 199V240H0Z" fill="#0e1c22" stroke="#2b4147"/><path d="M37 152H64M109 174H128M241 185H260" stroke="${color}" stroke-width="3"/><path d="M0 222 96 190 158 222 260 190 320 217" fill="none" stroke="#3b555d"/>`;

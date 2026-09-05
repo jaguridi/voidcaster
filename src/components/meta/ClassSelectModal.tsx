@@ -22,7 +22,7 @@ export function ClassSelectModal() {
   const history = readRunHistory();
   const numericSeed = seedText.trim() ? (/^\d+$/.test(seedText.trim()) ? Number(seedText) >>> 0 : hashSeed(seedText.trim())) : undefined;
   return <main className="bridge-shell">
-    <header className="bridge-header"><span className="signal-label">Registro de expedición / 02.0</span><button className="quiet-button" onClick={openQuantumModal}>Terminal cuántico · {metaState.voidShards} esquirlas</button></header>
+    <header className="bridge-header"><span className="signal-label">Registro de expedición / 02.1</span><button className="quiet-button" onClick={openQuantumModal}>Terminal cuántico · {metaState.voidShards} esquirlas</button></header>
     <div className="bridge-layout">
       <section className="bridge-window">
         <div className="signal-label">Última transmisión · 03:17:09</div>

@@ -359,7 +359,7 @@ export const SectorMapView: React.FC = () => {
 
       {/* Footer Lore Status */}
       <footer className="relative z-10 text-center text-[11px] font-mono text-slate-500">
-        VOIDCASTER 2.0 • SECTOR {currentSectorId} DE 3
+        VOIDCASTER 2.1 • SECTOR {currentSectorId} DE 3
       </footer>
     </div>
   );

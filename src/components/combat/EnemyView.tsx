@@ -360,8 +360,9 @@ export const EnemyView: React.FC<EnemyViewProps> = ({
           {enemy.name}
         </h3>
         {!compact && (
-          <p className="text-[10px] font-mono text-slate-400 truncate">{enemy.title}</p>
-        )}
+            <p className="text-[10px] font-mono text-slate-400 truncate">{enemy.title}</p>
+          )}
+          {compact && <p className="enemy-role">{enemy.isBoss ? 'Jefe' : enemy.title.split(' — ')[0]}</p>}
         {phaseName && (
           <p
             className={`inline-flex items-center gap-0.5 mt-0.5 px-1 rounded border border-amber-500/50 bg-amber-950/60 text-amber-300 font-mono font-bold truncate max-w-full ${

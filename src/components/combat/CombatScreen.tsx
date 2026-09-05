@@ -1,6 +1,7 @@
 import React from 'react';
 import { useGame } from '../../engine/GameContext';
 import { EnemyView } from './EnemyView';
+import { TacticalBrief } from './TacticalBrief';
 import { PlayerRig } from './PlayerRig';
 import { HandView } from './HandView';
 import { ParticleCanvas } from './ParticleCanvas';
@@ -216,6 +217,7 @@ export const CombatScreen: React.FC = () => {
 
           <button
             onClick={openImplantsModal}
+            aria-label="Ver implantes y talentos"
             className="flex items-center gap-0.5 px-1.5 py-1 rounded bg-slate-900 border border-slate-700 hover:border-cyan-400 text-[10px] font-mono text-slate-300 transition"
             title="Ver implantes y talentos"
           >
@@ -269,6 +271,8 @@ export const CombatScreen: React.FC = () => {
         </div>
       </section>
 
+      {!isCombatOver && <TacticalBrief enemies={enemies} />}
+
       {/* Dynamic Combat Log Toast Banner */}
       {combatLog.length > 0 && (
         <div
@@ -294,6 +298,7 @@ export const CombatScreen: React.FC = () => {
           <p>Energía {actionPreview.energyDelta > 0 ? '+' : ''}{actionPreview.energyDelta} · HP {actionPreview.hpDelta > 0 ? '+' : ''}{actionPreview.hpDelta} · escudo {actionPreview.shieldDelta > 0 ? '+' : ''}{actionPreview.shieldDelta}</p>
           {actionPreview.targets.filter(t => t.hpLoss || t.shieldLoss || t.cloakSpent).map((t, i) => <p key={i}>{t.name}: {t.hpLoss >= 0 ? `${t.hpLoss} HP de daño` : `${-t.hpLoss} HP recuperados`}{t.shieldLoss ? ` · ${Math.abs(t.shieldLoss)} escudo ${t.shieldLoss > 0 ? 'perdido' : 'ganado'}` : ''}{t.cloakSpent ? ` · ${Math.abs(t.cloakSpent)} Camuflaje ${t.cloakSpent > 0 ? 'consumido' : 'ganado'}` : ''}</p>)}
           <p>{armedCard.description}</p>
+          {!!actionPreview.resonanceActivations.length && <p>Activará: {[...new Set(actionPreview.resonanceActivations.map(key => implants.find(i => i.id === key.split(':')[0])?.name).filter(Boolean))].join(', ')}.</p>}
           <p className={actionPreview.result === 'DEFEAT' ? 'lethal' : ''}>{actionPreview.result === 'DEFEAT' ? 'Este coste es letal: perderás la incursión.' : actionPreview.result === 'VICTORY' ? 'Esta acción despeja la zona.' : actionPreview.kills ? `${actionPreview.kills} enemigo(s) neutralizado(s).` : ''}</p>
           <div className="action-buttons"><button autoFocus className="signal-button" onClick={() => { playCard(armedCard.id, selectedTargetId ?? undefined); setArmedId(null); }}>Ejecutar carta</button><button className="quiet-button" onClick={() => setArmedId(null)}>Cancelar selección</button></div>
         </section>}

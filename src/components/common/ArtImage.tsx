@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 /**
  * VOIDCASTER v4 — graceful art loader (SPEC-v4 §6, owner: UI).
@@ -64,11 +64,11 @@ export const ArtImage: React.FC<ArtImageProps> = ({
   // Bumping this re-evaluates the candidate list after an error.
   const [attempt, setAttempt] = useState(0);
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
 
   // A new candidate list (different card / enemy) restarts the resolution.
   useEffect(() => {
     setAttempt(0);
-    setLoadedSrc(null);
   }, [key]);
 
   const src = useMemo(
@@ -78,6 +78,12 @@ export const ArtImage: React.FC<ArtImageProps> = ({
     [key, attempt]
   );
 
+  // Data URLs and cached images may finish before the first effect runs.
+  // Never erase a successful onLoad merely because the source key just mounted.
+  useEffect(() => {
+    if (src && imageRef.current?.complete && imageRef.current.naturalWidth > 0) setLoadedSrc(src);
+  }, [src]);
+
   if (!src) return <>{fallback}</>;
 
   const isLoaded = loadedSrc === src;
@@ -86,6 +92,7 @@ export const ArtImage: React.FC<ArtImageProps> = ({
     <>
       {!isLoaded && fallback}
       <img
+        ref={imageRef}
         key={src}
         src={src}
         alt={alt}
