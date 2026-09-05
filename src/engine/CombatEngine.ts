@@ -239,6 +239,7 @@ export class CombatEngine {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
   private resolvingAction = false;
+  private hitAudit = { blocked: 0, hpLoss: 0 };
 
   constructor(opts: CombatEngineOptions) {
     if (opts.silent) {
@@ -1398,6 +1399,8 @@ export class CombatEngine {
       hpDamage = dmg - absorbed;
     }
     hpDamage = Math.min(hpDamage, this.state.playerHp);
+    this.hitAudit.blocked += absorbed;
+    this.hitAudit.hpLoss += hpDamage;
 
     if (hpDamage > 0) {
       this.state.playerHp = Math.max(0, this.state.playerHp - hpDamage);
@@ -1831,10 +1834,21 @@ export class CombatEngine {
    * list, so the second attacker only sees what the first one left behind.
    */
   public getIntentPreviews(): IntentPreview[] {
-    const defence = this.defenceBudget();
+    const copy = this.copyForPreview();
     return this.state.enemies
       .filter(enemy => enemy.hp > 0)
-      .map(enemy => this.buildIntentPreview(enemy, defence));
+      .map(original => {
+        const enemy = copy.state.enemies.find(e => e.instanceId === original.instanceId);
+        const preview = copy.buildIntentPreview(enemy ?? original, copy.defenceBudget());
+        copy.hitAudit = { blocked: 0, hpLoss: 0 };
+        const hpBefore = copy.state.playerHp;
+        // Malware changes future draws, never this phase's attacks. Skipping its
+        // insertion here also avoids consuming the global card-instance counter.
+        if (enemy && !copy.state.isCombatOver && enemy.currentIntent.type !== 'MALWARE') copy.enemyAct(enemy);
+        preview.blocked = copy.hitAudit.blocked;
+        preview.hpLoss = Math.max(0, hpBefore - copy.state.playerHp);
+        return preview;
+      });
   }
 
   /**
@@ -2038,9 +2052,7 @@ export class CombatEngine {
   public previewCard(cardId: string, targetId?: string) {
     const snapshot = this.getSnapshot();
     const before = snapshot.state;
-    const copy = new CombatEngine({ snapshot, silent: true, characterClass: before.characterClass,
-      deck: [], enemies: [], implants: [], talents: [], currentHp: before.playerHp,
-      maxHp: before.playerMaxHp, rng: createRng(before.seed), onStateChange: () => undefined });
+    const copy = this.copyForPreview();
     copy.playCard(cardId, targetId);
     const after = copy.getState();
     return {
@@ -2054,5 +2066,12 @@ export class CombatEngine {
         return { name: e.name, hpLoss: e.hp - next.hp, shieldLoss: e.shield - next.shield, cloakSpent: (e.statuses.CLOAK ?? 0) - (next.statuses.CLOAK ?? 0) };
       })
     };
+  }
+
+  private copyForPreview() {
+    const state = this.state;
+    return new CombatEngine({ snapshot: this.getSnapshot(), silent: true, characterClass: state.characterClass,
+      deck: [], enemies: [], implants: [], talents: [], currentHp: state.playerHp,
+      maxHp: state.playerMaxHp, rng: createRng(state.seed), onStateChange: () => undefined });
   }
 }

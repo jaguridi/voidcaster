@@ -4,7 +4,7 @@ import { createRng } from '../src/engine/rng';
 import { CHARACTER_CLASSES } from '../src/data/classes';
 import { createCardInstance, reserveCardInstanceIds } from '../src/data/cards';
 import { createEnemyInstance } from '../src/data/enemies';
-import { RESONANCES, cardTags, pactOffers } from '../src/data/resonances';
+import { RESONANCES, cardTags, pactOffers, resonanceReadiness } from '../src/data/resonances';
 import { parseRunSave } from '../src/engine/saveValidation';
 import { ParticleFX } from '../src/fx/ParticleSystem';
 import type { Card, Enemy, CyberwareImplant } from '../src/types/game';
@@ -131,6 +131,29 @@ test('FX stay bounded and clear completely on unmount', () => {
   for (let i = 0; i < 300; i++) { ParticleFX.spawnImpactSparks(50, 50, '#fff', 5000); ParticleFX.addDamageText(50, 50, 1, 'NORMAL'); ParticleFX.spawnLaserBeam(0, 0, 10, 10); }
   const d = ParticleFX.getDiagnostics(); assert.ok(d.particles <= 512); assert.ok(d.texts <= 40); assert.ok(d.beams <= 24);
   ParticleFX.setCanvas(null); assert.deepEqual(ParticleFX.getDiagnostics(), { particles: 0, texts: 0, beams: 0, running: false });
+});
+test('Forecast resolves allied buffs before the next enemy attacks, without mutating live state', () => {
+  const support = enemy(); support.currentIntent = support.intentSequence[0] = { type: 'BUFF', statusType: 'OVERCLOCK', statusValue: 5, buffAllies: true, description: 'Coordinación', icon: 'Cpu', color: '#fff' };
+  const attacker = { ...enemy(), instanceId: 'B#1' }; const e = engine([], 0, [support, attacker]);
+  const before = JSON.stringify(e.getSnapshot()); const preview = e.getIntentPreviews();
+  assert.equal(preview[1].hpLoss, 8); assert.equal(JSON.stringify(e.getSnapshot()), before); e.endTurn(true); assert.equal(e.getState().playerHp, 62);
+});
+test('Forecast includes reactive shields gained between hits', () => {
+  const armor: CyberwareImplant = { id: 'ARMOR', name: 'Reactive', description: '', rarity: 'RARE', icon: 'Shield', trigger: 'ON_TAKE_DAMAGE', effectId: 'DAMAGE_TO_SHIELD', value: 5 };
+  const attacker = enemy(); attacker.currentIntent = attacker.intentSequence[0] = { ...attacker.currentIntent, hits: 3 };
+  const e = engine([armor], 0, [attacker]); const preview = e.getIntentPreviews()[0]; e.endTurn(true);
+  assert.equal(preview.hpLoss, 70 - e.getState().playerHp);
+  assert.equal(preview.hpLoss, 4); assert.equal(preview.blocked, 5);
+});
+test('Build advice distinguishes trigger requirements from cards that only benefit', () => {
+  const attack = createCardInstance('KINETIC_STRIKE');
+  const archive = RESONANCES.find(r => r.id === 'NULL_ARCHIVE')!;
+  assert.match(resonanceReadiness(archive, [attack]), /Activadores: Purga 0/);
+  assert.match(resonanceReadiness(archive, [{ ...attack, keywords: ['PURGE'] }]), /Activadores: Purga 1/);
+  assert.match(resonanceReadiness(archive, [{ ...attack, type: 'MALWARE', keywords: ['PURGE'] }]), /Activadores: Purga 0/);
+  const prism = RESONANCES.find(r => r.id === 'PRISM_ARRAY')!;
+  const advice = resonanceReadiness(prism, [{ ...attack, type: 'PROTOCOL' }]);
+  assert.match(advice, /Protocolo 1/); assert.match(advice, /EMP: 0/);
 });
 console.log(`Voidcaster 2.0: ${passed} passed, ${failed} failed`);
 process.exitCode = failed ? 1 : 0;

@@ -70,6 +70,28 @@ export function matchingResonances(card: Card, implants: CyberwareImplant[]): Re
     .filter(r => r.buildTags.some(t => tags.includes(t)));
 }
 
+/** Trigger prerequisites, separate from tags that merely benefit from an effect. */
+export function resonanceReadiness(resonance: Resonance, deck: Card[]): string {
+  const count = (tag: string) => deck.filter(card => cardTags(card).some(t => t === tag)).length;
+  const label = (tag: string) => TAG_LABELS[tag as CardTag] ?? tag;
+  return resonance.resonanceRules.map(rule => {
+    const parts: string[] = [];
+    if (rule.tag) {
+      const n = count(rule.tag);
+      parts.push(`Activadores: ${label(rule.tag)} ${n}.`);
+      if (!n) parts.push(`Necesitas una carta con ${label(rule.tag)}.`);
+    }
+    if (rule.targetStatus) {
+      const n = count(rule.targetStatus);
+      parts.push(`Fuentes en cartas de ${label(rule.targetStatus)}: ${n}.`);
+      if (!n) parts.push('Necesitas aplicar ese estado por otra vía o adquirir una fuente.');
+    }
+    if (rule.event === 'KILL') parts.push('Se activa al eliminar al objetivo con ese estado.');
+    if (rule.attackNumber) parts.push(`Requiere jugar ${rule.attackNumber} ataques en el mismo turno.`);
+    return parts.join(' ');
+  }).join(' ');
+}
+
 export function exposureEpilogue(exposure: number): string {
   return [
     'El registro de salida contiene una sola firma: la tuya. Por primera vez desde el abordaje, la radio guarda silencio.',
