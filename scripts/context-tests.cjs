@@ -36,6 +36,14 @@ test('Actions outside their screen do not grant cards, talents or free upgrades'
   assert.equal(value.upgradeCardInDeck(value.deck[0].id, true), false);
   value.claimCardReward(value.deck[0]); value.chooseTalent('MAX_HP_UP'); render(); assert.equal(value.deck.length, before);
 });
+test('First visible pact offers stay frozen across deck changes and reload', () => {
+  restoreFixture({ floor: 3, floorChoices: [], activeNodeId: null, combatSnapshot: null, screen: 'SECTOR_MAP' });
+  const ids = value.pactChoices.map(r => r.id);
+  assert.equal(save().storyFlags.pactOffersSector1, ids.join(','));
+  restoreFixture({ deck: [{ ...value.deck[0], keywords: ['PURGE'] }] });
+  assert.deepEqual(value.pactChoices.map(r => r.id), ids);
+  mount().resumeSavedRun(); render(); assert.deepEqual(value.pactChoices.map(r => r.id), ids);
+});
 test('Pacts are saved, have one choice per sector and survive remount', () => {
   restoreFixture({ floor: 3, floorChoices: [], activeNodeId: null, combatSnapshot: null, screen: 'SECTOR_MAP' });
   const offered = value.pactChoices[0]; assert.ok(offered); value.resolvePact(offered.id); value.resolvePact(offered.id); render();

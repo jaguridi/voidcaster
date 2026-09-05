@@ -4,7 +4,9 @@ import { createRng } from '../src/engine/rng';
 import { CHARACTER_CLASSES } from '../src/data/classes';
 import { createCardInstance, reserveCardInstanceIds } from '../src/data/cards';
 import { createEnemyInstance } from '../src/data/enemies';
-import { RESONANCES, cardTags, pactOffers, resonanceReadiness } from '../src/data/resonances';
+import { RESONANCES, cardTags, pactOffers, resonanceReadiness, analyzeResonance } from '../src/data/resonances';
+import { WEAPONS } from '../src/data/weapons';
+import { buildCardBonus, buildWeaponBonus, buildAction } from './build-policy';
 import { parseRunSave } from '../src/engine/saveValidation';
 import { ParticleFX } from '../src/fx/ParticleSystem';
 import type { Card, Enemy, CyberwareImplant } from '../src/types/game';
@@ -154,6 +156,53 @@ test('Build advice distinguishes trigger requirements from cards that only benef
   const prism = RESONANCES.find(r => r.id === 'PRISM_ARRAY')!;
   const advice = resonanceReadiness(prism, [{ ...attack, type: 'PROTOCOL' }]);
   assert.match(advice, /Protocolo 1/); assert.match(advice, /EMP: 0/);
+});
+test('Adaptive offers fix seed 4242 across 10000 seeded class cases', () => {
+  for (const cls of CHARACTER_CLASSES) {
+    const loadout = { deck: cls.startingDeck.map(id => createCardInstance(id)), weapon: cls.weapon };
+    for (let seed = 0; seed < 2500; seed++) {
+      const offers = pactOffers(seed, 1, [], loadout);
+      assert.equal(new Set(offers.map(r => r.id)).size, 2);
+      assert.equal(analyzeResonance(offers[0], loadout).ready, true);
+    }
+  }
+  const loadout = { deck: CHARACTER_CLASSES[0].startingDeck.map(id => createCardInstance(id)), weapon: WEAPONS.GAUSS_SIDEARM };
+  assert.equal(pactOffers(4242, 1, [], loadout)[0].id, 'ECHO_LENS');
+  const ids = pactOffers(4242, 1, [], loadout).map(r => r.id);
+  assert.deepEqual(pactOffers(4242, 1, [], { deck: [] }, ids).map(r => r.id), ids);
+  assert.ok(!pactOffers(1, 2, ['ECHO_LENS'], loadout).some(r => r.id === 'ECHO_LENS'));
+});
+test('Weapons and drones supply statuses; amplifiers never masquerade as sources', () => {
+  const ash = RESONANCES.find(r => r.id === 'ASH_CONVERTER')!;
+  const shield = { ...createCardInstance('KINETIC_STRIKE'), shield: 5 };
+  assert.equal(analyzeResonance(ash, { deck: [shield], weapon: WEAPONS.PLASMA_CLAYMORE }).ready, true);
+  assert.equal(analyzeResonance(ash, { deck: [shield], talents: [{ id: 'AMP', name: 'Amp', description: '', icon: 'Flame', tier: 1, effectId: 'BURN_AMPLIFY', value: 1 }] }).ready, false);
+  const drone = { ...shield, type: 'DEPLOYABLE' as const, shield: 0, deployable: { name: 'Heat drone', icon: 'Bot', turns: 2, targetStatusPerTurn: { type: 'BURN' as const, value: 2 } } };
+  assert.equal(analyzeResonance(ash, { deck: [shield, drone] }).ready, true);
+  const echo = RESONANCES[0];
+  assert.equal(analyzeResonance(echo, { deck: [shield], weapon: WEAPONS.GAUSS_SIDEARM }).ready, false);
+});
+test('Resonance telemetry survives resume and previews leave its totals untouched', () => {
+  const e = engine(resonance('ECHO_LENS')); play(e); play(e);
+  assert.equal(e.getState().resonanceStats?.ECHO_LENS.activations, 1);
+  assert.equal(e.getState().resonanceStats?.ECHO_LENS.damage, 5);
+  const restored = engine([], 0, [], e.getSnapshot());
+  const c = card(restored); const before = JSON.stringify(restored.getState().resonanceStats);
+  restored.previewCard(c.id); assert.equal(JSON.stringify(restored.getState().resonanceStats), before);
+  restored.endTurn(true); play(restored); play(restored);
+  assert.equal(restored.getState().resonanceStats?.ECHO_LENS.activations, 2);
+});
+test('Build policy values missing sources and executes an available resonance', () => {
+  const loadout = { deck: [createCardInstance('KINETIC_STRIKE')], implants: resonance('PRISM_ARRAY'), weapon: WEAPONS.GAUSS_SIDEARM };
+  const source = { ...createCardInstance('KINETIC_STRIKE'), statusesApplied: [{ type: 'SHOCK' as const, value: 1 }] };
+  assert.ok(buildCardBonus(source, loadout) > buildCardBonus(createCardInstance('KINETIC_STRIKE'), loadout));
+  assert.ok(buildWeaponBonus(WEAPONS.TESLA_DISRUPTOR, loadout) > buildWeaponBonus(WEAPONS.GAUSS_SIDEARM, loadout));
+  const e = engine(resonance('PRISM_ARRAY')); e.getState().enemies[0].statuses.SHOCK = 1;
+  card(e, { type: 'PROTOCOL', shield: 4 }); // Its damage consumes the last EMP before the resonance.
+  assert.equal(buildAction(e), null);
+  const trigger = card(e, { type: 'PROTOCOL', damage: 0, shield: 4 }); const action = buildAction(e); assert.ok(action);
+  assert.equal(action.cardId, trigger.id);
+  e.playCard(action.cardId, action.targetId); assert.equal(e.getState().resonanceStats?.PRISM_ARRAY.activations, 1);
 });
 console.log(`Voidcaster 2.0: ${passed} passed, ${failed} failed`);
 process.exitCode = failed ? 1 : 0;

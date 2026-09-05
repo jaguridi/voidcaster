@@ -37,10 +37,11 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-import { CombatEngine, IntentPreview } from '../src/engine/CombatEngine';
+import { CombatEngine, IntentPreview, type ResonanceStats } from '../src/engine/CombatEngine';
 import { Rng, createRng, hashSeed } from '../src/engine/rng';
 import { ParticleFX } from '../src/fx/ParticleSystem';
-import { pactOffers, cardTags, getExposure } from '../src/data/resonances';
+import { pactOffers, cardTags, getExposure, analyzeResonance, type ResonanceLoadout } from '../src/data/resonances';
+import { buildAction, buildCardBonus, buildWeaponBonus } from './build-policy';
 
 import { CHARACTER_CLASSES } from '../src/data/classes';
 import { createCardInstance, upgradeCard } from '../src/data/cards';
@@ -126,6 +127,8 @@ type PolicyName = 'prudent' | 'sweep';
 
 interface Options {
   pacts: boolean;
+  pactMode: 'legacy' | 'adaptive';
+  buildAware: boolean;
   runs: number;
   classes: string[];
   corruptions: number[];
@@ -196,6 +199,8 @@ function parseArgs(argv: string[]): Options {
   return {
     runs: Math.max(1, Math.round(num('runs', 100))),
     pacts: flag('pacts'),
+    pactMode: str('pact-mode', 'adaptive') === 'legacy' ? 'legacy' : 'adaptive',
+    buildAware: flag('build-aware'),
     classes: classes.length > 0 ? classes : CHARACTER_CLASSES.map(c => c.id),
     corruptions: corruptions.length > 0 ? corruptions : [0, 2, 5],
     policies: policies.length > 0 ? policies : ['prudent', 'sweep'],
@@ -263,6 +268,7 @@ const RETAIN_BONUS = 1.0;
 
 export interface CardUtilityContext {
   primaryEnergy?: EnergyType;
+  loadout?: () => ResonanceLoadout;
 }
 
 /**
@@ -371,7 +377,7 @@ export function cardUtility(card: Card, ctx: CardUtilityContext = {}): number {
     else if (card.energyType !== 'NEUTRAL') utility *= 0.9;
   }
 
-  return utility;
+  return utility + (ctx.loadout ? buildCardBonus(card, ctx.loadout()) : 0);
 }
 
 function deckAverageUtility(deck: Card[], ctx: CardUtilityContext): number {
@@ -997,7 +1003,7 @@ function biggestAttacker(engine: CombatEngine, plan: TurnPlan): string | undefin
 
 const MAX_ACTIONS_PER_TURN = 60;
 
-function botTurn(engine: CombatEngine): void {
+function botTurn(engine: CombatEngine, buildAware = false): void {
   const shieldEnergySpent = { value: 0 };
   let guard = 0;
 
@@ -1018,7 +1024,7 @@ function botTurn(engine: CombatEngine): void {
       if (progressed) continue;
     }
 
-    const action = decideSingleAction(engine, plan, shieldEnergySpent);
+    const action = (buildAware ? buildAction(engine) : null) ?? decideSingleAction(engine, plan, shieldEnergySpent);
     if (!action) return;
     if (!executeAction(engine, action)) return;
   }
@@ -1060,6 +1066,11 @@ interface FightRecord {
 }
 
 interface RunResult {
+  pactDecisions: { sector: number; offers: string[]; chosen: string | null; ready: boolean; reason: string }[];
+  resonanceStats: Record<string, ResonanceStats>;
+  cardsRemoved: number;
+  creditsSpent: number;
+  unplayedCards: number;
   classId: string;
   corruption: number;
   policy: PolicyName;
@@ -1150,6 +1161,8 @@ function newDeckCard(state: RunState, baseId: string, level: number = 0): Card {
 
 interface SimConfig {
   pacts?: boolean;
+  pactMode?: 'legacy' | 'adaptive';
+  buildAware?: boolean;
   classId: string;
   corruption: number;
   policy: PolicyName;
@@ -1197,7 +1210,9 @@ export function simulateRun(cfg: SimConfig): RunResult {
     cardSerial: serial
   };
 
+  if (cfg.buildAware) state.utilityCtx.loadout = () => ({ deck: state.deck, weapon: state.cls.weapon, implants: state.implants, talents: state.talents });
   const result: RunResult = {
+    pactDecisions: [], resonanceStats: {}, cardsRemoved: 0, creditsSpent: 0, unplayedCards: 0,
     classId: cls.id,
     corruption: cfg.corruption,
     policy: cfg.policy,
@@ -1239,9 +1254,15 @@ export function simulateRun(cfg: SimConfig): RunResult {
     for (let floor = 1; floor <= FLOORS_PER_SECTOR; floor++) {
       state.floor = floor;
       if (cfg.pacts && floor === 3) {
-        const offers = pactOffers(state.seed, sectorId, state.implants.map(i => i.id));
+        const loadout = { deck: state.deck, weapon: state.cls.weapon, implants: state.implants, talents: state.talents };
+        const offers = pactOffers(state.seed, sectorId, state.implants.map(i => i.id), cfg.pactMode === 'legacy' ? undefined : loadout);
         const score = (r: typeof offers[number]) => state.deck.filter(c => r.buildTags.some(t => cardTags(c).includes(t))).length;
-        const chosen = [...offers].sort((a, b) => score(b) - score(a))[0];
+        const ranked = [...offers].sort((a, b) => score(b) - score(a));
+        const compatible = ranked.filter(r => analyzeResonance(r, loadout).ready);
+        const chosen = cfg.buildAware ? (state.hp / state.maxHp >= .4 ? compatible[0] : undefined) : ranked[0];
+        result.pactDecisions.push({ sector: sectorId, offers: offers.map(r => r.id), chosen: chosen?.id ?? null,
+          ready: offers.some(r => analyzeResonance(r, loadout).ready),
+          reason: chosen ? 'accepted' : state.hp / state.maxHp < .4 ? 'low_hp' : 'missing_prerequisite' });
         if (chosen) { state.implants.push(chosen); state.flags.voidExposure = getExposure(state.flags) + 1; }
         state.flags[`pactSector${sectorId}`] = true;
       }
@@ -1409,13 +1430,18 @@ function runCombatNode(state: RunState, node: SectorNode, result: RunResult, cfg
       censored = true;
       break;
     }
-    botTurn(engine);
+    botTurn(engine, cfg.buildAware);
     rounds++;
     if (engine.getState().isCombatOver) break;
+    result.unplayedCards += engine.getState().hand.filter(c => c.type !== 'MALWARE').length;
     engine.endTurn(true);
   }
 
   const s = engine.getState();
+  for (const [id, stats] of Object.entries(s.resonanceStats ?? {})) {
+    const total = result.resonanceStats[id] ?? (result.resonanceStats[id] = { activations: 0, damage: 0, shield: 0, energy: 0, cardsDrawn: 0, droneTurns: 0 });
+    for (const key of Object.keys(stats) as (keyof ResonanceStats)[]) total[key] += stats[key];
+  }
   state.hp = s.playerHp;
   result.totalTurns += rounds;
 
@@ -1660,12 +1686,24 @@ function runRestNode(state: RunState): void {
 }
 
 function runMerchantNode(state: RunState, node: SectorNode, result: RunResult): void {
+  const creditsBefore = state.credits;
   const inventory = generateShopInventory(
     nodeRng(state, node.id, 'shop'),
     state.classId,
     state.implants.map(i => i.id),
     state.cls.weapon.id
   );
+
+  if (state.utilityCtx.loadout && state.deck.length > 5) {
+    const cost = priceOf(45, state.corruption);
+    const avg = deckAverageUtility(state.deck, state.utilityCtx);
+    const worst = [...state.deck].sort((a, b) => cardUtility(a, state.utilityCtx) - cardUtility(b, state.utilityCtx))[0];
+    if (state.credits >= cost && (worst.type === 'MALWARE' || cardUtility(worst, state.utilityCtx) < avg * .5)) {
+      state.deck = state.deck.filter(c => c.id !== worst.id);
+      state.credits -= cost;
+      result.cardsRemoved++;
+    }
+  }
 
   // 1. One card upgrade.
   const upgradeCost = priceOf(UPGRADE_COST, state.corruption);
@@ -1709,6 +1747,7 @@ function runMerchantNode(state: RunState, node: SectorNode, result: RunResult): 
   //      reasonably work through the tabs: sharpen the best attack, reroll the
   //      dead weight, then consider the weapon on offer.
   runForge(state, node, inventory.weapon ?? null, result);
+  result.creditsSpent += creditsBefore - state.credits;
 }
 
 // ----------------------------------------------------------------------------
@@ -1779,7 +1818,9 @@ function runForge(state: RunState, node: SectorNode, weaponOffer: Weapon | null,
   //    damage per energy (a pure shield/status weapon never wins this test).
   if (weaponOffer) {
     const cost = priceOf(weaponOffer.costInShop ?? DEFAULT_WEAPON_COST, state.corruption);
-    if (state.credits >= cost && damagePerEnergy(weaponOffer) > damagePerEnergy(state.cls.weapon)) {
+    const loadout = state.utilityCtx.loadout?.();
+    const weaponValue = (w: Weapon) => damagePerEnergy(w) + (loadout ? buildWeaponBonus(w, loadout) + (w.shield ?? 0) * .4 : 0);
+    if (state.credits >= cost && weaponValue(weaponOffer) > weaponValue(state.cls.weapon)) {
       state.credits -= cost;
       state.cls = { ...state.cls, weapon: { ...weaponOffer, currentCooldown: 0 } };
       result.weaponsBought += 1;
@@ -2287,6 +2328,8 @@ function main(): void {
         for (let runIndex = 0; runIndex < opts.runs; runIndex++) {
           const r = simulateRun({
             pacts: opts.pacts,
+            pactMode: opts.pactMode,
+            buildAware: opts.buildAware,
             classId,
             corruption,
             policy,
@@ -2326,6 +2369,8 @@ function main(): void {
       generatedAt: new Date().toISOString(),
       options: {
         pacts: opts.pacts,
+        pactMode: opts.pactMode,
+        buildAware: opts.buildAware,
         runs: opts.runs,
         classes: opts.classes,
         corruptions: opts.corruptions,

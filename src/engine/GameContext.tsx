@@ -1911,13 +1911,26 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setScreen('CLASS_SELECT');
   };
 
+  const pactKey = `pactOffersSector${currentSectorId}`;
+  const frozenPacts = typeof storyFlags[pactKey] === 'string' ? String(storyFlags[pactKey]).split(',') : undefined;
   const pactChoices = screen === 'SECTOR_MAP' && currentFloor >= 3 && currentFloor < 6 && !storyFlags[`pactSector${currentSectorId}`]
-    ? rollPacts(seed, currentSectorId, implants.map(i => i.id)) : [];
+    ? rollPacts(seed, currentSectorId, implants.map(i => i.id), { deck, weapon: selectedClass?.weapon, talents, implants }, frozenPacts) : [];
+  // Freeze the first visible offer. Later purchases, rewards and reloads cannot reroll it.
+  useEffect(() => {
+    if (!pactChoices.length || frozenPacts) return;
+    const flags = { ...storyFlagsRef.current, [pactKey]: pactChoices.map(r => r.id).join(',') };
+    storyFlagsRef.current = flags;
+    setStoryFlags(flags);
+    persistActiveRun('SECTOR_MAP', { storyFlags: flags });
+  }, [screen, currentFloor, currentSectorId, seed, storyFlags, deck, selectedClass, talents, implants]);
   const resolvePact = (implantId: string | null) => {
     if (screenRef.current !== 'SECTOR_MAP' || floorRef.current < 3 || floorRef.current >= 6) return;
     const flag = `pactSector${sectorIdRef.current}`;
     if (storyFlagsRef.current[flag]) return;
-    const offers = rollPacts(seedRef.current, sectorIdRef.current, implantsRef.current.map(i => i.id));
+    const savedIds = storyFlagsRef.current[`pactOffersSector${sectorIdRef.current}`];
+    const offers = rollPacts(seedRef.current, sectorIdRef.current, implantsRef.current.map(i => i.id),
+      { deck: deckRef.current, weapon: selectedClassRef.current?.weapon, talents: talentsRef.current, implants: implantsRef.current },
+      typeof savedIds === 'string' ? savedIds.split(',') : undefined);
     const chosen = offers.find(i => i.id === implantId);
     if (implantId && !chosen) return;
     const flags: StoryFlags = { ...storyFlagsRef.current, [flag]: true,

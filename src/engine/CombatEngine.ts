@@ -71,9 +71,20 @@ interface DefenceBudget {
   shock: number;
 }
 
+export interface ResonanceStats {
+  activations: number;
+  damage: number;
+  shield: number;
+  energy: number;
+  cardsDrawn: number;
+  droneTurns: number;
+}
+
 export interface CombatState {
   voidExposure?: number;
   resonanceCounts?: Record<string, number>;
+  /** Cumulative within this combat; serialized so reloading never resets diagnostics. */
+  resonanceStats?: Record<string, ResonanceStats>;
   isPlayerTurn: boolean;
   turnNumber: number;
   playerHp: number;
@@ -2005,22 +2016,44 @@ export class CombatEngine {
         if (rule.attackNumber && this.state.attacksPlayedThisTurn !== rule.attackNumber) continue;
         if (rule.targetStatus && !(target?.statuses[rule.targetStatus])) continue;
         counts[key] = (counts[key] ?? 0) + 1;
+        const stats = this.state.resonanceStats ?? (this.state.resonanceStats = {});
+        const record = stats[implant.id] ?? (stats[implant.id] = { activations: 0, damage: 0, shield: 0, energy: 0, cardsDrawn: 0, droneTurns: 0 });
+        record.activations++;
         this.addLog(`Resonancia [${implant.name}]: activada (${counts[key]}/${rule.limitPerTurn}).`);
         for (const effect of rule.effects) {
           switch (effect.kind) {
-            case 'DAMAGE':
+            case 'DAMAGE': {
+              const before = this.totalDamageDealt;
               for (const e of (effect.all ? [...this.state.enemies] : target ? [target] : []))
                 this.applyDamageToEnemy(e, effect.value, { source: 'PASSIVE', pierce: effect.pierce, isHit: true, label: implant.name });
+              record.damage += this.totalDamageDealt - before;
               break;
+            }
             case 'STATUS':
               if (effect.self) this.applyStatusToPlayer(effect.type, effect.value);
               else for (const e of (effect.all ? [...this.state.enemies] : target ? [target] : []))
                 if (this.isAlive(e)) this.applyStatusToEnemy(e, effect.type, effect.value, 'PASSIVE');
               break;
-            case 'SHIELD': this.gainShield(effect.value, implant.name); break;
-            case 'DRAW': this.drawCards(effect.value); break;
-            case 'ENERGY': this.state.energy += effect.value; break;
-            case 'EXTEND_DRONES': for (const unit of this.state.deployables) unit.turnsLeft = Math.min(6, unit.turnsLeft + effect.value); break;
+            case 'SHIELD': {
+              const before = this.state.playerShield;
+              this.gainShield(effect.value, implant.name);
+              record.shield += this.state.playerShield - before;
+              break;
+            }
+            case 'DRAW': {
+              const before = this.state.hand.length;
+              this.drawCards(effect.value);
+              record.cardsDrawn += Math.max(0, this.state.hand.length - before);
+              break;
+            }
+            case 'ENERGY': this.state.energy += effect.value; record.energy += effect.value; break;
+            case 'EXTEND_DRONES':
+              for (const unit of this.state.deployables) {
+                const before = unit.turnsLeft;
+                unit.turnsLeft = Math.min(6, unit.turnsLeft + effect.value);
+                record.droneTurns += unit.turnsLeft - before;
+              }
+              break;
             case 'SPREAD_CORROSION':
               for (const e of [...this.state.enemies]) this.applyStatusToEnemy(e, 'CORROSION', Math.min(effect.value, target?.statuses.CORROSION ?? 0), 'PASSIVE');
               break;
@@ -2060,6 +2093,7 @@ export class CombatEngine {
       shieldDelta: after.playerShield - before.playerShield,
       energyDelta: after.energy - before.energy,
       kills: after.defeatedEnemies.length - before.defeatedEnemies.length,
+      resonanceActivations: Object.entries(after.resonanceCounts ?? {}).filter(([key, n]) => n > (before.resonanceCounts?.[key] ?? 0)).map(([key]) => key),
       result: after.result,
       targets: before.enemies.map(e => {
         const next = [...after.enemies, ...after.defeatedEnemies].find(n => n.instanceId === e.instanceId)!;
