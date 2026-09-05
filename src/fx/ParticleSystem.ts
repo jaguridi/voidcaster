@@ -59,6 +59,7 @@ interface ResolvedPoint {
 /** Attribute-value escape for `[data-enemy-id="…"]` selectors. */
 const escapeAttrValue = (value: string): string => value.replace(/["\\]/g, '\\$&');
 
+import { getPreferences } from '../engine/preferences';
 class ParticleFXEngine {
   private floatingTexts: FloatingText[] = [];
   private particles: Particle[] = [];
@@ -75,6 +76,9 @@ class ParticleFXEngine {
     } else {
       this.stopLoop();
       this.ctx = null;
+      this.floatingTexts = [];
+      this.particles = [];
+      this.beams = [];
     }
   }
 
@@ -187,6 +191,9 @@ class ParticleFXEngine {
         break;
     }
 
+    if (!this.canvas || !getPreferences().motion) return;
+    if (this.floatingTexts.length >= 40) this.floatingTexts.shift();
+    this.startLoop();
     this.floatingTexts.push({
       id: Math.random().toString(36).substring(7),
       x: x + (Math.random() * 40 - 20),
@@ -207,6 +214,9 @@ class ParticleFXEngine {
   }
 
   public spawnImpactSparks(x: number, y: number, color: string, count: number = 14) {
+    if (!this.canvas || !getPreferences().motion) return;
+    count = Math.min(count, 512 - this.particles.length);
+    this.startLoop();
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = 2 + Math.random() * 5;
@@ -231,6 +241,8 @@ class ParticleFXEngine {
     anchor?: FXAnchor
   ) {
     const point = this.resolveAnchor(anchor, x, y);
+    if (!this.canvas || !getPreferences().motion || this.particles.length >= 512) return;
+    this.startLoop();
     this.particles.push({
       x: point.x,
       y: point.y,
@@ -255,6 +267,9 @@ class ParticleFXEngine {
   ) {
     const from = this.resolveAnchor(startAnchor, startX, startY);
     const to = this.resolveAnchor(endAnchor, endX, endY);
+    if (!this.canvas || !getPreferences().motion) return;
+    if (this.beams.length >= 24) this.beams.shift();
+    this.startLoop();
     this.beams.push({
       startX: from.x,
       startY: from.y,
@@ -272,7 +287,11 @@ class ParticleFXEngine {
     if (this.animFrameId !== null) return;
     const loop = () => {
       this.updateAndRender();
-      this.animFrameId = requestAnimationFrame(loop);
+      if (this.beams.length || this.particles.length || this.floatingTexts.length) this.animFrameId = requestAnimationFrame(loop);
+      else {
+        this.ctx?.clearRect(0, 0, this.canvas?.width ?? 0, this.canvas?.height ?? 0);
+        this.animFrameId = null;
+      }
     };
     this.animFrameId = requestAnimationFrame(loop);
   }
@@ -282,6 +301,10 @@ class ParticleFXEngine {
       cancelAnimationFrame(this.animFrameId);
       this.animFrameId = null;
     }
+  }
+
+  public getDiagnostics() {
+    return { particles: this.particles.length, texts: this.floatingTexts.length, beams: this.beams.length, running: this.animFrameId !== null };
   }
 
   private updateAndRender() {

@@ -1680,6 +1680,14 @@ export const CARD_DATABASE: Record<string, Card> = CARD_SPECS.reduce(
 /** Monotonic counter — card instance ids must be deterministic (no Math.random). */
 let cardInstanceCounter = 0;
 
+/** Reserve restored IDs before shops, draws or rewards create another copy. */
+export function reserveCardInstanceIds(cards: Card[]) {
+  for (const card of cards) {
+    const suffix = /#(\d+)$/.exec(card.id);
+    if (suffix) cardInstanceCounter = Math.max(cardInstanceCounter, Number(suffix[1]));
+  }
+}
+
 /** Upgrade deltas per level (SPEC §5): strictly additive, never multiplicative. */
 const UPGRADE_DAMAGE = 3;   // per hit
 const UPGRADE_SHIELD = 3;

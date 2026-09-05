@@ -2,7 +2,10 @@
  * Procedural Cyberpunk / Sci-Fi Audio Synthesizer using Web Audio API.
  * Guarantees zero-latency, 100% reliable sound effects without any external network assets.
  */
+import { getPreferences } from '../engine/preferences';
 class SoundFXEngine {
+  private master: GainNode | null = null;
+  private volume = getPreferences().volume;
   private ctx: AudioContext | null = null;
   private isMuted: boolean = false;
   private ambientOsc: OscillatorNode | null = null;
@@ -15,6 +18,9 @@ class SoundFXEngine {
       const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
+        this.master = this.ctx!.createGain();
+        this.master.gain.value = this.volume;
+        this.master.connect(this.ctx!.destination);
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
@@ -35,8 +41,14 @@ class SoundFXEngine {
     return this.isMuted;
   }
 
+  public setVolume(volume: number) {
+    this.volume = Math.min(1, Math.max(0, volume));
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime, 0.025);
+  }
+
   public toggleMute(): boolean {
     this.setMuted(!this.isMuted);
+    this.setVolume(this.volume);
     return this.isMuted;
   }
 
@@ -58,7 +70,7 @@ class SoundFXEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.master ?? this.ctx.destination);
 
     osc.start(t);
     osc.stop(t + 0.16);
@@ -83,7 +95,7 @@ class SoundFXEngine {
     oscGain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
 
     osc.connect(oscGain);
-    oscGain.connect(this.ctx.destination);
+    oscGain.connect(this.master ?? this.ctx.destination);
 
     // Noise buffer for blast crunch
     const bufferSize = this.ctx.sampleRate * 0.25;
@@ -107,7 +119,7 @@ class SoundFXEngine {
 
     noise.connect(filter);
     filter.connect(noiseGain);
-    noiseGain.connect(this.ctx.destination);
+    noiseGain.connect(this.master ?? this.ctx.destination);
 
     osc.start(t);
     osc.stop(t + 0.36);
@@ -140,7 +152,7 @@ class SoundFXEngine {
 
     osc1.connect(gain);
     osc2.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.master ?? this.ctx.destination);
 
     osc1.start(t);
     osc2.start(t);
@@ -168,7 +180,7 @@ class SoundFXEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.master ?? this.ctx.destination);
 
     osc.start(t);
     osc.stop(t + 0.19);
@@ -204,7 +216,7 @@ class SoundFXEngine {
 
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.master ?? this.ctx.destination);
 
     noise.start(t);
     noise.stop(t + 0.13);
@@ -228,7 +240,7 @@ class SoundFXEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.master ?? this.ctx.destination);
 
     osc.start(t);
     osc.stop(t + 0.04);
@@ -254,7 +266,7 @@ class SoundFXEngine {
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.master ?? this.ctx.destination);
 
       osc.start(t);
       osc.stop(t + 0.19);
@@ -279,7 +291,7 @@ class SoundFXEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.master ?? this.ctx.destination);
 
     osc.start(t);
     osc.stop(t + 0.26);
@@ -303,7 +315,7 @@ class SoundFXEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.master ?? this.ctx.destination);
 
     osc.start(t);
     osc.stop(t + 0.16);
@@ -326,7 +338,7 @@ class SoundFXEngine {
       gain.gain.setValueAtTime(0.2, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.master ?? this.ctx.destination);
       osc.start(t);
       osc.stop(t + 0.45);
     });
@@ -349,7 +361,7 @@ class SoundFXEngine {
       gain.gain.setValueAtTime(0.18, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.master ?? this.ctx.destination);
       osc.start(t);
       osc.stop(t + 0.38);
     });
@@ -379,7 +391,7 @@ class SoundFXEngine {
       gain.gain.setValueAtTime(0.035, this.ctx.currentTime);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.master ?? this.ctx.destination);
       osc.start();
 
       this.ambientOsc = osc;
@@ -440,7 +452,7 @@ class SoundFXEngine {
 
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.master ?? this.ctx.destination);
 
     noise.start(t);
     noise.stop(t + 0.19);
@@ -466,7 +478,7 @@ class SoundFXEngine {
     buzzGain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
 
     buzz.connect(buzzGain);
-    buzzGain.connect(this.ctx.destination);
+    buzzGain.connect(this.master ?? this.ctx.destination);
 
     // Dry mechanical click that lands with the buzz (the "latch").
     const click = this.ctx.createOscillator();
@@ -478,7 +490,7 @@ class SoundFXEngine {
     clickGain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
 
     click.connect(clickGain);
-    clickGain.connect(this.ctx.destination);
+    clickGain.connect(this.master ?? this.ctx.destination);
 
     buzz.start(t);
     buzz.stop(t + 0.25);
@@ -512,7 +524,7 @@ class SoundFXEngine {
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.16);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.master ?? this.ctx.destination);
       osc.start(start);
       osc.stop(start + 0.17);
     }
@@ -540,7 +552,7 @@ class SoundFXEngine {
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.master ?? this.ctx.destination);
       osc.start(start);
       osc.stop(start + 0.23);
     });
@@ -565,7 +577,7 @@ class SoundFXEngine {
     subGain.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
 
     sub.connect(subGain);
-    subGain.connect(this.ctx.destination);
+    subGain.connect(this.master ?? this.ctx.destination);
 
     // Tail: detuned minor-second drone that hangs after the hit.
     const droneA = this.ctx.createOscillator();
@@ -588,7 +600,7 @@ class SoundFXEngine {
     droneA.connect(droneFilter);
     droneB.connect(droneFilter);
     droneFilter.connect(droneGain);
-    droneGain.connect(this.ctx.destination);
+    droneGain.connect(this.master ?? this.ctx.destination);
 
     sub.start(t);
     sub.stop(t + 1.15);

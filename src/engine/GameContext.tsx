@@ -40,7 +40,7 @@ import {
   Weapon
 } from '../types/game';
 import { CHARACTER_CLASSES } from '../data/classes';
-import { createCardInstance, upgradeCard } from '../data/cards';
+import { createCardInstance, upgradeCard, reserveCardInstanceIds } from '../data/cards';
 import { IMPLANTS_DATABASE } from '../data/implants';
 import { STORY_EVENTS } from '../data/events';
 import { SECTORS, generateFloorChoices } from '../data/sectors';
@@ -62,11 +62,15 @@ import {
 } from '../data/enchantments';
 import { flagConditionHolds } from '../data/story';
 import { WEAPONS } from '../data/weapons';
-import { TALENTS, XP_THRESHOLDS, MAX_LEVEL, getLevelForXp, rollTalentChoices } from '../data/talents';
+import { XP_THRESHOLDS, MAX_LEVEL, getLevelForXp, rollTalentChoices } from '../data/talents';
 import { generateCardRewards, generateShopInventory, generateImplantChoices } from '../data/rewards';
-import { CombatEngine, CombatState } from './CombatEngine';
+import { CombatEngine, CombatState, CombatSnapshot } from './CombatEngine';
 import { Rng, createRng, hashSeed, randomRunSeed } from './rng';
 import { SoundFX } from '../audio/SoundFX';
+import { getExposure, pactOffers as rollPacts, Resonance } from '../data/resonances';
+import { recordRun } from './runHistory';
+import { parseRunSave } from './saveValidation';
+import { META_UPGRADES_DATABASE } from '../data/metaUpgrades';
 
 interface GameContextType {
   screen: GameScreen;
@@ -83,6 +87,9 @@ interface GameContextType {
 
   /** Run seed: every procedural roll of this run derives from it. */
   seed: number;
+  voidExposure: number;
+  pactChoices: Resonance[];
+  resolvePact: (implantId: string | null) => void;
 
   /** v4 (SPEC §3): persistent story state of the Echo-4 chain. */
   storyFlags: StoryFlags;
@@ -138,11 +145,12 @@ interface GameContextType {
   // Auto-Save / Resume
   hasSavedRun: boolean;
   savedRunData: ActiveRunSaveData | null;
+  saveWarning: string | null;
   resumeSavedRun: () => void;
   abandonSavedRun: () => void;
 
   // Actions
-  startRun: (classId: string, level?: number) => void;
+  startRun: (classId: string, level?: number, customSeed?: number) => void;
   selectNode: (node: SectorNode) => void;
   advanceToNextFloor: () => void;
   selectTarget: (instanceId: string) => void;
@@ -282,18 +290,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   // Saved Run (v1 saves are dropped on load)
+  const [saveWarning, setSaveWarning] = useState<string | null>(null);
   const [savedRunData, setSavedRunData] = useState<ActiveRunSaveData | null>(() => {
     try {
       localStorage.removeItem(LEGACY_SAVE_RUN_STORAGE_KEY);
       const saved = localStorage.getItem(SAVE_RUN_STORAGE_KEY);
       if (!saved) return null;
-      const parsed = JSON.parse(saved) as ActiveRunSaveData;
-      if (!parsed || parsed.version !== 2) {
-        localStorage.removeItem(SAVE_RUN_STORAGE_KEY);
-        return null;
-      }
-      return parsed;
-    } catch {
+      return parseRunSave(saved);
+    } catch (error) {
+      setSaveWarning(error instanceof Error ? error.message : 'No se pudo leer la partida guardada.');
       return null;
     }
   });
@@ -333,6 +338,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const hasRestActionTakenRef = useRef<boolean>(false);
   const victoryProcessedRef = useRef<boolean>(false);
   const combatRewardsRef = useRef<{ credits: number; xp: number } | null>(null);
+  const metaStateRef = useRef(metaState);
+  useEffect(() => { metaStateRef.current = metaState; }, [metaState]);
 
   useEffect(() => { selectedClassRef.current = selectedClass; }, [selectedClass]);
   useEffect(() => { deckRef.current = deck; }, [deck]);
@@ -443,11 +450,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // --------------------------------------------------------------------------
 
   const persistActiveRun = (customScreen?: GameScreen, overrides?: Partial<ActiveRunSaveData>) => {
+    if (runOverProcessedRef.current) return;
     const activeClass = overrides?.selectedClass ?? selectedClassRef.current ?? selectedClass;
     if (!activeClass) return;
     try {
       const saveData: ActiveRunSaveData = {
         version: 2,
+        restActionTaken: hasRestActionTakenRef.current,
+        combatSnapshot: (customScreen || overrides?.screen || screenRef.current) === 'COMBAT'
+          ? combatEngineRef.current?.getSnapshot() ?? null : null,
         screen: customScreen || overrides?.screen || screenRef.current,
         classId: activeClass.id,
         selectedClass: activeClass,
@@ -486,8 +497,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         alert: overrides?.alert ?? alertRef.current
       };
       localStorage.setItem(SAVE_RUN_STORAGE_KEY, JSON.stringify(saveData));
+      setSaveWarning(null);
       setSavedRunData(saveData);
     } catch (e) {
+      setSaveWarning('No se puede guardar en este navegador. Libera espacio o permite el almacenamiento antes de cerrar la partida.');
       console.warn('Could not save active run:', e);
     }
   };
@@ -501,17 +514,19 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const buyMetaUpgrade = (upgradeId: string, cost: number): boolean => {
-    if (metaState.voidShards < cost) {
+  const buyMetaUpgrade = (upgradeId: string, _cost: number): boolean => {
+    const upgrade = META_UPGRADES_DATABASE.find(u => u.id === upgradeId);
+    const current = metaStateRef.current;
+    const currentLvl = current.upgrades[upgradeId] || 0;
+    if (!upgrade || currentLvl >= upgrade.maxLevel) return false;
+    const cost = Math.round(upgrade.cost * (1 + currentLvl * 0.75));
+    if (current.voidShards < cost) {
       SoundFX.errorBuzz();
       return false;
     }
-    const currentLvl = metaState.upgrades[upgradeId] || 0;
-    setMetaState(prev => ({
-      ...prev,
-      voidShards: prev.voidShards - cost,
-      upgrades: { ...prev.upgrades, [upgradeId]: currentLvl + 1 }
-    }));
+    const next = { ...current, voidShards: current.voidShards - cost, upgrades: { ...current.upgrades, [upgradeId]: currentLvl + 1 } };
+    metaStateRef.current = next;
+    setMetaState(next);
     SoundFX.heal();
     return true;
   };
@@ -540,9 +555,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     enemies: Enemy[],
     nodeId: string,
     sectorId: number,
-    floor: number
+    floor: number,
+    snapshot?: CombatSnapshot
   ): CombatEngine => {
-    const engine = new CombatEngine({
+    combatEngineRef.current?.dispose();
+    let engine: CombatEngine | null = null;
+    engine = new CombatEngine({
+      snapshot,
+      voidExposure: getExposure(storyFlagsRef.current),
       characterClass: cls,
       deck: deckRef.current,
       enemies,
@@ -565,6 +585,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (newState.isCombatOver && newState.result === 'DEFEAT') {
           handleGameOver();
         }
+        if (engine && combatEngineRef.current === engine && !runOverProcessedRef.current) {
+          persistActiveRun('COMBAT');
+        }
       }
     });
     return engine;
@@ -574,7 +597,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     encounter: EncounterDefinition,
     nodeId: string,
     sectorId: number,
-    floor: number
+    floor: number,
+    snapshot?: CombatSnapshot
   ) => {
     // `encounter` is already the flag-resolved definition (see resolveEncounterForFlags).
     const enemies = instantiateEncounter(
@@ -590,11 +614,18 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     combatRewardsRef.current = null;
     setCombatRewards(null);
 
-    const engine = buildCombatEngine(selectedClassRef.current!, enemies, nodeId, sectorId, floor);
+    const engine = buildCombatEngine(selectedClassRef.current!, enemies, nodeId, sectorId, floor, snapshot);
     setCombatEngine(engine);
     combatEngineRef.current = engine;
     setCombatState({ ...engine.getState() });
     setScreen('COMBAT');
+    screenRef.current = 'COMBAT';
+    if (engine.getState().result === 'VICTORY') {
+      const rewards = computeCombatRewards(engine.getState());
+      combatRewardsRef.current = rewards;
+      setCombatRewards(rewards);
+    }
+    engine.resumePendingPhase();
   };
 
   // --------------------------------------------------------------------------
@@ -604,6 +635,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const resumeSavedRun = () => {
     if (!savedRunData || savedRunData.version !== 2) return;
     const data = savedRunData;
+    const combatCards = data.combatSnapshot?.state;
+    reserveCardInstanceIds([
+      ...data.deck, ...(data.cardRewardChoices ?? []), ...(data.shopInventory?.cards ?? []),
+      ...(combatCards ? [...combatCards.hand, ...combatCards.drawPile, ...combatCards.discardPile, ...combatCards.exhaustPile] : [])
+    ]);
     const cls: CharacterClass = data.selectedClass
       ? JSON.parse(JSON.stringify(data.selectedClass))
       : JSON.parse(
@@ -671,7 +707,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setActiveNodeId(data.activeNodeId || null);
     activeNodeIdRef.current = data.activeNodeId || null;
     runOverProcessedRef.current = false;
-    hasRestActionTakenRef.current = false;
+    hasRestActionTakenRef.current = data.restActionTaken ?? false;
 
     SoundFX.click();
     SoundFX.startAmbientDrone();
@@ -681,7 +717,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (data.screen === 'COMBAT' && data.currentEncounterId && data.activeNodeId) {
       const encounter = resolveEncounterForFlags(data.currentEncounterId);
       if (encounter) {
-        startCombat(encounter, data.activeNodeId, data.sectorId, data.floor);
+        startCombat(encounter, data.activeNodeId, data.sectorId, data.floor, data.combatSnapshot ?? undefined);
         return;
       }
     }
@@ -721,12 +757,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     SoundFX.click();
   };
 
-  const startRun = (classId: string, level: number = corruptionLevel) => {
+  const startRun = (classId: string, level: number = corruptionLevel, customSeed?: number) => {
+    combatEngineRef.current?.dispose();
     clearActiveRun();
     const templateClass = CHARACTER_CLASSES.find(c => c.id === classId) || CHARACTER_CLASSES[0];
     const chosenClass: CharacterClass = JSON.parse(JSON.stringify(templateClass));
 
-    const runSeed = randomRunSeed();
+    const runSeed = customSeed === undefined ? randomRunSeed() : customSeed >>> 0;
     setSeed(runSeed);
     seedRef.current = runSeed;
 
@@ -761,7 +798,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       initialImplants.push({
         id: 'RESERVE_CELL',
         name: 'Célula de Reserva Cuántica',
-        description: '+1 de Energía en el Turno 1 de cada combate.',
+        description: `+${metaState.upgrades.RESERVE_CELL || 1} de Energía en el Turno 1 de cada combate.`,
+        value: metaState.upgrades.RESERVE_CELL || 1,
         rarity: 'RARE',
         icon: 'Zap',
         trigger: 'TURN_START',
@@ -873,6 +911,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const awardVoidShards = (isVictory: boolean) => {
+    recordRun({ date: new Date().toISOString(), seed: seedRef.current, className: selectedClassRef.current?.name ?? '',
+      corruption: corruptionLevelRef.current, exposure: getExposure(storyFlagsRef.current), sector: sectorIdRef.current,
+      floor: floorRef.current, victory: isVictory, turns: statsRef.current.turnsTaken,
+      implants: implantsRef.current.map(i => i.name), cause: isVictory ? 'Singularidad sellada.' : (combatEngineRef.current?.getState().combatLog.slice(1, 3).reverse().join(' ') ?? 'Sistemas colapsados.') });
     const mult = CORRUPTION_LEVELS.find(c => c.level === corruptionLevelRef.current)?.shardMultiplier || 1.0;
     const s = statsRef.current;
     const baseShards =
@@ -889,9 +931,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const handleGameOver = () => {
     if (runOverProcessedRef.current) return;
     runOverProcessedRef.current = true;
+    const engine = combatEngineRef.current;
+    if (engine) {
+      statsRef.current = { ...statsRef.current,
+        damageDealt: statsRef.current.damageDealt + engine.getDamageDealt(),
+        enemiesDefeated: statsRef.current.enemiesDefeated + engine.getState().defeatedEnemies.filter(e => !e.isSummon).length };
+      setStats(statsRef.current);
+    }
     awardVoidShards(false);
     clearActiveRun();
-    setTimeout(() => setScreen('GAME_OVER'), 1200);
+    const defeatedSeed = seedRef.current;
+    setTimeout(() => { if (runOverProcessedRef.current && seedRef.current === defeatedSeed) setScreen('GAME_OVER'); }, 1200);
   };
 
   // --------------------------------------------------------------------------
@@ -931,6 +981,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // --------------------------------------------------------------------------
 
   const selectNode = (node: SectorNode) => {
+    const available = floorChoicesRef.current.find(n => n.id === node.id);
+    if (screenRef.current !== 'SECTOR_MAP' || !available || !available.isAvailable) return;
+    node = available;
     if (node.isCompleted || node.isLocked) return;
     if (!selectedClassRef.current) return;
     setActiveNodeId(node.id);
@@ -999,12 +1052,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const playCard = (cardId: string, targetId?: string) => {
     const engine = combatEngineRef.current;
     if (!engine) return;
+    const card = engine.getState().hand.find(c => c.id === cardId);
+    if (!card || !engine.canPlayCard(card)) return;
+    statsRef.current = { ...statsRef.current, cardsPlayed: statsRef.current.cardsPlayed + 1 };
+    setStats(statsRef.current);
     engine.playCard(cardId, targetId);
-    setStats(prev => {
-      const next = { ...prev, cardsPlayed: prev.cardsPlayed + 1 };
-      statsRef.current = next;
-      return next;
-    });
   };
 
   const useWeapon = (targetId?: string) => {
@@ -1013,13 +1065,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const endTurn = () => {
     const engine = combatEngineRef.current;
-    if (!engine) return;
+    if (!engine || !engine.getState().isPlayerTurn || engine.getState().isCombatOver) return;
+    statsRef.current = { ...statsRef.current, turnsTaken: statsRef.current.turnsTaken + 1 };
+    setStats(statsRef.current);
     engine.endTurn();
-    setStats(prev => {
-      const next = { ...prev, turnsTaken: prev.turnsTaken + 1 };
-      statsRef.current = next;
-      return next;
-    });
   };
 
   // --------------------------------------------------------------------------
@@ -1115,10 +1164,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   /** Picks (or skips, with null) the elite/boss implant. Does not close the reward screen. */
   const claimImplantReward = (implantId: string | null) => {
+    if (screenRef.current !== 'REWARD' || !implantRewardChoicesRef.current.length) return;
     SoundFX.click();
     if (implantId) {
       const implant =
-        implantRewardChoicesRef.current.find(i => i.id === implantId) || IMPLANTS_DATABASE[implantId];
+        implantRewardChoicesRef.current.find(i => i.id === implantId);
+      if (!implant) return;
       if (implant) acquireImplant(implant);
     }
     setImplantRewardChoices([]);
@@ -1175,7 +1226,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
    * so the LEVEL_UP screen can never soft-lock the run.
    */
   const chooseTalent = (talentId: string) => {
-    const talent = talentChoicesRef.current.find(t => t.id === talentId) || TALENTS[talentId];
+    if (screenRef.current !== 'LEVEL_UP' || pendingLevelUpsRef.current <= 0) return;
+    const talent = talentChoicesRef.current.find(t => t.id === talentId);
+    if (!talent && (talentId !== '' || talentChoicesRef.current.length > 0)) return;
+    talentChoicesRef.current = [];
     SoundFX.heal();
 
     let newTalents = talentsRef.current;
@@ -1219,6 +1273,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const claimCardReward = (card: Card) => {
+    if (screenRef.current !== 'REWARD' || implantRewardChoicesRef.current.length) return;
+    const offered = cardRewardChoicesRef.current.find(c => c.id === card.id);
+    if (!offered) return;
+    card = offered;
     SoundFX.click();
     const newCard = createCardInstance(card.baseId, card.level || 0);
     const newDeck = [...deckRef.current, newCard];
@@ -1228,6 +1286,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const skipReward = () => {
+    if (screenRef.current !== 'REWARD' || implantRewardChoicesRef.current.length || !cardRewardChoicesRef.current.length) return;
     SoundFX.click();
     finishRewardScreen();
   };
@@ -1405,6 +1464,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // --------------------------------------------------------------------------
 
   const resolveEventChoice = (option: StoryEventOption) => {
+    if (screenRef.current !== 'EVENT' || eventOutcomeRef.current !== null) return;
+    const actual = currentEventRef.current?.options.find(o => o.id === option.id);
+    if (!actual || (actual.requires && !flagConditionHolds(storyFlagsRef.current, actual.requires))) return;
+    option = actual;
+    if (option.check?.type === 'CREDITS' && creditsRef.current < option.check.value) return;
+    if (option.check?.type === 'HP_MIN' && playerHpRef.current < option.check.value) return;
+    if (option.check?.type === 'CLASS' && selectedClassRef.current?.id !== option.check.value) return;
     SoundFX.click();
     const eventRng = nodeRng(activeNodeIdRef.current ?? 'event', `event:${option.id}`);
     const isSuccess = eventRng.next() <= (option.successRate ?? 1.0);
@@ -1505,6 +1571,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // --------------------------------------------------------------------------
 
   const upgradeCardInDeck = (cardId: string, isFree: boolean = false): boolean => {
+    if (isFree ? screenRef.current !== 'REST' || hasRestActionTakenRef.current : screenRef.current !== 'MERCHANT') return false;
     const cardIndex = deckRef.current.findIndex(c => c.id === cardId);
     if (cardIndex === -1) return false;
 
@@ -1536,6 +1603,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const removeCardFromDeck = (cardId: string): boolean => {
+    if (screenRef.current !== 'MERCHANT') return false;
     if (deckRef.current.length <= 4) {
       SoundFX.errorBuzz();
       return false;
@@ -1561,6 +1629,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const buyCardInShop = (card: Card): boolean => {
+    if (screenRef.current !== 'MERCHANT') return false;
+    const offered = shopInventoryRef.current?.cards.find(c => c.id === card.id);
+    if (!offered) return false;
+    card = offered;
     let cost = card.costInShop || 40;
     if (corruptionLevelRef.current >= 3) cost = Math.round(cost * 1.3);
     if (creditsRef.current < cost) {
@@ -1591,6 +1663,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const buyImplantInShop = (implant: CyberwareImplant): boolean => {
+    if (screenRef.current !== 'MERCHANT') return false;
+    const offered = shopInventoryRef.current?.implants.find(i => i.id === implant.id);
+    if (!offered) return false;
+    implant = offered;
     let cost = implant.costInShop || 75;
     if (corruptionLevelRef.current >= 3) cost = Math.round(cost * 1.3);
     if (creditsRef.current < cost || implantsRef.current.some(i => i.id === implant.id)) {
@@ -1643,7 +1719,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const offers: EnchantmentDefinition[] = rollEnchantmentOffers(
-      nodeRng(activeNodeIdRef.current ?? 'forge', `enchant:${cardId}`),
+      nodeRng(activeNodeIdRef.current ?? 'forge', `enchant:${card.baseId}:${deckRef.current.findIndex(c => c.id === cardId)}`),
       card
     );
     if (inventory) {
@@ -1653,9 +1729,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         enchantOffers: { ...(base.enchantOffers ?? {}), [cardId]: offerIds }
       });
       shopInventoryRef.current = stamp(inventory);
+      const visitId = activeNodeIdRef.current;
       queueMicrotask(() => {
         const latest = shopInventoryRef.current;
-        if (!latest) return;
+        if (!latest || activeNodeIdRef.current !== visitId || screenRef.current !== 'MERCHANT') return;
         const merged = stamp(latest);
         shopInventoryRef.current = merged;
         setShopInventory(merged);
@@ -1667,6 +1744,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   /** Bakes one enchantment into a deck card. A card can only ever carry one. */
   const enchantCardInDeck = (cardId: string, enchantmentId: EnchantmentId): boolean => {
+    if (screenRef.current !== 'MERCHANT' || !getEnchantmentOffers(cardId).some(e => e.id === enchantmentId)) return false;
     const cardIndex = deckRef.current.findIndex(c => c.id === cardId);
     if (cardIndex === -1) {
       SoundFX.errorBuzz();
@@ -1703,6 +1781,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   /** Rerolls a deck card into a different card of the same rarity. */
   const transformCardInDeck = (cardId: string): boolean => {
+    if (screenRef.current !== 'MERCHANT') return false;
     const cardIndex = deckRef.current.findIndex(c => c.id === cardId);
     if (cardIndex === -1) {
       SoundFX.errorBuzz();
@@ -1715,7 +1794,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     const targetCard = deckRef.current[cardIndex];
     const transformed = transformCard(
-      nodeRng(activeNodeIdRef.current ?? 'forge', `transform:${cardId}`),
+      nodeRng(activeNodeIdRef.current ?? 'forge', `transform:${targetCard.baseId}:${cardIndex}`),
       targetCard,
       selectedClassRef.current?.id ?? 'CYBER_OPERATIVE'
     );
@@ -1800,6 +1879,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const restHeal = () => {
+    if (screenRef.current !== 'REST' || hasRestActionTakenRef.current) return;
     const healVal = Math.round(playerMaxHpRef.current * REST_HEAL_FRACTION);
     const newHp = Math.min(playerMaxHpRef.current, playerHpRef.current + healVal);
     hasRestActionTakenRef.current = true;
@@ -1826,8 +1906,32 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const restartRun = () => {
+    combatEngineRef.current?.dispose();
     clearActiveRun();
     setScreen('CLASS_SELECT');
+  };
+
+  const pactChoices = screen === 'SECTOR_MAP' && currentFloor >= 3 && currentFloor < 6 && !storyFlags[`pactSector${currentSectorId}`]
+    ? rollPacts(seed, currentSectorId, implants.map(i => i.id)) : [];
+  const resolvePact = (implantId: string | null) => {
+    if (screenRef.current !== 'SECTOR_MAP' || floorRef.current < 3 || floorRef.current >= 6) return;
+    const flag = `pactSector${sectorIdRef.current}`;
+    if (storyFlagsRef.current[flag]) return;
+    const offers = rollPacts(seedRef.current, sectorIdRef.current, implantsRef.current.map(i => i.id));
+    const chosen = offers.find(i => i.id === implantId);
+    if (implantId && !chosen) return;
+    const flags: StoryFlags = { ...storyFlagsRef.current, [flag]: true,
+      voidExposure: Math.min(3, getExposure(storyFlagsRef.current) + (chosen ? 1 : 0)) };
+    storyFlagsRef.current = flags;
+    setStoryFlags(flags);
+    if (chosen) {
+      implantsRef.current = [...implantsRef.current, chosen];
+      setImplants(implantsRef.current);
+      statsRef.current = { ...statsRef.current, implantsCollected: statsRef.current.implantsCollected + 1 };
+      setStats(statsRef.current);
+      SoundFX.shock();
+    } else SoundFX.click();
+    persistActiveRun('SECTOR_MAP');
   };
 
   const xpToNextLevel =
@@ -1853,6 +1957,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         corruptionLevel,
         setCorruptionLevel,
         seed,
+        voidExposure: getExposure(storyFlags),
+        pactChoices,
+        resolvePact,
         storyFlags,
         alert,
         xp,
@@ -1891,6 +1998,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         buyMetaUpgrade,
         hasSavedRun: !!savedRunData,
         savedRunData,
+        saveWarning,
         resumeSavedRun,
         abandonSavedRun,
         startRun,

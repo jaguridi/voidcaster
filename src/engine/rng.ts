@@ -6,6 +6,8 @@
 
 export interface Rng {
   readonly seed: number;
+  /** Internal cursor, persisted independently of the initial seed. */
+  getState(): number;
   /** Uniform float in [0, 1). */
   next(): number;
   /** Uniform integer in [min, max] (inclusive). */
@@ -33,8 +35,8 @@ export function hashSeed(...parts: (string | number)[]): number {
   return h >>> 0;
 }
 
-export function createRng(seed: number): Rng {
-  let state = seed >>> 0;
+export function createRng(seed: number, cursor: number = seed): Rng {
+  let state = cursor >>> 0;
 
   const next = (): number => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -46,6 +48,7 @@ export function createRng(seed: number): Rng {
 
   const rng: Rng = {
     seed: seed >>> 0,
+    getState: () => state,
     next,
     int(min, max) {
       const lo = Math.ceil(Math.min(min, max));

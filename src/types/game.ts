@@ -293,6 +293,7 @@ export interface EncounterDefinition {
 // ----------------------------------------------------------------------------
 
 export interface CyberwareImplant {
+  resonanceRules?: import('../data/resonances').ResonanceRule[];
   id: string;
   name: string;
   description: string;
@@ -514,6 +515,9 @@ export interface ShopInventory {
 
 export interface ActiveRunSaveData {
   version: 2;
+  /** Optional additive extension: older v2 saves restart their encounter once. */
+  combatSnapshot?: import('../engine/CombatEngine').CombatSnapshot | null;
+  restActionTaken?: boolean;
   screen: GameScreen;
   classId: string;
   selectedClass: CharacterClass;

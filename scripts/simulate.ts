@@ -40,6 +40,7 @@ import * as path from 'node:path';
 import { CombatEngine, IntentPreview } from '../src/engine/CombatEngine';
 import { Rng, createRng, hashSeed } from '../src/engine/rng';
 import { ParticleFX } from '../src/fx/ParticleSystem';
+import { pactOffers, cardTags, getExposure } from '../src/data/resonances';
 
 import { CHARACTER_CLASSES } from '../src/data/classes';
 import { createCardInstance, upgradeCard } from '../src/data/cards';
@@ -124,6 +125,7 @@ const DEFAULT_WEAPON_COST = 90;
 type PolicyName = 'prudent' | 'sweep';
 
 interface Options {
+  pacts: boolean;
   runs: number;
   classes: string[];
   corruptions: number[];
@@ -193,6 +195,7 @@ function parseArgs(argv: string[]): Options {
 
   return {
     runs: Math.max(1, Math.round(num('runs', 100))),
+    pacts: flag('pacts'),
     classes: classes.length > 0 ? classes : CHARACTER_CLASSES.map(c => c.id),
     corruptions: corruptions.length > 0 ? corruptions : [0, 2, 5],
     policies: policies.length > 0 ? policies : ['prudent', 'sweep'],
@@ -1146,6 +1149,7 @@ function newDeckCard(state: RunState, baseId: string, level: number = 0): Card {
 }
 
 interface SimConfig {
+  pacts?: boolean;
   classId: string;
   corruption: number;
   policy: PolicyName;
@@ -1234,6 +1238,13 @@ export function simulateRun(cfg: SimConfig): RunResult {
     }
     for (let floor = 1; floor <= FLOORS_PER_SECTOR; floor++) {
       state.floor = floor;
+      if (cfg.pacts && floor === 3) {
+        const offers = pactOffers(state.seed, sectorId, state.implants.map(i => i.id));
+        const score = (r: typeof offers[number]) => state.deck.filter(c => r.buildTags.some(t => cardTags(c).includes(t))).length;
+        const chosen = [...offers].sort((a, b) => score(b) - score(a))[0];
+        if (chosen) { state.implants.push(chosen); state.flags.voidExposure = getExposure(state.flags) + 1; }
+        state.flags[`pactSector${sectorId}`] = true;
+      }
       state.alertNodesThisFloor = 0;
       result.sector = sectorId;
       result.floor = floor;
@@ -1377,6 +1388,7 @@ function runCombatNode(state: RunState, node: SectorNode, result: RunResult, cfg
   );
 
   const engine = new CombatEngine({
+    voidExposure: getExposure(state.flags),
     characterClass: state.cls,
     deck: state.deck,
     enemies,
@@ -1719,7 +1731,7 @@ function runForge(state: RunState, node: SectorNode, weaponOffer: Weapon | null,
       .sort((a, b) => b.utility - a.utility);
 
     for (const entry of attacks) {
-      const offers = rollEnchantmentOffers(nodeRng(state, node.id, `enchant:${entry.card.id}`), entry.card);
+      const offers = rollEnchantmentOffers(nodeRng(state, node.id, `enchant:${entry.card.baseId}:${state.deck.findIndex(c => c.id === entry.card.id)}`), entry.card);
       if (offers.length === 0) continue;
 
       let best: { card: Card; utility: number } | null = null;
@@ -1750,7 +1762,7 @@ function runForge(state: RunState, node: SectorNode, weaponOffer: Weapon | null,
 
     if (worst && worst.utility < TRANSFORM_UTILITY_RATIO * avg) {
       const replacement = transformCard(
-        nodeRng(state, node.id, `transform:${worst.card.id}`),
+        nodeRng(state, node.id, `transform:${worst.card.baseId}:${state.deck.findIndex(c => c.id === worst.card.id)}`),
         worst.card,
         state.classId
       );
@@ -2274,6 +2286,7 @@ function main(): void {
         const runs: RunResult[] = [];
         for (let runIndex = 0; runIndex < opts.runs; runIndex++) {
           const r = simulateRun({
+            pacts: opts.pacts,
             classId,
             corruption,
             policy,
@@ -2312,6 +2325,7 @@ function main(): void {
     const payload = {
       generatedAt: new Date().toISOString(),
       options: {
+        pacts: opts.pacts,
         runs: opts.runs,
         classes: opts.classes,
         corruptions: opts.corruptions,

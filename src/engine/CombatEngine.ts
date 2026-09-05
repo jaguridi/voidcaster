@@ -22,10 +22,12 @@ import {
   Talent,
   Weapon
 } from '../types/game';
-import { Rng } from './rng';
+import { Rng, createRng } from './rng';
+import { getPreferences } from './preferences';
 import { ENEMY_DATABASE, createEnemyInstance } from '../data/enemies';
 import { CARD_DATABASE, STATUS_LABEL, createCardInstance } from '../data/cards';
 import { SoundFX } from '../audio/SoundFX';
+import { cardTags, ResonanceRule, EXPOSURE_COSTS } from '../data/resonances';
 import { ParticleFX, type FXAnchor } from '../fx/ParticleSystem';
 
 // ----------------------------------------------------------------------------
@@ -70,6 +72,8 @@ interface DefenceBudget {
 }
 
 export interface CombatState {
+  voidExposure?: number;
+  resonanceCounts?: Record<string, number>;
   isPlayerTurn: boolean;
   turnNumber: number;
   playerHp: number;
@@ -111,6 +115,9 @@ export interface CombatState {
 }
 
 export interface CombatEngineOptions {
+  silent?: boolean;
+  snapshot?: CombatSnapshot;
+  voidExposure?: number;
   characterClass: CharacterClass;
   deck: Card[];
   enemies: Enemy[];
@@ -120,6 +127,19 @@ export interface CombatEngineOptions {
   maxHp: number;
   rng: Rng;
   onStateChange: (state: CombatState) => void;
+}
+
+/** Only committed action boundaries are saved; no closures or timers. */
+export interface CombatSnapshot {
+  version: 1;
+  state: CombatState;
+  rngCursor: number;
+  summonCounter: number;
+  deployableCounter: number;
+  protocolPlayedThisTurn: boolean;
+  totalDamageDealt: number;
+  enemyLabelCounts: Record<string, number>;
+  pendingPhase: { actorIds: string[]; index: number; stage: 'ACTORS' | 'NEXT_TURN' } | null;
 }
 
 // ----------------------------------------------------------------------------
@@ -196,6 +216,8 @@ interface PlayerDamageOptions {
 }
 
 export class CombatEngine {
+  private sound = SoundFX;
+  private fx = ParticleFX;
   private state: CombatState;
   private onStateChange: (state: CombatState) => void;
   private rng: Rng;
@@ -213,10 +235,32 @@ export class CombatEngine {
   private protocolPlayedThisTurn = false;
   private totalDamageDealt = 0;
   private enemyLabelCounts: Record<string, number> = {};
+  private pendingPhase: CombatSnapshot['pendingPhase'] = null;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private disposed = false;
+  private resolvingAction = false;
 
   constructor(opts: CombatEngineOptions) {
+    if (opts.silent) {
+      this.sound = new Proxy(SoundFX, { get: () => () => undefined });
+      this.fx = new Proxy(ParticleFX, { get: () => () => undefined });
+    }
     this.onStateChange = opts.onStateChange;
     this.rng = opts.rng;
+
+    if (opts.snapshot) {
+      const saved: CombatSnapshot = JSON.parse(JSON.stringify(opts.snapshot));
+      this.state = saved.state;
+      this.rng = createRng(saved.state.seed, saved.rngCursor);
+      this.summonCounter = saved.summonCounter;
+      this.deployableCounter = saved.deployableCounter;
+      this.protocolPlayedThisTurn = saved.protocolPlayedThisTurn;
+      this.totalDamageDealt = saved.totalDamageDealt;
+      this.enemyLabelCounts = saved.enemyLabelCounts;
+      this.pendingPhase = saved.pendingPhase;
+      this.terminalEmitted = saved.state.isCombatOver;
+      return;
+    }
 
     const talents = [...opts.talents];
     const implants = [...opts.implants];
@@ -233,6 +277,8 @@ export class CombatEngine {
     const enemies = opts.enemies.map(e => this.cloneEnemy(e));
 
     this.state = {
+      voidExposure: Math.max(0, Math.min(3, opts.voidExposure ?? 0)),
+      resonanceCounts: {},
       isPlayerTurn: true,
       turnNumber: 1,
       playerHp: opts.currentHp,
@@ -276,6 +322,10 @@ export class CombatEngine {
 
     this.addLog(`=== Combate iniciado contra ${enemies.map(e => e.name).join(', ')} ===`);
     this.applyCombatStartEffects();
+    if ((this.state.voidExposure ?? 0) >= 1 && enemies[0]) {
+      enemies[0].statuses.CLOAK = (enemies[0].statuses.CLOAK ?? 0) + 1;
+      this.addLog(`[Contacto con el Vacío]: ${EXPOSURE_COSTS[1]}`);
+    }
     this.startPlayerTurn(true);
     // Guard against an empty roster (bad data): never hand the UI an unwinnable fight.
     this.checkCombatEnd();
@@ -404,7 +454,7 @@ export class CombatEngine {
     const target = this.state.enemies.find(e => e.instanceId === instanceId);
     if (!target) return;
     this.state.selectedTargetId = instanceId;
-    SoundFX.click();
+    this.sound.click();
     this.notify();
   }
 
@@ -461,6 +511,7 @@ export class CombatEngine {
     this.state.cardsPlayedThisTurn = 0;
     this.state.attacksPlayedThisTurn = 0;
     this.protocolPlayedThisTurn = false;
+    this.state.resonanceCounts = {};
 
     if (!isFirstTurn) {
       // 1. shield decay / retention
@@ -488,8 +539,9 @@ export class CombatEngine {
       this.addLog(`[Enfoque]: +${focus} de Energía este turno.`);
     }
     if (isFirstTurn && this.hasPassive('STARTING_ENERGY')) {
-      this.state.energy += 1;
-      this.addLog(`Implante [${this.passiveName('STARTING_ENERGY')}]: +1 de Energía en el turno 1.`);
+      const amount = Math.max(1, this.passiveValue('STARTING_ENERGY'));
+      this.state.energy += amount;
+      this.addLog(`Implante [${this.passiveName('STARTING_ENERGY')}]: +${amount} de Energía en el turno 1.`);
     }
     if (this.hasPassive('LOW_HP_ENERGY') && this.isLowHp()) {
       const bonus = Math.max(1, this.passiveValue('LOW_HP_ENERGY'));
@@ -532,6 +584,10 @@ export class CombatEngine {
     let cardsToDraw = BASE_DRAW + this.passiveValue('DRAW_UP');
     if (isFirstTurn && this.classId() === 'CYBER_OPERATIVE') cardsToDraw += 1;
     this.drawCards(cardsToDraw);
+    if ((this.state.voidExposure ?? 0) >= 2 && this.state.turnNumber % 3 === 0) {
+      this.state.discardPile.push(createCardInstance('MALWARE_OVERHEAT'));
+      this.addLog('[Eco invasor]: el Vacío introduce una Alerta de Sobrecalentamiento en el descarte.');
+    }
 
     // 8b. deployed units act (v4 spec §2), in deployment order
     this.resolveDeployables();
@@ -573,7 +629,7 @@ export class CombatEngine {
         drawn++;
       }
     }
-    if (drawn > 0) SoundFX.cardWhoosh();
+    if (drawn > 0) this.sound.cardWhoosh();
   }
 
   // --------------------------------------------------------------------------
@@ -596,7 +652,7 @@ export class CombatEngine {
   }
 
   public canPlayCard(card: Card): boolean {
-    if (!this.state.isPlayerTurn || this.state.isCombatOver) return false;
+    if (this.disposed || !this.state.isPlayerTurn || this.state.isCombatOver) return false;
     // Malware is dead weight unless the card can purge itself (data-driven).
     if (card.type === 'MALWARE' && !card.keywords?.includes('PURGE')) return false;
     return this.state.energy >= this.getCardEffectiveCost(card);
@@ -607,7 +663,7 @@ export class CombatEngine {
     if (cardIndex === -1) return;
     const card = this.state.hand[cardIndex];
     if (!this.canPlayCard(card)) {
-      SoundFX.errorBuzz();
+      this.sound.errorBuzz();
       return;
     }
 
@@ -636,6 +692,7 @@ export class CombatEngine {
     }
 
     this.addLog(`Juegas [${card.name}]${comboActive ? ' (COMBO activo)' : ''}.`);
+    this.resolvingAction = true;
 
     this.burnAppliedThisAction = false;
     this.killsThisAction = 0;
@@ -761,6 +818,7 @@ export class CombatEngine {
     }
 
     // 13. discard / exhaust
+    this.triggerResonances('CARD_PLAY', card, primary);
     if (card.keywords?.includes('PURGE')) {
       this.state.exhaustPile.push(card);
       this.addLog(`[${card.name}] se purga del combate.`);
@@ -769,19 +827,20 @@ export class CombatEngine {
     }
 
     this.ensureTarget();
+    this.resolvingAction = false;
     this.checkCombatEnd();
     this.notify();
   }
 
   private playCardSound(card: Card) {
     if (card.type === 'ATTACK') {
-      if (card.energyType === 'PLASMA') SoundFX.plasmaBlast();
-      else if (card.energyType === 'CYBER') SoundFX.shock();
-      else SoundFX.laser();
+      if (card.energyType === 'PLASMA') this.sound.plasmaBlast();
+      else if (card.energyType === 'CYBER') this.sound.shock();
+      else this.sound.laser();
     } else if (card.shield) {
-      SoundFX.shield();
+      this.sound.shield();
     } else {
-      SoundFX.click();
+      this.sound.click();
     }
   }
 
@@ -977,7 +1036,7 @@ export class CombatEngine {
     };
     this.state.deployables.push(unit);
     this.addLog(`Despliegas [${spec.name}] (${spec.turns} turnos).`);
-    SoundFX.deploy();
+    this.sound.deploy();
   }
 
   /**
@@ -1054,14 +1113,14 @@ export class CombatEngine {
   // --------------------------------------------------------------------------
 
   public canUseWeapon(): boolean {
-    if (!this.state.isPlayerTurn || this.state.isCombatOver) return false;
+    if (this.disposed || !this.state.isPlayerTurn || this.state.isCombatOver) return false;
     if (this.state.weapon.currentCooldown > 0) return false;
     return this.state.energy >= this.state.weapon.energyCost;
   }
 
   public useWeapon(targetId?: string) {
     if (!this.canUseWeapon()) {
-      SoundFX.errorBuzz();
+      this.sound.errorBuzz();
       return;
     }
     if (targetId && this.state.enemies.some(e => e.instanceId === targetId)) {
@@ -1069,6 +1128,7 @@ export class CombatEngine {
     }
 
     const weapon = this.state.weapon;
+    this.resolvingAction = true;
     this.state.energy -= weapon.energyCost;
     // Cooldown 0 = usable every turn, 1 = every other turn (decrements at turn start).
     weapon.currentCooldown = weapon.cooldown + 1;
@@ -1077,7 +1137,7 @@ export class CombatEngine {
     this.killsThisAction = 0;
 
     this.addLog(`Activas [${weapon.name}].`);
-    SoundFX.critHit();
+    this.sound.critHit();
 
     const target = this.resolveTarget(targetId);
     let hpDamage = 0;
@@ -1124,6 +1184,7 @@ export class CombatEngine {
     }
 
     this.ensureTarget();
+    this.resolvingAction = false;
     this.checkCombatEnd();
     this.notify();
   }
@@ -1139,9 +1200,9 @@ export class CombatEngine {
     const isHit = opts.isHit ?? true;
     if (isHit && (enemy.statuses.CLOAK || 0) > 0) {
       enemy.statuses.CLOAK = Math.max(0, (enemy.statuses.CLOAK || 1) - 1);
-      ParticleFX.addDamageText(this.enemyScreenX(enemy), 160, '0', 'EVADE', this.enemyAnchor(enemy));
+      this.fx.addDamageText(this.enemyScreenX(enemy), 160, '0', 'EVADE', this.enemyAnchor(enemy));
       this.addLog(`${this.label(enemy)} evade el impacto con Camuflaje.`);
-      SoundFX.evade();
+      this.sound.evade();
       return 0;
     }
 
@@ -1152,7 +1213,7 @@ export class CombatEngine {
       absorbed = Math.min(shieldBefore, remaining);
       enemy.shield = shieldBefore - absorbed;
       remaining -= absorbed;
-      ParticleFX.addDamageText(this.enemyScreenX(enemy), 145, absorbed, 'SHIELD', this.enemyAnchor(enemy), -18);
+      this.fx.addDamageText(this.enemyScreenX(enemy), 145, absorbed, 'SHIELD', this.enemyAnchor(enemy), -18);
       if (enemy.shield === 0 && shieldBefore > 0) {
         this.onEnemyShieldBroken(enemy);
       }
@@ -1163,7 +1224,7 @@ export class CombatEngine {
     if (hpDamage > 0) {
       enemy.hp -= hpDamage;
       this.totalDamageDealt += hpDamage;
-      ParticleFX.addDamageText(
+      this.fx.addDamageText(
         this.enemyScreenX(enemy),
         170,
         hpDamage,
@@ -1212,6 +1273,7 @@ export class CombatEngine {
     this.state.defeatedEnemies.push(enemy);
     this.killsThisAction++;
     this.addLog(`${this.label(enemy)} ha sido neutralizado.`);
+    this.triggerResonances('KILL', undefined, enemy);
 
     if (this.hasPassive('KILL_HEAL_ENERGY')) {
       const value = Math.max(1, this.passiveValue('KILL_HEAL_ENERGY'));
@@ -1244,6 +1306,10 @@ export class CombatEngine {
       enemy.hp <= enemy.phases[enemy.currentPhase + 1].hpThreshold * enemy.maxHp
     ) {
       enemy.currentPhase++;
+      if ((this.state.voidExposure ?? 0) >= 3 && enemy.isBoss) {
+        enemy.statuses.CLOAK = (enemy.statuses.CLOAK ?? 0) + 1;
+        this.addLog('[El Vacío te reconoce]: el jefe recupera 1 Camuflaje al cambiar de fase.');
+      }
       const phase = enemy.phases[enemy.currentPhase];
       // Phase arrays are per instance and already corruption-scaled: never rescale.
       enemy.intentSequence = phase.intentSequence;
@@ -1259,7 +1325,7 @@ export class CombatEngine {
       }
       this.addLog(`### ${this.label(enemy)} entra en fase: ${phase.name} ###`);
       if (phase.onEnterLog) this.addLog(phase.onEnterLog);
-      SoundFX.shock();
+      this.sound.shock();
     }
   }
 
@@ -1302,9 +1368,9 @@ export class CombatEngine {
 
     if (isHit && (this.state.playerStatuses.CLOAK || 0) > 0) {
       this.state.playerStatuses.CLOAK = Math.max(0, (this.state.playerStatuses.CLOAK || 1) - 1);
-      ParticleFX.addDamageText(200, 520, '0', 'EVADE', PLAYER_ANCHOR);
+      this.fx.addDamageText(200, 520, '0', 'EVADE', PLAYER_ANCHOR);
       this.addLog(`Evades el ataque de ${sourceName} con Camuflaje.`);
-      SoundFX.evade();
+      this.sound.evade();
       if (this.hasPassive('EVADE_DRAW')) {
         const value = Math.max(1, this.passiveValue('EVADE_DRAW'));
         this.addLog(`Talento [${this.passiveName('EVADE_DRAW')}]: robas ${value}.`);
@@ -1335,12 +1401,12 @@ export class CombatEngine {
 
     if (hpDamage > 0) {
       this.state.playerHp = Math.max(0, this.state.playerHp - hpDamage);
-      ParticleFX.addDamageText(200, 520, hpDamage, 'DAMAGE', PLAYER_ANCHOR, 10);
-      SoundFX.plasmaBlast();
+      this.fx.addDamageText(200, 520, hpDamage, 'DAMAGE', PLAYER_ANCHOR, 10);
+      this.sound.plasmaBlast();
     }
     if (absorbed > 0 && hpDamage === 0) {
-      ParticleFX.addDamageText(200, 500, absorbed, 'SHIELD', PLAYER_ANCHOR, -12);
-      SoundFX.shield();
+      this.fx.addDamageText(200, 500, absorbed, 'SHIELD', PLAYER_ANCHOR, -12);
+      this.sound.shield();
     }
 
     if (absorbed > 0 && hpDamage > 0) {
@@ -1406,15 +1472,15 @@ export class CombatEngine {
     this.addLog(
       `Implante [${this.passiveName('EMERGENCY_CLOAK')}]: sobrevives con ${this.state.playerHp} HP, +1 Camuflaje y +${EMERGENCY_CLOAK_SHIELD} de Escudo.`
     );
-    ParticleFX.addDamageText(200, 520, 'EMERGENCIA', 'HEAL', PLAYER_ANCHOR);
-    SoundFX.shield();
+    this.fx.addDamageText(200, 520, 'EMERGENCIA', 'HEAL', PLAYER_ANCHOR);
+    this.sound.shield();
   }
 
   /** HP loss that ignores shield, cloak and vulnerability (sacrifices, BURN). */
   private loseHpDirect(amount: number, reason: 'BURN' | 'SACRIFICE' | 'MALWARE') {
     if (this.state.isCombatOver || amount <= 0) return;
     this.state.playerHp = Math.max(0, this.state.playerHp - amount);
-    ParticleFX.addDamageText(200, 520, amount, reason === 'BURN' ? 'BURN' : 'DAMAGE', PLAYER_ANCHOR, 10);
+    this.fx.addDamageText(200, 520, amount, reason === 'BURN' ? 'BURN' : 'DAMAGE', PLAYER_ANCHOR, 10);
     this.triggerEmergencyCloak();
     this.checkCombatEnd();
   }
@@ -1425,8 +1491,8 @@ export class CombatEngine {
     this.state.playerHp = Math.min(this.state.playerMaxHp, before + amount);
     const healed = this.state.playerHp - before;
     if (healed > 0) {
-      ParticleFX.addDamageText(200, 480, healed, 'HEAL', PLAYER_ANCHOR, -20);
-      SoundFX.heal();
+      this.fx.addDamageText(200, 480, healed, 'HEAL', PLAYER_ANCHOR, -20);
+      this.sound.heal();
     }
     return healed;
   }
@@ -1434,7 +1500,7 @@ export class CombatEngine {
   private gainShield(amount: number, reason: string) {
     if (amount <= 0) return;
     this.state.playerShield += amount;
-    ParticleFX.spawnShieldRipple(200, 480, '#00f0ff', PLAYER_ANCHOR);
+    this.fx.spawnShieldRipple(200, 480, '#00f0ff', PLAYER_ANCHOR);
     this.addLog(`${reason}: +${amount} de Escudo (total ${this.state.playerShield}).`);
   }
 
@@ -1449,7 +1515,7 @@ export class CombatEngine {
     this.addLog(`Recibes +${value} de ${STATUS_LABELS[type]} (total ${this.state.playerStatuses[type]}).`);
     // v4 spec §6: only a debuff that actually lands gets the cue (a FIREWALL
     // charge returns above, before this point).
-    if (NEGATIVE_PLAYER_STATUSES.includes(type)) SoundFX.statusApplied();
+    if (NEGATIVE_PLAYER_STATUSES.includes(type)) this.sound.statusApplied();
   }
 
   // --------------------------------------------------------------------------
@@ -1457,7 +1523,7 @@ export class CombatEngine {
   // --------------------------------------------------------------------------
 
   public endTurn(immediate: boolean = false) {
-    if (!this.state.isPlayerTurn || this.state.isCombatOver) return;
+    if (this.disposed || !this.state.isPlayerTurn || this.state.isCombatOver) return;
     this.state.isPlayerTurn = false;
     this.addLog('--- Fin de tu turno ---');
 
@@ -1496,32 +1562,35 @@ export class CombatEngine {
     }
     this.state.hand = retained;
 
+    this.pendingPhase = { actorIds: this.state.enemies.map(e => e.instanceId), index: 0, stage: 'ACTORS' };
+
     this.notify();
 
     if (immediate) {
       this.runEnemyPhase(true);
     } else {
-      setTimeout(() => this.runEnemyPhase(false), ENEMY_ACTION_DELAY);
+      this.schedule(() => this.runEnemyPhase(false), ENEMY_ACTION_DELAY);
     }
   }
 
   private runEnemyPhase(immediate: boolean) {
-    if (this.state.isCombatOver) return;
-    this.addLog('--- Fase enemiga ---');
-    // Snapshot: summons created during this phase act from the next round.
-    const actors = [...this.state.enemies];
-    let index = 0;
+    if (this.disposed || this.state.isCombatOver || !this.pendingPhase) return;
+    if (this.pendingPhase.stage === 'NEXT_TURN') { this.beginNextTurn(); return; }
+    if (this.pendingPhase.index === 0) this.addLog('--- Fase enemiga ---');
+    // Persist actor IDs/cursor; summons cannot act twice or early after a reload.
+    const actors = this.pendingPhase.actorIds.map(id => this.state.enemies.find(e => e.instanceId === id)).filter((e): e is Enemy => !!e);
 
     const step = () => {
-      if (this.state.isCombatOver) return;
-      while (index < actors.length) {
-        const enemy = actors[index++];
-        if (!this.isAlive(enemy)) continue;
+      if (this.disposed || this.state.isCombatOver || !this.pendingPhase) return;
+      while (this.pendingPhase.index < this.pendingPhase.actorIds.length) {
+        const id = this.pendingPhase.actorIds[this.pendingPhase.index++];
+        const enemy = this.state.enemies.find(e => e.instanceId === id);
+        if (!enemy || !this.isAlive(enemy)) continue;
         this.enemyAct(enemy);
         this.notify();
         if (this.state.isCombatOver) return;
         if (!immediate) {
-          setTimeout(step, ENEMY_ACTION_DELAY);
+          this.schedule(step, ENEMY_ACTION_DELAY);
           return;
         }
       }
@@ -1552,7 +1621,7 @@ export class CombatEngine {
   private resolveIntent(enemy: Enemy, intent: EnemyIntent) {
     switch (intent.type) {
       case 'ATTACK': {
-        ParticleFX.spawnLaserBeam(
+        this.fx.spawnLaserBeam(
           this.enemyScreenX(enemy),
           160,
           200,
@@ -1601,8 +1670,8 @@ export class CombatEngine {
           t.shield += value;
           this.addLog(`${this.label(t)}: +${value} de Escudo (total ${t.shield}).`);
         }
-        ParticleFX.spawnShieldRipple(this.enemyScreenX(enemy), 160, '#00f0ff', this.enemyAnchor(enemy));
-        SoundFX.shield();
+        this.fx.spawnShieldRipple(this.enemyScreenX(enemy), 160, '#00f0ff', this.enemyAnchor(enemy));
+        this.sound.shield();
         break;
       }
       case 'BUFF':
@@ -1616,7 +1685,7 @@ export class CombatEngine {
             `${this.label(t)}: +${value} de ${STATUS_LABELS[intent.statusType]} (total ${t.statuses[intent.statusType]}).`
           );
         }
-        SoundFX.laser();
+        this.sound.laser();
         break;
       }
       case 'DEBUFF': {
@@ -1635,7 +1704,7 @@ export class CombatEngine {
             this.addLog(`${this.label(t)} se repara ${t.hp - before} HP (${t.hp}/${t.maxHp}).`);
           }
         }
-        SoundFX.heal();
+        this.sound.heal();
         break;
       }
       case 'SUMMON': {
@@ -1650,7 +1719,7 @@ export class CombatEngine {
           this.state.discardPile.push(createCardInstance(baseId));
         }
         this.addLog(`${this.label(enemy)} inyecta ${copies} carta(s) de malware en tu descarte.`);
-        SoundFX.errorBuzz();
+        this.sound.errorBuzz();
         break;
       }
       case 'STUN':
@@ -1674,19 +1743,20 @@ export class CombatEngine {
     this.state.enemies.push(summon);
     this.enemyLabelCounts[summon.name] = (this.enemyLabelCounts[summon.name] || 0) + 1;
     this.addLog(`${this.label(enemy)} invoca a ${summon.name}.`);
-    SoundFX.shock();
+    this.sound.shock();
   }
 
   /** DoTs, decay, phase checks and intent advance after every enemy has acted. */
   private finishEnemyPhase(actors: Enemy[], immediate: boolean) {
     for (const enemy of actors) {
       if (!this.isAlive(enemy) || this.state.isCombatOver) continue;
+      const phaseBeforeDots = enemy.currentPhase;
 
       // e. burn (pierce)
       const burn = enemy.statuses.BURN || 0;
       if (burn > 0) {
         this.addLog(`[Quemadura]: ${this.label(enemy)} arde por ${burn}.`);
-        ParticleFX.addDamageText(this.enemyScreenX(enemy), 150, burn, 'BURN', this.enemyAnchor(enemy), -14);
+        this.fx.addDamageText(this.enemyScreenX(enemy), 150, burn, 'BURN', this.enemyAnchor(enemy), -14);
         this.applyDamageToEnemy(enemy, burn, { pierce: true, isHit: false, source: 'DOT' });
         enemy.statuses.BURN = Math.max(0, burn - 1);
       }
@@ -1696,7 +1766,7 @@ export class CombatEngine {
       const corrosion = enemy.statuses.CORROSION || 0;
       if (corrosion > 0) {
         this.addLog(`[Corrosión]: los nanitos carcomen a ${this.label(enemy)} por ${corrosion}.`);
-        ParticleFX.addDamageText(
+        this.fx.addDamageText(
           this.enemyScreenX(enemy),
           175,
           corrosion,
@@ -1716,24 +1786,27 @@ export class CombatEngine {
       // h. phase check, then advance the intent
       this.checkPhaseTransition(enemy);
       if (!this.isAlive(enemy)) continue;
-      enemy.intentIndex = (enemy.intentIndex + 1) % enemy.intentSequence.length;
+      if (enemy.currentPhase === phaseBeforeDots) enemy.intentIndex = (enemy.intentIndex + 1) % enemy.intentSequence.length;
       enemy.currentIntent = { ...enemy.intentSequence[enemy.intentIndex] };
     }
 
+    if (this.pendingPhase) this.pendingPhase.stage = 'NEXT_TURN';
     this.checkCombatEnd();
     this.notify();
     if (this.state.isCombatOver) return;
 
     if (immediate) {
-      this.state.turnNumber++;
-      this.startPlayerTurn(false);
+      this.beginNextTurn();
     } else {
-      setTimeout(() => {
-        if (this.state.isCombatOver) return;
-        this.state.turnNumber++;
-        this.startPlayerTurn(false);
-      }, ENEMY_PHASE_END_DELAY);
+      this.schedule(() => this.beginNextTurn(), ENEMY_PHASE_END_DELAY);
     }
+  }
+
+  private beginNextTurn() {
+    if (this.disposed || this.state.isCombatOver) return;
+    this.pendingPhase = null;
+    this.state.turnNumber++;
+    this.startPlayerTurn(false);
   }
 
   // --------------------------------------------------------------------------
@@ -1868,7 +1941,7 @@ export class CombatEngine {
   // --------------------------------------------------------------------------
 
   private checkCombatEnd() {
-    if (this.state.isCombatOver) return;
+    if (this.state.isCombatOver || this.resolvingAction) return;
 
     if (this.state.playerHp <= 0) {
       this.state.isCombatOver = true;
@@ -1878,7 +1951,7 @@ export class CombatEngine {
       this.addLog('Sistemas colapsados. Has sido derrotado.');
       if (!this.terminalEmitted) {
         this.terminalEmitted = true;
-        SoundFX.defeat();
+        this.sound.defeat();
         this.notify();
       }
       return;
@@ -1891,9 +1964,95 @@ export class CombatEngine {
       this.addLog('Zona despejada. Victoria.');
       if (!this.terminalEmitted) {
         this.terminalEmitted = true;
-        SoundFX.victory();
+        this.sound.victory();
         this.notify();
       }
     }
+  }
+  public getSnapshot(): CombatSnapshot {
+    return JSON.parse(JSON.stringify({
+      version: 1, state: this.state, rngCursor: this.rng.getState(),
+      summonCounter: this.summonCounter, deployableCounter: this.deployableCounter,
+      protocolPlayedThisTurn: this.protocolPlayedThisTurn, totalDamageDealt: this.totalDamageDealt,
+      enemyLabelCounts: this.enemyLabelCounts, pendingPhase: this.pendingPhase
+    }));
+  }
+
+  /** Rules cannot trigger other CARD_PLAY events; consume the bounded budget before effects. */
+  private triggerResonances(event: ResonanceRule['event'], card?: Card, target?: Enemy | null) {
+    if (this.state.playerHp <= 0 || this.state.isCombatOver) return;
+    const tags = card ? cardTags(card) : [];
+    const counts = this.state.resonanceCounts ?? (this.state.resonanceCounts = {});
+    for (const implant of this.state.implants) {
+      for (const [index, rule] of (implant.resonanceRules ?? []).entries()) {
+        const key = `${implant.id}:${index}`;
+        if (rule.event !== event || (counts[key] ?? 0) >= Math.min(4, rule.limitPerTurn)) continue;
+        if (rule.tag && !tags.includes(rule.tag)) continue;
+        if (rule.attackNumber && this.state.attacksPlayedThisTurn !== rule.attackNumber) continue;
+        if (rule.targetStatus && !(target?.statuses[rule.targetStatus])) continue;
+        counts[key] = (counts[key] ?? 0) + 1;
+        this.addLog(`Resonancia [${implant.name}]: activada (${counts[key]}/${rule.limitPerTurn}).`);
+        for (const effect of rule.effects) {
+          switch (effect.kind) {
+            case 'DAMAGE':
+              for (const e of (effect.all ? [...this.state.enemies] : target ? [target] : []))
+                this.applyDamageToEnemy(e, effect.value, { source: 'PASSIVE', pierce: effect.pierce, isHit: true, label: implant.name });
+              break;
+            case 'STATUS':
+              if (effect.self) this.applyStatusToPlayer(effect.type, effect.value);
+              else for (const e of (effect.all ? [...this.state.enemies] : target ? [target] : []))
+                if (this.isAlive(e)) this.applyStatusToEnemy(e, effect.type, effect.value, 'PASSIVE');
+              break;
+            case 'SHIELD': this.gainShield(effect.value, implant.name); break;
+            case 'DRAW': this.drawCards(effect.value); break;
+            case 'ENERGY': this.state.energy += effect.value; break;
+            case 'EXTEND_DRONES': for (const unit of this.state.deployables) unit.turnsLeft = Math.min(6, unit.turnsLeft + effect.value); break;
+            case 'SPREAD_CORROSION':
+              for (const e of [...this.state.enemies]) this.applyStatusToEnemy(e, 'CORROSION', Math.min(effect.value, target?.statuses.CORROSION ?? 0), 'PASSIVE');
+              break;
+          }
+        }
+      }
+    }
+  }
+
+  public dispose() {
+    this.disposed = true;
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+  }
+
+  private schedule(action: () => void, delay: number) {
+    if (this.disposed) return;
+    this.timer = setTimeout(() => { this.timer = null; if (!this.disposed) action(); }, delay / getPreferences().speed);
+  }
+
+  public resumePendingPhase(immediate = false) {
+    if (this.disposed || this.state.isCombatOver || this.state.isPlayerTurn) return;
+    if (this.timer !== null) return;
+    if (immediate) this.runEnemyPhase(true);
+    else this.schedule(() => this.runEnemyPhase(false), ENEMY_ACTION_DELAY);
+  }
+
+  /** Execute against an isolated copy: uses the real pipeline, never live RNG or FX. */
+  public previewCard(cardId: string, targetId?: string) {
+    const snapshot = this.getSnapshot();
+    const before = snapshot.state;
+    const copy = new CombatEngine({ snapshot, silent: true, characterClass: before.characterClass,
+      deck: [], enemies: [], implants: [], talents: [], currentHp: before.playerHp,
+      maxHp: before.playerMaxHp, rng: createRng(before.seed), onStateChange: () => undefined });
+    copy.playCard(cardId, targetId);
+    const after = copy.getState();
+    return {
+      hpDelta: after.playerHp - before.playerHp,
+      shieldDelta: after.playerShield - before.playerShield,
+      energyDelta: after.energy - before.energy,
+      kills: after.defeatedEnemies.length - before.defeatedEnemies.length,
+      result: after.result,
+      targets: before.enemies.map(e => {
+        const next = [...after.enemies, ...after.defeatedEnemies].find(n => n.instanceId === e.instanceId)!;
+        return { name: e.name, hpLoss: e.hp - next.hp, shieldLoss: e.shield - next.shield, cloakSpent: (e.statuses.CLOAK ?? 0) - (next.statuses.CLOAK ?? 0) };
+      })
+    };
   }
 }
