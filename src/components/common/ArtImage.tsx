@@ -86,7 +86,10 @@ export const ArtImage: React.FC<ArtImageProps> = ({
 
   if (!src) return <>{fallback}</>;
 
-  const isLoaded = loadedSrc === src;
+  // Inline data: URLs (e.g. code-native vector art) live in memory and never 404:
+  // render them directly without the 1x1 lazy probe so cards and portraits never flash fallbacks.
+  const isDataUri = src.startsWith('data:');
+  const isLoaded = isDataUri || loadedSrc === src;
 
   return (
     <>
@@ -96,8 +99,8 @@ export const ArtImage: React.FC<ArtImageProps> = ({
         key={src}
         src={src}
         alt={alt}
-        loading={lazy ? 'lazy' : 'eager'}
-        decoding="async"
+        loading={isDataUri || !lazy ? 'eager' : 'lazy'}
+        decoding={isDataUri ? 'sync' : 'async'}
         draggable={false}
         onLoad={() => setLoadedSrc(src)}
         onError={() => {

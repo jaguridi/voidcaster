@@ -1,9 +1,8 @@
 import React from 'react';
-import { ArtImage } from './ArtImage';
-import { sectorBackdrop } from '../../art/artPaths';
 
 interface SectorBackdropProps {
   sectorId: number;
+  voidExposure?: number;
 }
 
 /** The v3 procedural scenes: the fallback when no painted backdrop exists. */
@@ -112,20 +111,29 @@ const ProceduralBackdrop: React.FC<SectorBackdropProps> = ({ sectorId }) => {
   );
 };
 
-export const SectorBackdrop: React.FC<SectorBackdropProps> = ({ sectorId }) => {
+export const SectorBackdrop: React.FC<SectorBackdropProps> = ({ sectorId, voidExposure = 0 }) => {
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden select-none z-0">
-      {/* v4: painted sector art when the file exists, the procedural scene
-          otherwise — so the game looks exactly like v3 without image files. */}
-      <ArtImage
-        sources={sectorBackdrop(sectorId)}
-        alt=""
-        className="absolute inset-0 w-full h-full object-cover opacity-20"
-        fallback={<ProceduralBackdrop sectorId={sectorId} />}
-      />
+      {/* Sector-specific procedural environment (Reactor Core / Neon Undercity / Dyson Singularity) */}
+      <ProceduralBackdrop sectorId={sectorId} />
+
+      {/* Subtle violet cosmic-horror vignette that intensifies with voluntary Void Exposure */}
+      {voidExposure > 0 && (
+        <div
+          className="absolute inset-0 transition-opacity duration-700"
+          style={{
+            opacity: Math.min(0.45, voidExposure * 0.14),
+            background:
+              'radial-gradient(ellipse at 50% 25%, transparent 35%, rgba(126, 34, 206, 0.38) 85%, rgba(15, 4, 30, 0.72) 100%)'
+          }}
+        />
+      )}
+
+      {/* Subtle vignette for strong card and enemy contrast */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(2,5,10,0.65)_100%)]" />
 
       {/* Subtle CRT scanline overlay across all backdrops */}
-      <div className="absolute inset-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.35)_50%)] bg-[length:100%_4px] opacity-35" />
+      <div className="absolute inset-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.35)_50%)] bg-[length:100%_4px] opacity-30" />
     </div>
   );
 };
