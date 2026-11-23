@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useGame } from '../../engine/GameContext';
 import { CardView } from '../combat/CardView';
 import { CardType } from '../../types/game';
@@ -9,6 +9,15 @@ export const DeckInspectorModal: React.FC = () => {
   const { deck, implants, selectedClass, talents, isDeckModalOpen, closeDeckModal } = useGame();
   const [filter, setFilter] = useState<CardType | 'ALL'>('ALL');
 
+  useEffect(() => {
+    if (!isDeckModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeDeckModal();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isDeckModalOpen, closeDeckModal]);
+
   if (!isDeckModalOpen) return null;
 
   const filteredDeck = filter === 'ALL' 
@@ -16,7 +25,13 @@ export const DeckInspectorModal: React.FC = () => {
     : deck.filter(c => c.type === filter);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4 animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Registro del mazo neural (${deck.length} cartas)`}
+      onClick={e => { if (e.target === e.currentTarget) closeDeckModal(); }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4 animate-in fade-in duration-200"
+    >
       <div className="w-full max-w-4xl max-h-[90vh] bg-gradient-to-b from-[#0c1220] via-slate-950 to-black border-2 border-cyan-500/60 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/60">

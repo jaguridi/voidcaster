@@ -9,8 +9,15 @@ class SoundFXEngine {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = false;
   private ambientOsc: OscillatorNode | null = null;
+  private ambientHarmonic: OscillatorNode | null = null;
+  private ambientLfo: OscillatorNode | null = null;
+  private ambientBreathLfo: OscillatorNode | null = null;
+  private ambientFilter: BiquadFilterNode | null = null;
   private ambientGain: GainNode | null = null;
+  private ambientSector: number = 1;
+  private ambientExposure: number = 0;
   private isAmbientPlaying: boolean = false;
+  private visibilityBound: boolean = false;
 
   private init() {
     if (typeof window === 'undefined') return;
@@ -19,12 +26,23 @@ class SoundFXEngine {
       if (AudioCtx) {
         this.ctx = new AudioCtx();
         this.master = this.ctx!.createGain();
-        this.master.gain.value = this.volume;
+        this.master.gain.value = this.isMuted ? 0 : this.volume;
         this.master.connect(this.ctx!.destination);
       }
     }
+    if (!this.visibilityBound && typeof document !== 'undefined') {
+      this.visibilityBound = true;
+      document.addEventListener('visibilitychange', () => {
+        if (!this.ctx) return;
+        if (document.hidden && this.ctx.state === 'running') {
+          this.ctx.suspend().catch(() => {});
+        } else if (!document.hidden && !this.isMuted && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      });
+    }
     if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      this.ctx.resume().catch(() => {});
     }
   }
 
@@ -367,51 +385,152 @@ class SoundFXEngine {
     });
   }
 
-  /** Start ambient atmospheric drone */
-  public startAmbientDrone() {
-    if (this.isAmbientPlaying || this.isMuted) return;
+  /**
+   * Sector-adaptive cosmic-horror ambient drone with gentle breathing pauses.
+   * Sector 1 (Tartarus): hollow A1/E2 derelict hull resonance.
+   * Sector 2 (Sub-Level Zero): tense F#1/C#2 neon undercity sub-hum.
+   * Sector 3 (Dyson Singularity): ominous D1/Eb2 gravitational beating chord.
+   * Higher voidExposure subtly deepens harmonic detune.
+   */
+  public setAmbientSector(sectorId: number, exposure: number = 0) {
+    this.ambientSector = Math.max(1, Math.min(3, Math.floor(sectorId) || 1));
+    this.ambientExposure = Math.max(0, Math.min(3, Math.floor(exposure) || 0));
+    if (!this.isAmbientPlaying || !this.ctx || !this.ambientOsc || !this.ambientHarmonic || !this.ambientFilter) return;
+
+    const profile = this.getAmbientProfile();
+    const t = this.ctx.currentTime;
+    this.ambientOsc.frequency.setTargetAtTime(profile.root, t, 0.8);
+    this.ambientHarmonic.frequency.setTargetAtTime(profile.harmonic, t, 0.8);
+    this.ambientFilter.frequency.setTargetAtTime(profile.cutoff, t, 0.8);
+  }
+
+  private getAmbientProfile() {
+    const detuneShift = this.ambientExposure * 1.15;
+    if (this.ambientSector === 2) {
+      return { root: 46.25, harmonic: 69.3 + detuneShift, cutoff: 260, wave: 'triangle' as OscillatorType };
+    }
+    if (this.ambientSector === 3) {
+      return { root: 36.71, harmonic: 51.91 + detuneShift * 1.4, cutoff: 210, wave: 'sawtooth' as OscillatorType };
+    }
+    return { root: 55.0, harmonic: 82.41 + detuneShift, cutoff: 230, wave: 'sine' as OscillatorType };
+  }
+
+  /** Start sector-adaptive atmospheric ambient soundscape */
+  public startAmbientDrone(sectorId?: number, exposure?: number) {
+    if (sectorId !== undefined) this.ambientSector = Math.max(1, Math.min(3, Math.floor(sectorId) || 1));
+    if (exposure !== undefined) this.ambientExposure = Math.max(0, Math.min(3, Math.floor(exposure) || 0));
+    if (this.isAmbientPlaying) {
+      this.setAmbientSector(this.ambientSector, this.ambientExposure);
+      return;
+    }
+    if (this.isMuted) return;
     this.init();
     if (!this.ctx) return;
 
     try {
-      const osc = this.ctx.createOscillator();
+      const profile = this.getAmbientProfile();
+      const t = this.ctx.currentTime;
+
+      const rootOsc = this.ctx.createOscillator();
+      const harmonicOsc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
       const gain = this.ctx.createGain();
 
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(55, this.ctx.currentTime); // A1 deep drone
+      rootOsc.type = 'sine';
+      rootOsc.frequency.setValueAtTime(profile.root, t);
 
-      // LFO for slow breathing frequency
+      harmonicOsc.type = profile.wave;
+      harmonicOsc.frequency.setValueAtTime(profile.harmonic, t);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(profile.cutoff, t);
+      filter.Q.value = 1.4;
+
+      // Subtle pitch drift LFO (properly routed through lfoGain)
       const lfo = this.ctx.createOscillator();
       const lfoGain = this.ctx.createGain();
-      lfo.frequency.setValueAtTime(0.15, this.ctx.currentTime); // 0.15 Hz slow sweep
-      lfoGain.gain.setValueAtTime(4, this.ctx.currentTime);
-      lfo.connect(osc.frequency);
-      lfo.start();
+      lfo.frequency.setValueAtTime(0.08, t);
+      lfoGain.gain.setValueAtTime(1.4, t);
+      lfo.connect(lfoGain);
+      lfoGain.connect(harmonicOsc.frequency);
+      lfo.start(t);
 
-      gain.gain.setValueAtTime(0.035, this.ctx.currentTime);
+      // Slow breathing amplitude envelope so the drone fades into quiet pauses rather than fatiguing
+      const breathLfo = this.ctx.createOscillator();
+      const breathGain = this.ctx.createGain();
+      breathLfo.frequency.setValueAtTime(0.045, t); // ~22s cycle
+      breathGain.gain.setValueAtTime(0.014, t);
+      breathLfo.connect(breathGain);
+      breathGain.connect(gain.gain);
+      breathLfo.start(t);
 
-      osc.connect(gain);
+      gain.gain.setValueAtTime(0.022, t);
+
+      rootOsc.connect(filter);
+      harmonicOsc.connect(filter);
+      filter.connect(gain);
       gain.connect(this.master ?? this.ctx.destination);
-      osc.start();
 
-      this.ambientOsc = osc;
+      rootOsc.start(t);
+      harmonicOsc.start(t);
+
+      this.ambientOsc = rootOsc;
+      this.ambientHarmonic = harmonicOsc;
+      this.ambientLfo = lfo;
+      this.ambientBreathLfo = breathLfo;
+      this.ambientFilter = filter;
       this.ambientGain = gain;
       this.isAmbientPlaying = true;
     } catch (e) {
-      console.warn("Could not start ambient drone:", e);
+      console.warn('Could not start ambient drone:', e);
     }
   }
 
   public stopAmbientDrone() {
     if (!this.isAmbientPlaying) return;
-    if (this.ambientOsc) {
-      try {
-        this.ambientOsc.stop();
-        this.ambientOsc.disconnect();
-      } catch (e) {}
-      this.ambientOsc = null;
+    for (const node of [this.ambientOsc, this.ambientHarmonic, this.ambientLfo, this.ambientBreathLfo]) {
+      if (node) {
+        try {
+          node.stop();
+          node.disconnect();
+        } catch { /* ignore already stopped */ }
+      }
     }
+    try { this.ambientFilter?.disconnect(); } catch {}
+    try { this.ambientGain?.disconnect(); } catch {}
+    this.ambientOsc = null;
+    this.ambientHarmonic = null;
+    this.ambientLfo = null;
+    this.ambientBreathLfo = null;
+    this.ambientFilter = null;
+    this.ambientGain = null;
     this.isAmbientPlaying = false;
+  }
+
+  /** Void Resonance activation chime: eerie dual-oscillator harmonic shimmer. */
+  public resonanceTrigger() {
+    if (this.isMuted) return;
+    this.init();
+    if (!this.ctx) return;
+
+    const t = this.ctx.currentTime;
+    const freqs = [523.25, 783.99, 987.77]; // C5, G5, B5 — eerie crystalline major-7th
+    freqs.forEach((f, i) => {
+      if (!this.ctx) return;
+      const start = t + i * 0.035;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, start);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.02, start + 0.24);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.075, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+      osc.connect(gain);
+      gain.connect(this.master ?? this.ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.3);
+    });
   }
 
   // ---- v4 cues (SPEC-v4 §6) -------------------------------------------------

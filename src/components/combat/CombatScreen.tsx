@@ -1,12 +1,14 @@
 import React from 'react';
 import { useGame } from '../../engine/GameContext';
+import type { CombatEngine } from '../../engine/CombatEngine';
 import { EnemyView } from './EnemyView';
 import { TacticalBrief } from './TacticalBrief';
 import { PlayerRig } from './PlayerRig';
-import { HandView } from './HandView';
+import { HandView, HandCardLivePreview } from './HandView';
 import { ParticleCanvas } from './ParticleCanvas';
 import { SectorBackdrop } from '../common/SectorBackdrop';
 import { ArtImage } from '../common/ArtImage';
+import { openSettingsDialog } from '../common/Settings';
 import { bossScene } from '../../art/artPaths';
 import { SoundFX } from '../../audio/SoundFX';
 import { Enemy } from '../../types/game';
@@ -23,7 +25,9 @@ import {
   ScrollText,
   Star,
   Skull,
-  MessageSquareQuote
+  MessageSquareQuote,
+  SlidersHorizontal,
+  Sparkles
 } from 'lucide-react';
 
 /** SPEC-v4 §6: the boss intro holds for 1.6 s unless the player taps through. */
@@ -37,9 +41,16 @@ const prefersReducedMotion = (): boolean =>
 export const CombatScreen: React.FC = () => {
   const [showLogModal, setShowLogModal] = React.useState(false);
   const [armedId, setArmedId] = React.useState<string | null>(null);
+  const [hoveredId, setHoveredId] = React.useState<string | null>(null);
+  const [resonanceCallout, setResonanceCallout] = React.useState<string | null>(null);
   const [showGuide, setShowGuide] = React.useState(!getPreferences().tutorialSeen);
+  const [quickPlay, setQuickPlay] = React.useState(getPreferences().quickPlay);
   React.useEffect(() => {
-    const sync = () => setShowGuide(!getPreferences().tutorialSeen);
+    const sync = () => {
+      const p = getPreferences();
+      setShowGuide(!p.tutorialSeen);
+      setQuickPlay(p.quickPlay);
+    };
     window.addEventListener('voidcaster:preferences', sync);
     return () => window.removeEventListener('voidcaster:preferences', sync);
   }, []);
@@ -99,6 +110,134 @@ export const CombatScreen: React.FC = () => {
     return () => clearTimeout(timer);
   }, [bossIntro]);
 
+  // Detect Void Resonance activations to display a crisp callout toast & audio cue.
+  const prevResonanceRef = React.useRef<Record<string, number>>({});
+  React.useEffect(() => {
+    const counts = combatState?.resonanceCounts ?? {};
+    const triggered: string[] = [];
+    for (const [key, count] of Object.entries(counts)) {
+      if (count > (prevResonanceRef.current[key] ?? 0)) {
+        const deviceId = key.split(':')[0];
+        const found = implants.find(i => i.id === deviceId);
+        if (found && !triggered.includes(found.name)) triggered.push(found.name);
+      }
+    }
+    prevResonanceRef.current = { ...counts };
+    if (triggered.length > 0) {
+      setResonanceCallout(`Resonancia activada: ${triggered.join(' · ')}`);
+      SoundFX.resonanceTrigger();
+      const timer = setTimeout(() => setResonanceCallout(null), 2200);
+      return () => clearTimeout(timer);
+    }
+  }, [combatState?.resonanceCounts, implants]);
+
+  // Pure live previews for every playable card in hand (guarantees card numbers === execution).
+  const liveHandPreviews = React.useMemo(() => {
+    type CardPreviewResult = ReturnType<CombatEngine['previewCard']>;
+    if (!combatState || !combatEngine || !combatState.isPlayerTurn || combatState.isCombatOver) {
+      return { byId: {} as Record<string, CardPreviewResult>, summary: {} as Record<string, HandCardLivePreview> };
+    }
+    const byId: Record<string, CardPreviewResult> = {};
+    const summary: Record<string, HandCardLivePreview> = {};
+    const targetName = combatState.enemies.find(e => e.instanceId === combatState.selectedTargetId)?.name;
+
+    for (const card of combatState.hand) {
+      if (!combatEngine.canPlayCard(card)) continue;
+      const pv = combatEngine.previewCard(card.id, combatState.selectedTargetId ?? undefined);
+      byId[card.id] = pv;
+      let predictedDamage: number | null = null;
+      if (card.damage) {
+        if (card.target === 'ALL_ENEMIES') {
+          predictedDamage = pv.targets.reduce((sum, t) => sum + Math.max(0, t.hpLoss + t.shieldLoss), 0);
+        } else {
+          const hitTarget = pv.targets.find(t => t.name === targetName) ?? pv.targets[0];
+          predictedDamage = hitTarget ? Math.max(0, hitTarget.hpLoss + hitTarget.shieldLoss) : null;
+        }
+      }
+      summary[card.id] = {
+        predictedDamage,
+        predictedShield: card.shield ? Math.max(0, pv.shieldDelta) : null,
+        triggersResonance: pv.resonanceActivations.length > 0,
+        isLethal: pv.result === 'DEFEAT'
+      };
+    }
+    return { byId, summary };
+  }, [combatState, combatEngine]);
+
+  const executeCardNow = React.useCallback((cardId: string) => {
+    if (!combatState) return;
+    playCard(cardId, combatState.selectedTargetId ?? undefined);
+    setArmedId(null);
+    setHoveredId(null);
+  }, [combatState, playCard]);
+
+  const handleCardSelect = React.useCallback((cardId: string) => {
+    if (!combatState || !combatEngine) return;
+    const card = combatState.hand.find(c => c.id === cardId);
+    if (!card || !combatEngine.canPlayCard(card)) return;
+    const preview = liveHandPreviews.byId[cardId] ?? combatEngine.previewCard(cardId, combatState.selectedTargetId ?? undefined);
+    const isLethal = preview.result === 'DEFEAT';
+
+    // Second click on an already-armed non-lethal card executes immediately;
+    // Quick Play executes non-lethal cards on the first click while hover previews.
+    if (!isLethal && (armedId === cardId || quickPlay)) {
+      executeCardNow(cardId);
+      return;
+    }
+    setArmedId(cardId);
+  }, [armedId, combatEngine, combatState, executeCardNow, liveHandPreviews.byId, quickPlay]);
+
+  // Keyboard shortcuts for snappy desktop play (ignored when typing in inputs or dialogs).
+  React.useEffect(() => {
+    if (!combatState || !combatEngine || combatState.isCombatOver) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.querySelector('dialog[open]')) return;
+
+      if (e.key === 'Escape') {
+        if (showLogModal) { setShowLogModal(false); return; }
+        if (bossIntro) { setBossIntro(null); return; }
+        if (armedId) { setArmedId(null); return; }
+      }
+      if (showLogModal || bossIntro || !combatState.isPlayerTurn) return;
+
+      if (e.key >= '1' && e.key <= '9') {
+        const card = combatState.hand[Number(e.key) - 1];
+        if (card && combatEngine.canPlayCard(card)) {
+          e.preventDefault();
+          handleCardSelect(card.id);
+        }
+        return;
+      }
+      if (e.key === 'Enter' && armedId) {
+        const activeEl = document.activeElement as HTMLElement | null;
+        if (!activeEl || activeEl === document.body) {
+          e.preventDefault();
+          executeCardNow(armedId);
+        }
+        return;
+      }
+      if ((e.key === 'q' || e.key === 'Q') && combatState.enemies.length > 1) {
+        e.preventDefault();
+        const idx = combatState.enemies.findIndex(en => en.instanceId === combatState.selectedTargetId);
+        const next = combatState.enemies[(idx + 1) % combatState.enemies.length];
+        if (next) selectTarget(next.instanceId);
+        return;
+      }
+      if ((e.key === 'w' || e.key === 'W') && combatEngine.canUseWeapon()) {
+        e.preventDefault();
+        useWeapon();
+        return;
+      }
+      if ((e.key === 'e' || e.key === 'E') && !armedId) {
+        e.preventDefault();
+        endTurn();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [armedId, bossIntro, combatEngine, combatState, endTurn, executeCardNow, handleCardSelect, selectTarget, showLogModal, useWeapon]);
+
   if (!combatState || !combatEngine) {
     return <div className="text-center p-8 font-mono">Cargando combate...</div>;
   }
@@ -129,7 +268,11 @@ export const CombatScreen: React.FC = () => {
 
   const canUseWeapon = combatEngine.canUseWeapon();
   const armedCard = hand.find(c => c.id === armedId && combatEngine.canPlayCard(c));
-  const actionPreview = armedCard ? combatEngine.previewCard(armedCard.id, selectedTargetId ?? undefined) : null;
+  const hoveredCard = !armedCard && quickPlay ? hand.find(c => c.id === hoveredId && combatEngine.canPlayCard(c)) : undefined;
+  const previewedCard = armedCard ?? hoveredCard;
+  const actionPreview = previewedCard
+    ? (liveHandPreviews.byId[previewedCard.id] ?? combatEngine.previewCard(previewedCard.id, selectedTargetId ?? undefined))
+    : null;
   const compactEnemies = enemies.length > 1;
 
   // Sequential forecast: cloak and shield are consumed in enemy action order, so
@@ -138,6 +281,8 @@ export const CombatScreen: React.FC = () => {
   const previewFor = (enemy: Enemy) =>
     intentPreviews.find((p) => p.instanceId === enemy.instanceId) ??
     combatEngine.getIntentPreview(enemy);
+  const incomingHpLoss = intentPreviews.reduce((sum, p) => sum + (p.type === 'ATTACK' ? p.hpLoss : 0), 0);
+  const hasIncomingAttack = intentPreviews.some(p => p.type === 'ATTACK');
 
   // Victory summary: the context computes the exact award (encounter rewards +
   // credits looted in combat, BONUS_CREDITS applied) the moment combat is won.
@@ -164,24 +309,26 @@ export const CombatScreen: React.FC = () => {
       className="relative w-full min-h-screen bg-[#06080e] flex flex-col overflow-x-hidden"
     >
       {/* Thematic Act/Sector Backdrop */}
-      <SectorBackdrop sectorId={currentSectorId} />
+      <SectorBackdrop sectorId={currentSectorId} voidExposure={combatState.voidExposure ?? 0} />
 
       {/* FX Particle Canvas */}
       <ParticleCanvas />
 
       {/* Top Telemetry Header Bar */}
-      <header className="relative z-20 shrink-0 w-full max-w-4xl mx-auto px-2 sm:px-4 py-1 flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md">
+      <header className="relative z-20 shrink-0 w-full max-w-5xl mx-auto px-1.5 sm:px-4 py-1 flex items-center justify-between gap-1 sm:gap-2 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md">
         {/* Sector & Floor Indicator */}
-        <div className="flex items-center gap-1.5 min-w-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 shrink">
           <span className="px-1.5 py-0.5 rounded bg-cyan-950/70 border border-cyan-500/40 text-cyan-300 text-[10px] font-mono font-bold tracking-wider whitespace-nowrap">
             S{currentSectorId}:F{currentFloor}
           </span>
           <span className="text-[10px] font-mono text-slate-400 whitespace-nowrap">
-            TURNO {turnNumber}
+            <span className="hidden sm:inline">TURNO </span>
+            <span className="sm:hidden">T</span>
+            {turnNumber}
           </span>
           {encounterTierLabel && (
             <span
-              className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold tracking-wider border whitespace-nowrap ${
+              className={`px-1 py-0.5 rounded text-[9px] font-mono font-bold tracking-wider border whitespace-nowrap ${
                 currentEncounter?.tier === 'BOSS'
                   ? 'bg-rose-950/80 border-rose-500/60 text-rose-300'
                   : 'bg-amber-950/80 border-amber-500/60 text-amber-300'
@@ -192,24 +339,25 @@ export const CombatScreen: React.FC = () => {
           )}
         </div>
 
-        {/* Status Tools: Level, Credits, Log, Implants, Deck, Mute */}
-        <div className="flex items-center gap-1 sm:gap-1.5">
+        {/* Status Tools: Level, Credits, Log, Implants, Deck, Mute, Settings */}
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <div
-            className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-violet-950/60 border border-violet-500/40 text-violet-200 text-[10px] font-mono font-bold"
+            className="flex items-center gap-0.5 sm:gap-1 px-1 sm:px-1.5 py-1 rounded bg-violet-950/60 border border-violet-500/40 text-violet-200 text-[9.5px] sm:text-[10px] font-mono font-bold"
             title={`Nivel de operativo: ${level}`}
           >
-            <Star className="w-3 h-3 text-violet-300" />
+            <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-violet-300" />
             <span>Nv.{level}</span>
           </div>
 
-          <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-950/50 border border-amber-500/40 text-amber-300 text-[10px] font-mono font-bold">
-            <Coins className="w-3 h-3 text-amber-400" />
+          <div className="flex items-center gap-0.5 sm:gap-1 px-1 sm:px-1.5 py-1 rounded bg-amber-950/50 border border-amber-500/40 text-amber-300 text-[9.5px] sm:text-[10px] font-mono font-bold">
+            <Coins className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-400" />
             <span>{credits}</span>
           </div>
 
           <button
             onClick={() => setShowLogModal(true)}
-            className="flex items-center gap-1 px-1.5 py-1 rounded bg-slate-900 border border-slate-700 hover:border-cyan-400 text-[10px] font-mono text-slate-300 transition"
+            aria-label="Ver registro de combate"
+            className="flex items-center justify-center min-w-[34px] min-h-[36px] sm:min-w-[32px] sm:min-h-[32px] px-1 rounded bg-slate-900 border border-slate-700 hover:border-cyan-400 text-[10px] font-mono text-slate-300 transition"
             title="Ver registro de combate"
           >
             <ScrollText className="w-3.5 h-3.5 text-cyan-400" />
@@ -218,16 +366,17 @@ export const CombatScreen: React.FC = () => {
           <button
             onClick={openImplantsModal}
             aria-label="Ver implantes y talentos"
-            className="flex items-center gap-0.5 px-1.5 py-1 rounded bg-slate-900 border border-slate-700 hover:border-cyan-400 text-[10px] font-mono text-slate-300 transition"
+            className="flex items-center justify-center gap-0.5 min-w-[38px] min-h-[36px] sm:min-w-[36px] sm:min-h-[32px] px-1 rounded bg-slate-900 border border-slate-700 hover:border-cyan-400 text-[10px] font-mono text-slate-300 transition"
             title="Ver implantes y talentos"
           >
             <Cpu className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="text-[9px] text-cyan-400">{implants.length}</span>
+            <span className="text-[9.5px] text-cyan-400 font-bold">{implants.length}</span>
           </button>
 
           <button
             onClick={openDeckModal}
-            className="flex items-center gap-1 px-1.5 py-1 rounded bg-slate-900 border border-slate-700 hover:border-cyan-400 text-[10px] font-mono text-slate-300 transition"
+            aria-label="Ver cartas del mazo"
+            className="flex items-center justify-center min-w-[34px] min-h-[36px] sm:min-w-[32px] sm:min-h-[32px] px-1 rounded bg-slate-900 border border-slate-700 hover:border-cyan-400 text-[10px] font-mono text-slate-300 transition"
             title="Ver cartas del mazo"
           >
             <Layers className="w-3.5 h-3.5 text-cyan-400" />
@@ -235,10 +384,20 @@ export const CombatScreen: React.FC = () => {
 
           <button
             onClick={toggleMute}
-            className="p-1 rounded bg-slate-900 border border-slate-700 text-slate-400 hover:text-slate-100 transition"
+            aria-label={isMuted ? 'Activar sonido' : 'Silenciar'}
+            className="flex items-center justify-center min-w-[34px] min-h-[36px] sm:min-w-[32px] sm:min-h-[32px] rounded bg-slate-900 border border-slate-700 text-slate-400 hover:text-slate-100 transition"
             title={isMuted ? 'Activar sonido' : 'Silenciar'}
           >
             {isMuted ? <VolumeX className="w-3.5 h-3.5 text-rose-400" /> : <Volume2 className="w-3.5 h-3.5 text-cyan-400" />}
+          </button>
+
+          <button
+            onClick={openSettingsDialog}
+            aria-label="Ajustes de audio y accesibilidad"
+            className="flex items-center justify-center min-w-[34px] min-h-[36px] sm:min-w-[32px] sm:min-h-[32px] px-1 rounded bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 hover:text-teal-200 transition"
+            title="Ajustes (audio, velocidad, ejecución rápida)"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
           </button>
         </div>
       </header>
@@ -273,6 +432,16 @@ export const CombatScreen: React.FC = () => {
 
       {!isCombatOver && <TacticalBrief enemies={enemies} />}
 
+      {/* Void Resonance activation callout toast */}
+      {resonanceCallout && (
+        <div className="relative z-30 shrink-0 mt-1 w-full max-w-md mx-auto px-3 pointer-events-none">
+          <div className="resonance-banner px-3 py-1 rounded-lg bg-purple-950/90 border border-purple-400/80 shadow-[0_0_20px_rgba(168,85,247,0.45)] text-[11px] font-mono font-bold text-purple-200 flex items-center justify-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-purple-300 shrink-0" />
+            <span className="truncate">{resonanceCallout}</span>
+          </div>
+        </div>
+      )}
+
       {/* Dynamic Combat Log Toast Banner */}
       {combatLog.length > 0 && (
         <div
@@ -292,21 +461,94 @@ export const CombatScreen: React.FC = () => {
 
       {/* Bottom Area: End Turn, Player Rig, Hand */}
       <footer className="relative z-20 shrink-0 w-full flex flex-col items-center">
-        {showGuide && <aside className="tactical-guide"><strong>Antes de abrir fuego</strong><p>1. Selecciona un enemigo y lee su próxima intención.</p><p>2. Selecciona una carta: verás el resultado contra ese objetivo antes de ejecutarla.</p><p>3. El escudo normal expira al comenzar tu siguiente turno. Camuflaje esquiva impactos; Quemadura atraviesa escudo y Corrosión lo desgasta.</p><button className="quiet-button" onClick={() => { setShowGuide(false); setPreferences({ tutorialSeen: true }); }}>Entendido · ocultar guía</button></aside>}
-        {(combatState.voidExposure ?? 0) > 0 && <details className="contact-details w-full max-w-2xl px-3"><summary>Contacto {combatState.voidExposure}/3 · amenazas activas</summary>{EXPOSURE_COSTS.slice(1, (combatState.voidExposure ?? 0) + 1).map(t => <p key={t}>{t}</p>)}</details>}
-        {armedCard && actionPreview && <section className="action-preview" aria-live="polite"><h3>{armedCard.name} → {armedCard.target === 'SELF' ? 'Tus sistemas' : armedCard.target === 'ALL_ENEMIES' ? 'Todos los enemigos' : enemies.find(e => e.instanceId === selectedTargetId)?.name}</h3>
-          <p>Energía {actionPreview.energyDelta > 0 ? '+' : ''}{actionPreview.energyDelta} · HP {actionPreview.hpDelta > 0 ? '+' : ''}{actionPreview.hpDelta} · escudo {actionPreview.shieldDelta > 0 ? '+' : ''}{actionPreview.shieldDelta}</p>
-          {actionPreview.targets.filter(t => t.hpLoss || t.shieldLoss || t.cloakSpent).map((t, i) => <p key={i}>{t.name}: {t.hpLoss >= 0 ? `${t.hpLoss} HP de daño` : `${-t.hpLoss} HP recuperados`}{t.shieldLoss ? ` · ${Math.abs(t.shieldLoss)} escudo ${t.shieldLoss > 0 ? 'perdido' : 'ganado'}` : ''}{t.cloakSpent ? ` · ${Math.abs(t.cloakSpent)} Camuflaje ${t.cloakSpent > 0 ? 'consumido' : 'ganado'}` : ''}</p>)}
-          <p>{armedCard.description}</p>
-          {!!actionPreview.resonanceActivations.length && <p>Activará: {[...new Set(actionPreview.resonanceActivations.map(key => implants.find(i => i.id === key.split(':')[0])?.name).filter(Boolean))].join(', ')}.</p>}
-          <p className={actionPreview.result === 'DEFEAT' ? 'lethal' : ''}>{actionPreview.result === 'DEFEAT' ? 'Este coste es letal: perderás la incursión.' : actionPreview.result === 'VICTORY' ? 'Esta acción despeja la zona.' : actionPreview.kills ? `${actionPreview.kills} enemigo(s) neutralizado(s).` : ''}</p>
-          <div className="action-buttons"><button autoFocus className="signal-button" onClick={() => { playCard(armedCard.id, selectedTargetId ?? undefined); setArmedId(null); }}>Ejecutar carta</button><button className="quiet-button" onClick={() => setArmedId(null)}>Cancelar selección</button></div>
-        </section>}
-        <div className="w-full max-w-2xl flex justify-end px-3 mb-1">
+        {showGuide && (
+          <aside className="tactical-guide">
+            <div className="flex items-center justify-between gap-2">
+              <strong>Antes de abrir fuego</strong>
+              <button className="quiet-button" onClick={() => { setShowGuide(false); setPreferences({ tutorialSeen: true }); }}>
+                Entendido · ocultar
+              </button>
+            </div>
+            <p>1. Fija un objetivo y lee su intención. 2. Haz clic en una carta para previsualizar y vuelve a pulsar (o <b>Ejecutar carta</b>) para disparar. 3. El escudo expira al empezar tu turno; Camuflaje esquiva golpes.</p>
+          </aside>
+        )}
+        {(combatState.voidExposure ?? 0) > 0 && (
+          <details className="contact-details w-full max-w-3xl px-3">
+            <summary>Contacto {combatState.voidExposure}/3 · amenazas activas</summary>
+            {EXPOSURE_COSTS.slice(1, (combatState.voidExposure ?? 0) + 1).map(t => <p key={t}>{t}</p>)}
+          </details>
+        )}
+        {previewedCard && actionPreview && (
+          <section className="action-preview" aria-live="polite">
+            <div className="action-preview-head">
+              <h3>
+                {previewedCard.name} → {previewedCard.target === 'SELF' ? 'Tus sistemas' : previewedCard.target === 'ALL_ENEMIES' ? 'Todos los enemigos' : enemies.find(e => e.instanceId === selectedTargetId)?.name}
+              </h3>
+              {armedCard ? (
+                <div className="action-buttons">
+                  <button
+                    autoFocus
+                    className="signal-button"
+                    onClick={() => executeCardNow(armedCard.id)}
+                  >
+                    Ejecutar carta
+                  </button>
+                  <button className="quiet-button" onClick={() => setArmedId(null)}>
+                    Cancelar
+                  </button>
+                </div>
+              ) : (
+                <span className="text-[10px] font-mono text-teal-300/90">Modo rápido · clic para ejecutar</span>
+              )}
+            </div>
+            <div className="action-preview-pills">
+              <span className="action-preview-pill">
+                Energía {actionPreview.energyDelta > 0 ? '+' : ''}{actionPreview.energyDelta}
+              </span>
+              {actionPreview.hpDelta !== 0 && (
+                <span className={`action-preview-pill ${actionPreview.hpDelta < 0 ? 'dmg' : 'kill'}`}>
+                  HP {actionPreview.hpDelta > 0 ? '+' : ''}{actionPreview.hpDelta}
+                </span>
+              )}
+              {actionPreview.shieldDelta !== 0 && (
+                <span className="action-preview-pill">
+                  Escudo {actionPreview.shieldDelta > 0 ? '+' : ''}{actionPreview.shieldDelta}
+                </span>
+              )}
+              {actionPreview.targets
+                .filter(t => t.hpLoss || t.shieldLoss || t.cloakSpent)
+                .map((t, i) => (
+                  <span key={i} className="action-preview-pill dmg">
+                    {t.name}: {t.hpLoss >= 0 ? `-${t.hpLoss} HP` : `+${-t.hpLoss} HP`}
+                    {t.shieldLoss ? ` · -${Math.abs(t.shieldLoss)} Esc` : ''}
+                    {t.cloakSpent ? ` · -${Math.abs(t.cloakSpent)} Cam` : ''}
+                  </span>
+                ))}
+              {!!actionPreview.resonanceActivations.length && (
+                <span className="action-preview-pill res">
+                  ✦ {[...new Set(actionPreview.resonanceActivations.map(key => implants.find(i => i.id === key.split(':')[0])?.name).filter(Boolean))].join(', ')}
+                </span>
+              )}
+              {actionPreview.result === 'VICTORY' && (
+                <span className="action-preview-pill kill">Despeja el encuentro</span>
+              )}
+              {actionPreview.result !== 'VICTORY' && actionPreview.kills > 0 && (
+                <span className="action-preview-pill kill">{actionPreview.kills} baja(s)</span>
+              )}
+            </div>
+            {actionPreview.result === 'DEFEAT' && (
+              <p className="lethal">Este coste es letal: perderás la incursión. Confirma con «Ejecutar carta».</p>
+            )}
+          </section>
+        )}
+        <div className="w-full max-w-3xl flex justify-between items-center px-3 mb-1">
+          <span className="hidden sm:inline text-[10px] font-mono text-slate-500">
+            Atajos: [1-9] carta · [Q] objetivo · [W] arma · [E] fin turno
+          </span>
           <button
             onClick={isPlayerTurn && !isCombatOver ? endTurn : undefined}
             disabled={!isPlayerTurn || isCombatOver}
-            className={`px-4 min-h-[40px] rounded-xl font-mono text-xs font-bold tracking-wider transition-all duration-200 border flex items-center gap-1.5 shadow-lg ${
+            className={`ml-auto px-4 min-h-[38px] rounded-xl font-mono text-xs font-bold tracking-wider transition-all duration-200 border flex items-center gap-1.5 shadow-lg ${
               isPlayerTurn && !isCombatOver
                 ? 'bg-gradient-to-r from-red-600 via-rose-600 to-red-700 hover:from-red-500 hover:to-rose-500 text-white border-red-400 shadow-[0_0_15px_rgba(239,68,68,0.4)] cursor-pointer active:scale-95'
                 : 'bg-slate-900 border-slate-800 text-slate-500 cursor-not-allowed'
@@ -332,6 +574,8 @@ export const CombatScreen: React.FC = () => {
           onShowTalents={openImplantsModal}
           deployables={combatState.deployables}
           characterClass={combatState.characterClass}
+          incomingHpLoss={incomingHpLoss}
+          hasIncomingAttack={hasIncomingAttack}
         />
 
         <HandView
@@ -340,15 +584,24 @@ export const CombatScreen: React.FC = () => {
           drawCount={drawPile.length}
           discardCount={discardPile.length}
           exhaustCount={exhaustPile.length}
+          armedId={armedId}
+          cardPreviews={liveHandPreviews.summary}
           canPlayCard={(card) => combatEngine.canPlayCard(card)}
           getCardEffectiveCost={(card) => combatEngine.getCardEffectiveCost(card)}
-          onPlayCard={setArmedId}
+          onPlayCard={handleCardSelect}
+          onHoverCard={setHoveredId}
         />
       </footer>
 
       {/* Combat Log Modal (newest entries first) */}
       {showLogModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Registro táctico de combate"
+          onClick={e => { if (e.target === e.currentTarget) setShowLogModal(false); }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+        >
           <div className="w-full max-w-lg bg-slate-950 border border-cyan-500/60 rounded-2xl p-4 shadow-2xl flex flex-col max-h-[80vh]">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
               <div className="flex items-center gap-2">

@@ -6,6 +6,7 @@ import { CARD_DATABASE } from '../../data/cards';
 import { hashSeed } from '../../engine/rng';
 import { readRunHistory } from '../../engine/runHistory';
 import { signalArt } from '../../art/signalArt';
+import { openSettingsDialog } from '../common/Settings';
 
 const DOCTRINES: Record<string, string> = {
   CYBER_OPERATIVE: 'Rompe el camuflaje con ráfagas. Reserva la perforación para los blindajes. Tu primera mano te permite elegir a quién silenciar.',
@@ -22,7 +23,7 @@ export function ClassSelectModal() {
   const history = readRunHistory();
   const numericSeed = seedText.trim() ? (/^\d+$/.test(seedText.trim()) ? Number(seedText) >>> 0 : hashSeed(seedText.trim())) : undefined;
   return <main className="bridge-shell">
-    <header className="bridge-header"><span className="signal-label">Registro de expedición / 02.1</span><button className="quiet-button" onClick={openQuantumModal}>Terminal cuántico · {metaState.voidShards} esquirlas</button></header>
+    <header className="bridge-header"><span className="signal-label">Registro de expedición / 02.2</span><div className="bridge-header-actions"><button className="quiet-button" onClick={openQuantumModal}>Terminal cuántico · {metaState.voidShards} esquirlas</button><button className="header-settings-btn" aria-label="Ajustes de audio y accesibilidad" onClick={openSettingsDialog}>Ajustes</button></div></header>
     <div className="bridge-layout">
       <section className="bridge-window">
         <div className="signal-label">Última transmisión · 03:17:09</div>

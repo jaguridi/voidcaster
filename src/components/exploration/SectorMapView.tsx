@@ -4,6 +4,7 @@ import { SectorNode } from '../../types/game';
 import { SECTORS } from '../../data/sectors';
 import { ALERT_PERCENT_PER_LEVEL } from '../../data/encounters';
 import { SectorBackdrop } from '../common/SectorBackdrop';
+import { openSettingsDialog } from '../common/Settings';
 import { PactPanel } from './PactPanel';
 import { EXPOSURE_COSTS } from '../../data/resonances';
 import {
@@ -21,7 +22,8 @@ import {
   Lock,
   Star,
   Split,
-  TriangleAlert
+  TriangleAlert,
+  SlidersHorizontal
 } from 'lucide-react';
 
 export const SectorMapView: React.FC = () => {
@@ -95,7 +97,7 @@ export const SectorMapView: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#06080f] flex flex-col justify-between py-4 px-4 relative overflow-hidden">
       {/* Thematic Act/Sector Backdrop */}
-      <SectorBackdrop sectorId={currentSectorId} />
+      <SectorBackdrop sectorId={currentSectorId} voidExposure={voidExposure} />
 
       {/* Top Header Navigation */}
       <header className="relative z-10 w-full max-w-2xl mx-auto flex flex-col gap-2 pb-3 border-b border-slate-800/80">
@@ -131,10 +133,18 @@ export const SectorMapView: React.FC = () => {
             </button>
             <button
               onClick={openImplantsModal}
-              className="flex items-center gap-1 px-3 py-1 rounded bg-slate-900 border border-slate-700 hover:border-cyan-400 text-xs font-mono text-slate-300 transition cursor-pointer"
+              className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded bg-slate-900 border border-slate-700 hover:border-cyan-400 text-xs font-mono text-slate-300 transition cursor-pointer"
             >
               <Cpu className="w-3.5 h-3.5 text-cyan-400" />
               <span>Implantes ({implants.length})</span>
+            </button>
+            <button
+              onClick={openSettingsDialog}
+              aria-label="Ajustes de audio y accesibilidad"
+              title="Ajustes"
+              className="flex items-center justify-center min-w-[36px] min-h-[36px] px-2 rounded bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 hover:text-teal-200 transition cursor-pointer"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
@@ -359,7 +369,7 @@ export const SectorMapView: React.FC = () => {
 
       {/* Footer Lore Status */}
       <footer className="relative z-10 text-center text-[11px] font-mono text-slate-500">
-        VOIDCASTER 2.1 • SECTOR {currentSectorId} DE 3
+        VOIDCASTER 2.2 • SECTOR {currentSectorId} DE 3
       </footer>
     </div>
   );

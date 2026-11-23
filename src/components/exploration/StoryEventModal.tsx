@@ -34,8 +34,13 @@ export const StoryEventModal: React.FC = () => {
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl bg-gradient-to-b from-[#0e1424] via-slate-950 to-black border-2 border-cyan-500/60 rounded-2xl shadow-[0_0_50px_rgba(0,240,255,0.25)] overflow-hidden flex flex-col">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={currentEvent.title}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-3 sm:p-4 animate-in fade-in duration-200"
+    >
+      <div className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-gradient-to-b from-[#0e1424] via-slate-950 to-black border-2 border-cyan-500/60 rounded-2xl shadow-[0_0_50px_rgba(0,240,255,0.25)] flex flex-col">
         {/* Terminal Header Bar */}
         <div className="flex items-center justify-between px-5 py-2.5 bg-slate-900 border-b border-cyan-500/30 font-mono text-xs text-slate-300">
           <div className="flex items-center gap-2">

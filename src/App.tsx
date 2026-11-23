@@ -45,7 +45,7 @@ const MainView: React.FC = () => {
       {screen === 'VICTORY' && <VictoryModal />}
 
       {/* Global Inspector Modals */}
-      <Settings />
+      <Settings hideTrigger={screen === 'COMBAT' || screen === 'CLASS_SELECT' || screen === 'SECTOR_MAP'} />
       <DeckInspectorModal />
       <ImplantsModal />
       <QuantumTerminalModal />

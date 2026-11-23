@@ -27,7 +27,18 @@ interface CardViewProps {
   isPlayable?: boolean;
   effectiveCost?: number;
   compact?: boolean;
+  isArmed?: boolean;
+  hotkey?: number;
+  /** Exact total damage predicted against the active target (from CombatEngine.previewCard). */
+  predictedDamage?: number | null;
+  /** Exact shield gain predicted for this card (from CombatEngine.previewCard). */
+  predictedShield?: number | null;
+  /** True when executing this card right now will trigger a Void Resonance device. */
+  triggersResonance?: boolean;
+  /** True when executing this card right now causes lethal self-damage. */
+  isLethal?: boolean;
   onClick?: () => void;
+  onHoverChange?: (hovering: boolean) => void;
 }
 
 const getEnergyTheme = (type: EnergyType) => {
@@ -101,14 +112,25 @@ export const CardView: React.FC<CardViewProps> = ({
   isPlayable = false,
   effectiveCost,
   compact = false,
-  onClick
+  isArmed = false,
+  hotkey,
+  predictedDamage = null,
+  predictedShield = null,
+  triggersResonance = false,
+  isLethal = false,
+  onClick,
+  onHoverChange
 }) => {
   const { openCardInspector } = useGame();
   const theme = getEnergyTheme(card.energyType);
   const cost = effectiveCost !== undefined ? effectiveCost : card.energyCost;
   const hits = Math.max(1, card.hits || 1);
+  const baseTotalDamage = (card.damage || 0) * hits;
+  const showLiveDamage = predictedDamage !== null && predictedDamage !== undefined && !!card.damage;
+  const damageDelta = showLiveDamage ? predictedDamage - baseTotalDamage : 0;
+  const showLiveShield = predictedShield !== null && predictedShield !== undefined && !!card.shield && predictedShield !== card.shield;
   const isArea = card.target === 'ALL_ENEMIES';
-  const hasStatStrip = !!card.damage || !!card.shield || !!(card.heal && card.heal > 0);
+  const hasStatStrip = !!card.damage || !!card.shield || !!(card.heal && card.heal > 0) || triggersResonance;
   // v4: the enchantment baked into this instance and the unit it deploys.
   const enchantment = card.enchantment ? ENCHANTMENTS[card.enchantment] : undefined;
   const deployable = card.deployable;
@@ -158,34 +180,44 @@ export const CardView: React.FC<CardViewProps> = ({
       onTouchMove={cancelPress}
       onMouseDown={startPress}
       onMouseUp={cancelPress}
-      onMouseLeave={cancelPress}
+      onMouseEnter={() => onHoverChange?.(true)}
+      onMouseLeave={() => { cancelPress(); onHoverChange?.(false); }}
       className={`relative select-none transition-all duration-200 transform rounded-xl border-2 bg-gradient-to-b ${theme.bgGradient} ${theme.border} ${
         compact 
           ? 'w-40 min-h-[240px] p-2 text-xs'
-          : 'w-48 min-h-[290px] sm:w-52 p-3 text-sm'
+          : 'w-40 min-h-[248px] sm:w-[168px] lg:w-[186px] sm:min-h-[260px] p-2.5 text-sm'
       } ${
-        isPlayable 
-          ? `cursor-pointer ${theme.activeGlow} hover:-translate-y-3 hover:scale-105 active:scale-95` 
-          : 'opacity-85 filter saturate-90 cursor-help'
+        isArmed
+          ? 'ring-2 ring-teal-300 -translate-y-3 scale-[1.03] shadow-[0_0_28px_rgba(136,199,186,0.55)] cursor-pointer'
+          : isPlayable 
+            ? `cursor-pointer ${theme.activeGlow} hover:-translate-y-2.5 hover:scale-[1.03] active:scale-95` 
+            : 'opacity-80 filter saturate-75 cursor-help'
       } flex flex-col justify-between overflow-hidden shadow-2xl backdrop-blur-md`}
     >
       {/* High-tech circuit corner overlays */}
-      <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-white/20 pointer-events-none rounded-tr-lg" />
-      <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-white/20 pointer-events-none rounded-bl-lg" />
+      <div className="absolute top-0 right-0 w-7 h-7 border-t-2 border-r-2 border-white/20 pointer-events-none rounded-tr-lg" />
+      <div className="absolute bottom-0 left-0 w-7 h-7 border-b-2 border-l-2 border-white/20 pointer-events-none rounded-bl-lg" />
 
       {/* Top Header: Energy Cost & Title & Inspector Trigger */}
-      <div className="flex items-start justify-between gap-1 z-10">
-        {/* Cost Hexagon */}
-        <div className={`flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg border-2 font-bold font-mono text-base sm:text-lg shadow-lg shrink-0 ${theme.badge} ${
-          effectiveCost !== undefined && effectiveCost < card.energyCost ? 'text-green-400 border-green-400' : ''
-        }`}>
-          {cost}
+      <div className="flex items-start justify-between gap-1.5 z-10">
+        {/* Cost Badge + Optional Desktop Hotkey */}
+        <div className="flex flex-col items-center gap-0.5 shrink-0">
+          <div className={`flex items-center justify-center w-7 h-7 rounded-lg border-2 font-bold font-mono text-base shadow-lg ${theme.badge} ${
+            effectiveCost !== undefined && effectiveCost < card.energyCost ? 'text-green-400 border-green-400' : ''
+          }`}>
+            {cost}
+          </div>
+          {hotkey !== undefined && isPlayable && !compact && (
+            <span className="hidden sm:inline-block px-1 py-[1px] rounded bg-slate-950/90 border border-slate-700 text-[9px] font-mono text-slate-400 leading-none">
+              {hotkey}
+            </span>
+          )}
         </div>
 
         {/* Title & Level */}
-        <div className="flex-1 text-right">
-          <div className="flex items-center justify-end gap-1">
-            <div className="font-bold tracking-wide text-slate-100 font-cyber leading-tight text-xs sm:text-sm line-clamp-2">
+        <div className="flex-1 min-w-0 text-right">
+          <div className="flex items-start justify-end gap-0.5">
+            <div className={`font-bold tracking-tight text-slate-100 font-cyber leading-tight break-words ${compact ? 'text-[11px]' : 'text-[12px] sm:text-[13px]'}`}>
               {card.name}
             </div>
             {/* Quick Inspect Icon Button */}
@@ -201,7 +233,7 @@ export const CardView: React.FC<CardViewProps> = ({
               <Info className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="flex items-center justify-end gap-1 text-[10px] uppercase font-mono tracking-wider text-slate-400">
+          <div className="flex items-center justify-end gap-1 text-[9.5px] uppercase font-mono tracking-wider text-slate-400 mt-0.5">
             <span>{card.type}</span>
             {card.level > 0 && (
               <span className="text-amber-400 font-bold flex items-center">
@@ -212,23 +244,47 @@ export const CardView: React.FC<CardViewProps> = ({
         </div>
       </div>
 
-      {/* Quick stat strip: damage x hits, shield, heal, area */}
+      {/* Quick stat strip: live effective damage, shield, heal, area, resonance */}
       {(hasStatStrip || isArea) && (
         <div className="z-10 flex flex-wrap items-center justify-center gap-1 mt-1">
           {!!card.damage && (
             <span
-              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-red-500/50 bg-red-950/80 text-red-200 font-mono text-[10px] font-bold tabular-nums"
-              title={hits > 1 ? `${card.damage} de daño por impacto × ${hits} impactos` : `${card.damage} de daño`}
+              className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border font-mono text-[10px] font-bold tabular-nums ${
+                damageDelta > 0
+                  ? 'border-emerald-400/70 bg-emerald-950/85 text-emerald-200'
+                  : damageDelta < 0
+                    ? 'border-rose-400/60 bg-rose-950/85 text-rose-300'
+                    : 'border-red-500/50 bg-red-950/80 text-red-200'
+              }`}
+              title={
+                showLiveDamage
+                  ? `Daño efectivo contra objetivo actual: ${predictedDamage} (base ${baseTotalDamage})`
+                  : hits > 1
+                    ? `${card.damage} de daño por impacto × ${hits} impactos`
+                    : `${card.damage} de daño`
+              }
             >
               <Swords className="w-2.5 h-2.5" />
-              {card.damage}
-              {hits > 1 && <span>×{hits}</span>}
+              {showLiveDamage && damageDelta !== 0 ? (
+                <span>{predictedDamage}</span>
+              ) : (
+                <>
+                  {card.damage}
+                  {hits > 1 && <span>×{hits}</span>}
+                </>
+              )}
             </span>
           )}
           {!!card.shield && (
-            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-cyan-500/50 bg-cyan-950/80 text-cyan-200 font-mono text-[10px] font-bold tabular-nums">
+            <span
+              className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border font-mono text-[10px] font-bold tabular-nums ${
+                showLiveShield && (predictedShield ?? 0) > card.shield
+                  ? 'border-emerald-400/70 bg-emerald-950/85 text-emerald-200'
+                  : 'border-cyan-500/50 bg-cyan-950/80 text-cyan-200'
+              }`}
+            >
               <Shield className="w-2.5 h-2.5" />
-              {card.shield}
+              {showLiveShield ? predictedShield : card.shield}
             </span>
           )}
           {!!card.heal && card.heal > 0 && (
@@ -244,6 +300,23 @@ export const CardView: React.FC<CardViewProps> = ({
             >
               <Users className="w-2.5 h-2.5" />
               ÁREA
+            </span>
+          )}
+          {triggersResonance && (
+            <span
+              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-purple-400/80 bg-purple-950/90 text-purple-200 font-mono text-[9.5px] font-bold tracking-wide"
+              title="Jugar esta carta activará una resonancia del Vacío"
+            >
+              <Sparkles className="w-2.5 h-2.5" />
+              ECO
+            </span>
+          )}
+          {isLethal && (
+            <span
+              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-rose-400 bg-rose-950 text-rose-200 font-mono text-[9.5px] font-bold"
+              title="Este coste de HP es letal"
+            >
+              LETAL
             </span>
           )}
         </div>

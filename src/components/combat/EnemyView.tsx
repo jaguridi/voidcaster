@@ -144,6 +144,20 @@ export const EnemyView: React.FC<EnemyViewProps> = ({
   preview,
   compact = false
 }) => {
+  const prevIntegrity = React.useRef(enemy.hp + enemy.shield);
+  const [hitFlash, setHitFlash] = React.useState(false);
+
+  React.useEffect(() => {
+    const total = enemy.hp + enemy.shield;
+    if (total < prevIntegrity.current) {
+      setHitFlash(true);
+      const timer = setTimeout(() => setHitFlash(false), 340);
+      prevIntegrity.current = total;
+      return () => clearTimeout(timer);
+    }
+    prevIntegrity.current = total;
+  }, [enemy.hp, enemy.shield]);
+
   const hpPercent = Math.max(0, Math.min(100, (enemy.hp / Math.max(1, enemy.maxHp)) * 100));
   const shieldPercent = Math.max(0, Math.min(100, (enemy.shield / Math.max(1, enemy.maxHp)) * 100));
 
@@ -219,7 +233,7 @@ export const EnemyView: React.FC<EnemyViewProps> = ({
         isTargeted
           ? 'bg-cyan-950/40 border-cyan-400 ring-2 ring-cyan-400/70 target-pulse'
           : 'bg-slate-950/60 border-slate-700/70 hover:border-cyan-500/60 active:scale-[0.98]'
-      }`}
+      } ${hitFlash ? 'hit-recoil' : ''}`}
     >
       {/* Targeting marker */}
       <span

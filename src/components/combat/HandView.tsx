@@ -3,28 +3,41 @@ import { Card } from '../../types/game';
 import { CardView } from './CardView';
 import { Layers, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 
+export interface HandCardLivePreview {
+  predictedDamage: number | null;
+  predictedShield: number | null;
+  triggersResonance: boolean;
+  isLethal: boolean;
+}
+
 interface HandViewProps {
   hand: Card[];
   energy: number;
   drawCount: number;
   discardCount: number;
   exhaustCount: number;
+  armedId?: string | null;
+  cardPreviews?: Record<string, HandCardLivePreview>;
   canPlayCard: (card: Card) => boolean;
   getCardEffectiveCost: (card: Card) => number;
   onPlayCard: (cardId: string) => void;
+  onHoverCard?: (cardId: string | null) => void;
 }
 
 /** Pixels scrolled by one arrow tap (about one card plus its gap). */
-const SCROLL_STEP = 220;
+const SCROLL_STEP = 210;
 
 export const HandView: React.FC<HandViewProps> = ({
   hand,
   drawCount,
   discardCount,
   exhaustCount,
+  armedId = null,
+  cardPreviews,
   canPlayCard,
   getCardEffectiveCost,
-  onPlayCard
+  onPlayCard,
+  onHoverCard
 }) => {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -50,8 +63,6 @@ export const HandView: React.FC<HandViewProps> = ({
     const onScroll = () => updateOverflow();
     el.addEventListener('scroll', onScroll, { passive: true });
 
-    // Vertical wheel scrolls the hand sideways when it overflows (desktop mice
-    // have no horizontal wheel). Registered natively so preventDefault works.
     const onWheel = (event: WheelEvent) => {
       if (el.scrollWidth <= el.clientWidth) return;
       if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
@@ -77,9 +88,9 @@ export const HandView: React.FC<HandViewProps> = ({
   };
 
   return (
-    <div className="relative w-full max-w-4xl mx-auto px-2 pb-1 pt-0.5 flex flex-col items-center">
+    <div className="relative w-full max-w-6xl mx-auto px-2 pb-1 pt-0.5 flex flex-col items-center">
       {/* Piles telemetry indicators */}
-      <div className="w-full flex items-center justify-between text-[11px] font-mono text-slate-400 px-3 mb-1">
+      <div className="w-full max-w-4xl flex items-center justify-between text-[11px] font-mono text-slate-400 px-3 mb-0.5">
         <div className="flex items-center gap-1 bg-slate-900/80 border border-slate-700/60 px-2 py-0.5 rounded-full shadow">
           <Layers className="w-3 h-3 text-cyan-400" />
           <span>Robo:</span>
@@ -107,7 +118,7 @@ export const HandView: React.FC<HandViewProps> = ({
       </div>
 
       {/* Hand Cards Row */}
-      <div className="relative w-full min-h-[16rem] sm:min-h-[18rem] flex items-end pb-0.5">
+      <div className="relative w-full min-h-[16.5rem] sm:min-h-[17.5rem] flex items-end pb-0.5">
         {hand.length === 0 ? (
           <div className="w-full text-center text-sm font-mono text-slate-500 py-12 italic">
             [Mano vacía - Pasa de turno o roba cartas]
@@ -118,24 +129,34 @@ export const HandView: React.FC<HandViewProps> = ({
               ref={scrollerRef}
               role="list"
               aria-label={`Mano: ${hand.length} cartas`}
-              className="flex flex-nowrap items-end justify-start gap-2 w-full overflow-x-auto overflow-y-hidden pt-4 pb-2 px-2 snap-x"
+              className="flex flex-nowrap items-end justify-start gap-2 sm:gap-2.5 w-full overflow-x-auto overflow-y-hidden pt-4 pb-2 px-2 snap-x no-scrollbar"
               style={{ WebkitOverflowScrolling: 'touch', overscrollBehaviorX: 'contain' }}
             >
-              {hand.map((card) => {
+              {hand.map((card, index) => {
                 const playable = canPlayCard(card);
                 const cost = getCardEffectiveCost(card);
+                const live = cardPreviews?.[card.id];
 
                 return (
                   <div
                     key={card.id}
                     role="listitem"
-                    className="shrink-0 snap-center first:ml-auto last:mr-auto transition-all duration-200 hover:z-20 transform hover:-translate-y-3 active:scale-95"
+                    className={`shrink-0 snap-center first:ml-auto last:mr-auto transition-all duration-200 ${
+                      armedId === card.id ? 'z-30' : 'hover:z-20'
+                    }`}
                   >
                     <CardView
                       card={card}
                       isPlayable={playable}
                       effectiveCost={cost}
+                      isArmed={armedId === card.id}
+                      hotkey={index < 9 ? index + 1 : undefined}
+                      predictedDamage={live?.predictedDamage ?? null}
+                      predictedShield={live?.predictedShield ?? null}
+                      triggersResonance={live?.triggersResonance ?? false}
+                      isLethal={live?.isLethal ?? false}
                       onClick={() => onPlayCard(card.id)}
+                      onHoverChange={hovering => onHoverCard?.(hovering ? card.id : null)}
                     />
                   </div>
                 );
