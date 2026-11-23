@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useGame } from '../../engine/GameContext';
-import { getEpilogue } from '../../data/story';
+import { getEpilogue, getPactChronicle } from '../../data/story';
+import { ALERT_PERCENT_PER_LEVEL } from '../../data/encounters';
 import { exposureEpilogue, getExposure } from '../../data/resonances';
 import { getPreferences } from '../../engine/preferences';
 import confetti from 'canvas-confetti';
@@ -51,8 +52,9 @@ export const VictoryModal: React.FC = () => {
   }, []);
 
   const totalScore = (stats.enemiesDefeated * 250) + (stats.creditsEarned * 2) + (stats.implantsCollected * 500);
-  // v4: the ending depends on what happened to Echo-4 (SPEC §3).
+  // v4: the ending depends on what happened to Echo-4 (SPEC §3) and reactive pact chains (2.2).
   const epilogue = getEpilogue(storyFlags);
+  const pactChronicle = getPactChronicle(storyFlags);
 
   return (
     <div className="min-h-screen bg-black flex items-center justify-center p-4 relative overflow-hidden">
@@ -93,6 +95,15 @@ export const VictoryModal: React.FC = () => {
                   {paragraph}
                 </p>
               ))}
+              {pactChronicle.length > 0 && (
+                <div className="pt-2 mt-2 border-t border-violet-500/30 space-y-1.5">
+                  {pactChronicle.map((note, idx) => (
+                    <p key={idx} className="text-[11px] font-mono text-purple-200/90 leading-relaxed">
+                      • {note}
+                    </p>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -154,7 +165,7 @@ export const VictoryModal: React.FC = () => {
               <span className="font-bold text-rose-300">
                 {stats.highestAlert}
                 {stats.highestAlert > 0 && (
-                  <span className="text-slate-500 font-normal"> (+{stats.highestAlert * 4}% enemigos)</span>
+                  <span className="text-slate-500 font-normal"> (+{stats.highestAlert * ALERT_PERCENT_PER_LEVEL}% enemigos)</span>
                 )}
               </span>
             </div>

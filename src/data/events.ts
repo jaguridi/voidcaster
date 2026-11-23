@@ -377,5 +377,160 @@ export const STORY_EVENTS: Record<string, StoryEvent> = {
         }
       }
     ]
+  },
+
+  // ==========================================================================
+  // CADENAS REACTIVAS DE PACTOS DEL VACÍO (v2.2) — nunca entran en el sorteo normal.
+  // ==========================================================================
+
+  PACT_HEARTBEAT: {
+    id: 'PACT_HEARTBEAT',
+    title: 'Doble Pulso en Telemetría',
+    location: 'Cabina de Triaje Autónomo - Bloque Clínico',
+    speakerName: 'Unidad Quirúrgica MED-404',
+    speakerTitle: 'Escáner Biométrico en Protocolo de Alerta',
+    speakerQuote: 'ANOMALÍA BIOMÉTRICA: DOS SISTEMAS CIRCULATORIOS EN FASE INVERSA. EL SEGUNDO LATIDO NO PROCEDE DE TEJIDO ORGÁNICO.',
+    speakerAvatarId: 'med_android',
+    speakerColor: '#10b981',
+    description: 'El escáner de triaje se bloquea al leer tu esternón. El Condensador hemático instalado bajo tu clavícula bombea carga eléctrica al mismo ritmo que tu corazón… excepto que se adelanta media décima de segundo a cada latido.',
+    image: 'pact_heartbeat',
+    requires: { key: 'pactRedCapacitor', equals: true },
+    sectorIds: [1, 2, 3],
+    options: [
+      {
+        id: 'opt_calibrate_capacitor',
+        text: 'Sincronizar el Condensador con tu pulso cardíaco (-6 HP, obtienes Drenaje de Alma)',
+        requirementText: 'Cuesta 6 de HP',
+        check: { type: 'HP_MIN', value: 10 },
+        successOutcome: {
+          storyText: 'Dejas que el androide ajuste los electrodos sobre el implante. Los dos trazos del electrocardiograma se funden en uno solo y tu sistema asimila un protocolo de drenaje optimizado.',
+          hpDelta: -6,
+          gainCardId: 'SOUL_DRAIN',
+          setFlags: { pactHeartbeatSeen: true, capacitorCalibrated: true }
+        }
+      },
+      {
+        id: 'opt_shield_telemetry',
+        text: 'Aislar el sensor y drenar los bancos criogénicos (+14 HP, -25 créditos)',
+        requirementText: 'Requiere 25 créditos',
+        check: { type: 'CREDITS', value: 25 },
+        successOutcome: {
+          storyText: 'Pagas el desbloqueo de la cámara y recibes una dosis de gel regenerativo mientras el Condensador guarda un silencio artificial.',
+          creditsDelta: -25,
+          hpDelta: 14,
+          setFlags: { pactHeartbeatSeen: true }
+        }
+      },
+      {
+        id: 'opt_ignore_med',
+        text: 'Desconectar la consola antes de que transmita la alerta (+30 créditos en componentes)',
+        successOutcome: {
+          storyText: 'Arrancas la placa de telemetría de la pared antes de que suba tu ficha a la red de la estación. El segundo pulso sigue ahí, latiendo a oscuras.',
+          creditsDelta: 30,
+          setFlags: { pactHeartbeatSeen: true }
+        }
+      }
+    ]
+  },
+
+  PACT_CHOIR: {
+    id: 'PACT_CHOIR',
+    title: 'Respiración en el Taller',
+    location: 'Bahía de Mantenimiento Autónomo',
+    speakerName: 'Enjambre de Mantenimiento #09',
+    speakerTitle: 'Drones Utilitarios Fuera de Red',
+    speakerQuote: '...CICLO DE VENTILACIÓN COMPARTIDO... RECONOCEMOS EL BUS DEL CORO... ¿QUIÉN NOS ENSEÑÓ A RESPIRAR?',
+    speakerAvatarId: 'ai_core',
+    speakerColor: '#38bdf8',
+    description: 'Tres drones de reparación descienden del techo con las pinzas de soldadura apagadas. Sus rotores aceleran y frenan exactamente al compás del Bus del coro acoplado a tu armazón, proyectando el mismo diagrama de ondas sobre el suelo metálico.',
+    image: 'pact_choir',
+    requires: { key: 'pactChoirBus', equals: true },
+    sectorIds: [1, 2, 3],
+    options: [
+      {
+        id: 'opt_harmonize_choir',
+        text: 'Acoplar la frecuencia del taller a tu Bus del coro (-35 créditos, obtienes Torreta de Nanitos)',
+        requirementText: 'Requiere 35 créditos',
+        check: { type: 'CREDITS', value: 35 },
+        successOutcome: {
+          storyText: 'Entregas células de alimentación a la bahía. Una torreta autónoma se despega del techo y sincroniza sus servos con tu frecuencia de combate.',
+          creditsDelta: -35,
+          gainCardId: 'NANITE_TURRET',
+          setFlags: { pactChoirSeen: true, choirHarmonized: true }
+        }
+      },
+      {
+        id: 'opt_reclaim_beacon',
+        text: 'Reprogramar una unidad médica y sellar el canal (-5 HP, obtienes Baliza de Reparación)',
+        requirementText: 'Cuesta 5 de HP',
+        check: { type: 'HP_MIN', value: 10 },
+        successOutcome: {
+          storyText: 'El acoplamiento neural te provoca una descarga aguda en el córtex, pero logras enlazar una Baliza de Reparación intacta a tu inventario.',
+          hpDelta: -5,
+          gainCardId: 'REPAIR_BEACON',
+          setFlags: { pactChoirSeen: true, choirHarmonized: true }
+        }
+      },
+      {
+        id: 'opt_sever_choir',
+        text: 'Cortar la emisión y desmontar los rotores en silencio (+40 créditos)',
+        successOutcome: {
+          storyText: 'Apagas el transceptor antes de que el resto de la cubierta responda a la llamada. Los drones caen al suelo al unísono y recuperas sus servomotores.',
+          creditsDelta: 40,
+          setFlags: { pactChoirSeen: true }
+        }
+      }
+    ]
+  },
+
+  PACT_ARCHIVE: {
+    id: 'PACT_ARCHIVE',
+    title: 'Manifiesto de Seis Toneladas',
+    location: 'Mampara de Aduana Biométrica',
+    speakerName: 'Terminal de Registro de Tripulación',
+    speakerTitle: 'Archivo Logístico Alterado',
+    speakerQuote: 'EXPEDIENTE VERIFICADO: TRIPULANTE FALLECIDO HACE NUEVE AÑOS. CARGA ASOCIADA: ARCHIVO AUSENTE (0 BYTES / 6.000 KG).',
+    speakerAvatarId: 'void_entity',
+    speakerColor: '#c084fc',
+    description: 'Una mampara de seguridad abre su registro de identidad sin que acerques tu credencial. Tu nombre figura en la lista de bajas del carguero Tártaro, con una anotación añadida hace segundos desde el interior de tu propio Archivo ausente.',
+    image: 'pact_archive',
+    requires: { key: 'pactNullArchive', equals: true },
+    sectorIds: [1, 2, 3],
+    options: [
+      {
+        id: 'opt_rewrite_manifest',
+        text: 'Sobrescribir el manifiesto purgando una carta de tu mazo (-6 HP, elimina 1 carta y obtienes Purga del Sistema)',
+        requirementText: 'Cuesta 6 de HP',
+        check: { type: 'HP_MIN', value: 10 },
+        successOutcome: {
+          storyText: 'Metes la mano en el bus óptico mientras el Archivo absorbe una subrutina sobrante de tu mazo. La pantalla borra tu fecha de defunción y compila un protocolo de purga limpio.',
+          hpDelta: -6,
+          removeCardPrompt: true,
+          gainCardId: 'SYSTEM_PURGE',
+          setFlags: { pactArchiveSeen: true, archiveRewritten: true }
+        }
+      },
+      {
+        id: 'opt_extract_cell',
+        text: 'Descargar la carga residual del registro cifrado (-20 créditos, obtienes Celda de Sobrecarga)',
+        requirementText: 'Requiere 20 créditos',
+        check: { type: 'CREDITS', value: 20 },
+        successOutcome: {
+          storyText: 'Forzas la apertura del compartimento de respaldo con una llave de servicio. Dentro hay una Celda de Sobrecarga etiquetada con tu caligrafía.',
+          creditsDelta: -20,
+          gainCardId: 'OVERCHARGE_CELL',
+          setFlags: { pactArchiveSeen: true, archiveRewritten: true }
+        }
+      },
+      {
+        id: 'opt_burn_manifest',
+        text: 'Formatear la terminal y confiscar sus módulos de cifrado (+45 créditos)',
+        successOutcome: {
+          storyText: 'Inyectas corriente inversa en el disco óptico hasta fundir el índice. El Archivo ausente no protesta; simplemente pesa un poco más al caminar.',
+          creditsDelta: 45,
+          setFlags: { pactArchiveSeen: true }
+        }
+      }
+    ]
   }
 };

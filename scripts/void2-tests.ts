@@ -6,6 +6,9 @@ import { createCardInstance, reserveCardInstanceIds } from '../src/data/cards';
 import { createEnemyInstance } from '../src/data/enemies';
 import { RESONANCES, cardTags, pactOffers, resonanceReadiness, analyzeResonance } from '../src/data/resonances';
 import { WEAPONS } from '../src/data/weapons';
+import { pickChainEventId, getPactChronicle, PACT_STORY_FLAG_FOR_DEVICE } from '../src/data/story';
+import { STORY_EVENTS } from '../src/data/events';
+import { signalArt } from '../src/art/signalArt';
 import { buildCardBonus, buildWeaponBonus, buildAction } from './build-policy';
 import { parseRunSave } from '../src/engine/saveValidation';
 import { ParticleFX } from '../src/fx/ParticleSystem';
@@ -203,6 +206,35 @@ test('Build policy values missing sources and executes an available resonance', 
   const trigger = card(e, { type: 'PROTOCOL', damage: 0, shield: 4 }); const action = buildAction(e); assert.ok(action);
   assert.equal(action.cardId, trigger.id);
   e.playCard(action.cardId, action.targetId); assert.equal(e.getState().resonanceStats?.PRISM_ARRAY.activations, 1);
+});
+test('Reactive pact chains trigger once, yield to Echo-4, and record epilogue notes', () => {
+  assert.equal(PACT_STORY_FLAG_FOR_DEVICE.RED_CAPACITOR, 'pactRedCapacitor');
+  assert.equal(PACT_STORY_FLAG_FOR_DEVICE.CHOIR_BUS, 'pactChoirBus');
+  assert.equal(PACT_STORY_FLAG_FOR_DEVICE.NULL_ARCHIVE, 'pactNullArchive');
+  assert.equal(pickChainEventId(1, { pactRedCapacitor: true }), 'PACT_HEARTBEAT');
+  assert.equal(pickChainEventId(2, { pactChoirBus: true }), 'PACT_CHOIR');
+  assert.equal(pickChainEventId(3, { pactNullArchive: true }), 'PACT_ARCHIVE');
+  // Echo-4 retains priority in sector 2 when both flags are present
+  assert.equal(pickChainEventId(2, { echo: 'hosted', pactRedCapacitor: true }), 'ECHO_SIGNAL');
+  assert.equal(pickChainEventId(2, { echo: 'hosted', echoSignalSeen: true, pactRedCapacitor: true }), 'PACT_HEARTBEAT');
+  // Seen flags prevent repeating the same reactive chain
+  assert.equal(pickChainEventId(2, { pactRedCapacitor: true, pactHeartbeatSeen: true }), null);
+  assert.equal(pickChainEventId(2, { pactChoirBus: true, pactChoirSeen: true }), null);
+  assert.equal(pickChainEventId(3, { pactNullArchive: true, pactArchiveSeen: true }), null);
+  // Every reactive event has visible choices and epilogue notes reflect permanent outcomes
+  for (const id of ['PACT_HEARTBEAT', 'PACT_CHOIR', 'PACT_ARCHIVE']) {
+    assert.ok(STORY_EVENTS[id] && STORY_EVENTS[id].options.length >= 3);
+  }
+  assert.equal(getPactChronicle({}).length, 0);
+  assert.equal(getPactChronicle({ capacitorCalibrated: true, choirHarmonized: true, archiveRewritten: true }).length, 3);
+});
+test('Vector art engine yields distinct illustrations across operators, bosses, and card archetypes', () => {
+  const classSvgs = new Set(CHARACTER_CLASSES.map(c => signalArt('classes', c.avatarImage)));
+  assert.equal(classSvgs.size, CHARACTER_CLASSES.length);
+  const bossSvgs = new Set(['overseer_nexus', 'warlord_malakor', 'singularity_core'].map(id => signalArt('enemies', id)));
+  assert.equal(bossSvgs.size, 3);
+  const cardSvgs = new Set(['BREACHING_ROUND', 'SHRAPNEL_BURST', 'STIM_INJECTION', 'SCRAP_SHIELD', 'TACTICAL_ROLL', 'DEFENSE_DRONE', 'MALWARE_GLITCH'].map(id => signalArt('cards', id)));
+  assert.equal(cardSvgs.size, 7);
 });
 console.log(`Voidcaster 2.0: ${passed} passed, ${failed} failed`);
 process.exitCode = failed ? 1 : 0;

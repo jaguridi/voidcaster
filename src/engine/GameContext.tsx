@@ -60,7 +60,7 @@ import {
   rollEnchantmentOffers,
   transformCard
 } from '../data/enchantments';
-import { flagConditionHolds } from '../data/story';
+import { flagConditionHolds, PACT_STORY_FLAG_FOR_DEVICE } from '../data/story';
 import { WEAPONS } from '../data/weapons';
 import { XP_THRESHOLDS, MAX_LEVEL, getLevelForXp, rollTalentChoices } from '../data/talents';
 import { generateCardRewards, generateShopInventory, generateImplantChoices } from '../data/rewards';
@@ -667,7 +667,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCorruptionLevel(data.corruptionLevel || 0);
     corruptionLevelRef.current = data.corruptionLevel || 0;
     // v4: saves written before these fields existed resume with the neutral values.
-    const loadedFlags: StoryFlags = data.storyFlags ?? {};
+    // v2.2: backfill pact reactive story flags for saves created before reactive chains existed.
+    const loadedFlags: StoryFlags = { ...(data.storyFlags ?? {}) };
+    for (const imp of data.implants || []) {
+      const pactFlag = PACT_STORY_FLAG_FOR_DEVICE[imp.id];
+      if (pactFlag && loadedFlags[pactFlag] === undefined) loadedFlags[pactFlag] = true;
+    }
     setStoryFlags(loadedFlags);
     storyFlagsRef.current = loadedFlags;
     const loadedAlert = Math.min(MAX_ALERT, Math.max(0, data.alert ?? 0));
@@ -710,7 +715,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     hasRestActionTakenRef.current = data.restActionTaken ?? false;
 
     SoundFX.click();
-    SoundFX.startAmbientDrone();
+    SoundFX.startAmbientDrone(data.sectorId, getExposure(loadedFlags));
 
     // Mid-combat saves restart the fight with the very same encounter roll.
     // The persisted id is already flag-resolved; resolving again is a no-op.
@@ -875,7 +880,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     victoryProcessedRef.current = false;
 
     SoundFX.click();
-    SoundFX.startAmbientDrone();
+    SoundFX.startAmbientDrone(1, 0);
     setScreen('SECTOR_MAP');
     screenRef.current = 'SECTOR_MAP';
 
@@ -1399,6 +1404,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       playerHpRef.current = healedHp;
       setCurrentSectorId(nextSector);
       sectorIdRef.current = nextSector;
+      SoundFX.setAmbientSector(nextSector, getExposure(storyFlagsRef.current));
       setCurrentFloor(1);
       floorRef.current = 1;
       // v4 SPEC §4: a new sector means a fresh security grid.
@@ -1933,8 +1939,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       typeof savedIds === 'string' ? savedIds.split(',') : undefined);
     const chosen = offers.find(i => i.id === implantId);
     if (implantId && !chosen) return;
-    const flags: StoryFlags = { ...storyFlagsRef.current, [flag]: true,
-      voidExposure: Math.min(3, getExposure(storyFlagsRef.current) + (chosen ? 1 : 0)) };
+    const nextExposure = Math.min(3, getExposure(storyFlagsRef.current) + (chosen ? 1 : 0));
+    const pactStoryFlag = chosen ? PACT_STORY_FLAG_FOR_DEVICE[chosen.id] : undefined;
+    const flags: StoryFlags = {
+      ...storyFlagsRef.current,
+      [flag]: true,
+      voidExposure: nextExposure,
+      ...(pactStoryFlag ? { [pactStoryFlag]: true } : {})
+    };
     storyFlagsRef.current = flags;
     setStoryFlags(flags);
     if (chosen) {
@@ -1942,6 +1954,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setImplants(implantsRef.current);
       statsRef.current = { ...statsRef.current, implantsCollected: statsRef.current.implantsCollected + 1 };
       setStats(statsRef.current);
+      SoundFX.setAmbientSector(sectorIdRef.current, nextExposure);
       SoundFX.shock();
     } else SoundFX.click();
     persistActiveRun('SECTOR_MAP');

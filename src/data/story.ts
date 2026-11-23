@@ -33,10 +33,26 @@ export const STORY_FLAG_KEYS = [
   'echoRebootSeen',
   'echoHorizonSeen',
   'malakorHacked',
-  'singularityMapped'
+  'singularityMapped',
+  'pactRedCapacitor',
+  'pactHeartbeatSeen',
+  'capacitorCalibrated',
+  'pactChoirBus',
+  'pactChoirSeen',
+  'choirHarmonized',
+  'pactNullArchive',
+  'pactArchiveSeen',
+  'archiveRewritten'
 ] as const;
 
 export type StoryFlagKey = (typeof STORY_FLAG_KEYS)[number];
+
+/** Maps a Void Pact resonance device ID to the story flag key that unlocks its reactive chain. */
+export const PACT_STORY_FLAG_FOR_DEVICE: Record<string, StoryFlagKey> = {
+  RED_CAPACITOR: 'pactRedCapacitor',
+  CHOIR_BUS: 'pactChoirBus',
+  NULL_ARCHIVE: 'pactNullArchive'
+};
 
 // ----------------------------------------------------------------------------
 // Conditions
@@ -111,6 +127,31 @@ export const CHAIN_EVENTS: ChainEventDefinition[] = [
     requires: [
       { key: 'echo', equals: 'hosted' },
       { key: 'echoHorizonSeen', absent: true }
+    ]
+  },
+  // Reactive Void Pact chains (lower priority than Echo-4 when both qualify in the same sector)
+  {
+    id: 'PACT_HEARTBEAT',
+    sectorIds: [1, 2, 3],
+    requires: [
+      { key: 'pactRedCapacitor', equals: true },
+      { key: 'pactHeartbeatSeen', absent: true }
+    ]
+  },
+  {
+    id: 'PACT_CHOIR',
+    sectorIds: [1, 2, 3],
+    requires: [
+      { key: 'pactChoirBus', equals: true },
+      { key: 'pactChoirSeen', absent: true }
+    ]
+  },
+  {
+    id: 'PACT_ARCHIVE',
+    sectorIds: [1, 2, 3],
+    requires: [
+      { key: 'pactNullArchive', equals: true },
+      { key: 'pactArchiveSeen', absent: true }
     ]
   }
 ];
@@ -194,4 +235,20 @@ export function getEpilogue(flags: StoryFlags): Epilogue {
   if (echo === 'sold') return EPILOGUE_SOLD;
   if (echo === 'isolated') return EPILOGUE_ISOLATED;
   return EPILOGUE_DEFAULT;
+}
+
+/** Short epilogue notes reflecting the consequences of reactive Void Pact chains. */
+export function getPactChronicle(flags: StoryFlags): string[] {
+  const f = flags || {};
+  const notes: string[] = [];
+  if (f.capacitorCalibrated === true) {
+    notes.push('Condensador hemático calibrado: los monitores médicos ya no distinguen cuál de tus dos pulsos mantiene vivo al otro.');
+  }
+  if (f.choirHarmonized === true) {
+    notes.push('Frecuencia del coro acoplada: cuando apagas tu armazón, los drones del hangar siguen acompasando su ventilación a la tuya.');
+  }
+  if (f.archiveRewritten === true) {
+    notes.push('Manifiesto reescrito: en los registros de la flota figuras a la vez como rescatado y como seis toneladas de carga vacía.');
+  }
+  return notes;
 }

@@ -35,6 +35,7 @@ Pruebas separadas: `test:engine`, `test:content`, `test:void2`, `test:controller
 
 ## Documentación
 
+- [Mejoras 2.2: arte, ergonomía táctica, audio y cadenas reactivas](docs/INFORME-2.2.md)
 - [Mejoras 2.1: pactos, lectura táctica y arte](docs/INFORME-2.1.md)
 - [Experimento de 3.000 partidas de 2.1](docs/PACT-EXPERIMENT-2.1.md)
 
