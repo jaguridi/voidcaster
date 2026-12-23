@@ -1,0 +1,1650 @@
+[
+ {
+  "id": "sector_1",
+  "out": "sectors/sector_1.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "Interior of a derelict military space freighter, an enormous dark cargo deck seen at eye level, rusted bulkheads and hanging chains on both sides, a torn breach in the hull at the far end showing stars and a pale planet, dim red emergency lights, floating debris, low fog over a wide empty metal grating floor in the foreground. Dark muted steel blue palette with one deep red accent, open empty space in the centre. Painterly semi-realistic science fiction horror environment concept art for a video game, cinematic, volumetric haze, high contrast, no people.",
+  "seed": 7
+ },
+ {
+  "id": "sector_2",
+  "out": "sectors/sector_2.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "Lowest street level of a drowned megacity at night seen at eye level, stacked slums and pipes rising on both sides out of frame, black acid rain, blurred abstract magenta and cyan light strips without readable signs, steam from grates, a wide empty flooded street with mirror reflections in the foreground, a colossal dark tower far away in the haze. Black and deep indigo palette with one hot magenta accent, open empty space in the centre. Painterly semi-realistic science fiction horror environment concept art for a video game, cinematic, volumetric haze, high contrast, no people.",
+  "seed": 11
+ },
+ {
+  "id": "sector_3",
+  "out": "sectors/sector_3.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "Inside the collapsed heart of a Dyson sphere reactor, monumental broken golden ring structures on both sides, a perfect black hole with a thin burning white-gold accretion disc hanging far away in the centre, fragments of architecture bending toward it, a wide empty platform of dark cracked stone and gold inlay in the foreground. Black and tarnished gold palette with a violet accent. Painterly semi-realistic science fiction horror environment concept art for a video game, cinematic, volumetric haze, high contrast, no people.",
+  "seed": 5
+ },
+ {
+  "id": "MAINTENANCE_BOT",
+  "out": "enemies/maintenance_bot.png",
+  "w": 768,
+  "h": 768,
+  "prompt": "Full body view of a squat repurposed maintenance robot with a rusty barrel chassis, four spindly welding arms raised, single flickering orange eye, exposed cables, blue-white torch flames at its tool tips, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "SECURITY_DRONE",
+  "out": "enemies/security_drone.png",
+  "w": 768,
+  "h": 640,
+  "prompt": "Full body view of a hovering military patrol drone shaped like a dented armored wedge, one large red laser lens, two side thruster pods, twin barrels under its belly, warning paint scratched off, floating in the air, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "VENT_CRAWLER",
+  "out": "enemies/vent_crawler.png",
+  "w": 768,
+  "h": 768,
+  "prompt": "Full body view of a mechanical centipede-like parasite with too many jointed blade legs, a segmented black carapace, cluster of small pale yellow eyes, dripping black oil, body raised to strike, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "SCRAP_MEDIC",
+  "out": "enemies/scrap_medic.png",
+  "w": 704,
+  "h": 896,
+  "prompt": "Full body view of a thin stooped field-repair robot cobbled from scrap, a round welding mask head with one green lamp, a crane of tool arms on its back, rivet gun and torch in its hands, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "SCAVENGER_RAIDER",
+  "out": "enemies/scavenger_raider.png",
+  "w": 768,
+  "h": 896,
+  "prompt": "Full body view of a scavenger space pirate in a patched pressure suit with a cracked orange visor, holding a crude scrap shotgun in one hand and a machete in the other, tattered cloth strips, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "RUST_TURRET",
+  "out": "enemies/rust_turret.png",
+  "w": 832,
+  "h": 768,
+  "prompt": "Full body view of an automated heavy gun turret bolted to a tripod base, twin long barrels, thick rusted armor plates, one red targeting lens, a cracked blue energy shield emitter ring, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "CORRUPTED_CYBORG",
+  "out": "enemies/corrupted_cyborg.png",
+  "w": 832,
+  "h": 896,
+  "prompt": "Full body view of a hulking corrupted mining cyborg, one arm is an enormous spinning rock drill, half of the helmet broken showing a flickering screen instead of a face, hunched and twitching, orange work suit torn over hydraulics, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "NEXUS_SENTRY",
+  "out": "enemies/nexus_sentry.png",
+  "w": 768,
+  "h": 768,
+  "prompt": "Full body view of a sleek pale ceramic sentry drone unfolding four blade-like wings, a single cold cyan eye, elegant and sterile, floating in the air, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "SENTINEL_MECH",
+  "out": "enemies/sentinel_mech.png",
+  "w": 960,
+  "h": 960,
+  "prompt": "Full body view of a heavy orbital defense sentinel mech, broad armored legs, a tall tower shield arm crackling with blue energy, a long gauss cannon for the other arm, a tiny red sensor head sunk between the shoulders, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "OVERSEER_NEXUS",
+  "out": "enemies/overseer_nexus.png",
+  "w": 1024,
+  "h": 1024,
+  "prompt": "Full body view of NEXUS-9, a colossal corrupted station artificial intelligence core: a monolithic black machine torso hanging from thick cables, one vast burning red eye in the middle, a crown of antenna spikes, six segmented mechanical arms spread wide, small drones docked in its ribs, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "SECURITY_DRONE_MK2",
+  "out": "enemies/security_drone_mk2.png",
+  "w": 832,
+  "h": 704,
+  "prompt": "Full body view of a reinforced corporate patrol drone, glossy black angular armor with magenta light seams, two rotating cannon batteries, crackling electric coils, floating in the air, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 9
+ },
+ {
+  "id": "GANG_ENFORCER",
+  "out": "enemies/gang_enforcer.png",
+  "w": 704,
+  "h": 896,
+  "prompt": "Full body view of a muscular street gang enforcer with a chrome cybernetic jaw, glowing magenta tattoos, sleeveless armored jacket, firing stance with a compact submachine gun, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "CORPO_MEDIC",
+  "out": "enemies/corpo_medic.png",
+  "w": 704,
+  "h": 896,
+  "prompt": "Full body view of a corporate trauma medic in a white and red armored coat, mirrored full-face visor, one hand holding a long injector gun, three tiny scalpel drones orbiting the shoulders, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "NEON_HACKER",
+  "out": "enemies/neon_hacker.png",
+  "w": 704,
+  "h": 896,
+  "prompt": "Full body view of a hooded netrunner with a cybernetic deck strapped to the forearm, thick data cables plugged into the skull, eyes glowing cyan, one hand raised manipulating a floating broken hologram of cyan light, three-quarter view facing toward the left side of the image, menacing. Full body from head to boots, standing, legs and feet visible. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 41
+ },
+ {
+  "id": "RIOT_MECH",
+  "out": "enemies/riot_mech.png",
+  "w": 896,
+  "h": 896,
+  "prompt": "Full body view of a bulky riot control mech, dark blue scuffed armor, a huge rectangular riot wall shield on one arm and a humming sonic baton in the other, amber strobe lamps on the shoulders, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "SYNTH_ASSASSIN",
+  "out": "enemies/synth_assassin.png",
+  "w": 768,
+  "h": 896,
+  "prompt": "Full body view of a slender synthetic assassin android with a smooth black featureless face plate and one vertical magenta light slit, long monofilament blade held low, parts of the body dissolving into glitching optical camouflage, crouched to leap, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "MALAKOR_GUARD",
+  "out": "enemies/malakor_guard.png",
+  "w": 768,
+  "h": 896,
+  "prompt": "Full body view of an elite throne guard in heavy black and crimson power armor with a horned helmet and glowing red visor slit, a heavy pistol in each hand, short torn cape, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "WAR_CHIMERA",
+  "out": "enemies/war_chimera.png",
+  "w": 1024,
+  "h": 832,
+  "prompt": "Full body view of a huge bio-cybernetic predator beast on four legs, exposed wet red muscle bolted with steel plates, a wolf-like metal skull with too many teeth, long monofilament claws, glowing pink injection tubes along the spine, snarling, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "WARLORD_MALAKOR",
+  "out": "enemies/warlord_malakor.png",
+  "w": 1024,
+  "h": 1024,
+  "prompt": "Full body view of Warlord Malakor, a gigantic exo-armored warlord, black and molten orange battle plate covered in trophies and chains, a massive fusion hammer over one shoulder and a heavy flamethrower as the other arm, scarred bald head with a steel lower jaw, burning eyes, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "STELLAR_DRONE",
+  "out": "enemies/stellar_drone.png",
+  "w": 768,
+  "h": 768,
+  "prompt": "Full body view of an ornate gold and white plasma harvester drone, slender insect-like body, collector arms holding a ball of white-hot star plasma, floating in the air, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "GRAVITY_ANCHOR",
+  "out": "enemies/gravity_anchor.png",
+  "w": 768,
+  "h": 768,
+  "prompt": "Full body view of a gravity amplification node, a perfect matte black sphere held inside three broken tilted golden rings, small rocks and shards orbiting around it, thin violet light bending at its edge, floating in the air, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "DYSON_WARDEN",
+  "out": "enemies/dyson_warden.png",
+  "w": 896,
+  "h": 960,
+  "prompt": "Full body view of an ancient containment custodian, a towering armored construct of tarnished gold and white stone, featureless helmet with a thin line of white light, holding an enormous round shield engraved with orbits, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 41
+ },
+ {
+  "id": "HELION_JUGGERNAUT",
+  "out": "enemies/helion_juggernaut.png",
+  "w": 960,
+  "h": 896,
+  "prompt": "Full body view of a stellar siege walker, thick golden armored legs, two enormous plasma cannons on its shoulders, a cracked glass chest showing a white-hot reactor core about to burst, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "STELLAR_COLOSSUS",
+  "out": "enemies/stellar_colossus.png",
+  "w": 1024,
+  "h": 1024,
+  "prompt": "Full body view of a colossal ancestral guardian construct of black stone and gold stellar armor, white starlight leaking from every seam, a broken halo floating behind its horned head, one huge fist raised, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "BOSUN_GOLEM",
+  "out": "enemies/bosun_golem.png",
+  "w": 1024,
+  "h": 960,
+  "prompt": "Full body view of a gigantic cargo loader exosuit welded shut, yellow hazard paint worn to rust, two enormous hydraulic crushing claws, a skeletal dead pilot in a tattered uniform still strapped inside the cracked glass cockpit, a single headlamp, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "HULL_MATRIARCH",
+  "out": "enemies/hull_matriarch.png",
+  "w": 1024,
+  "h": 1024,
+  "prompt": "Full body view of the Hull Matriarch, a colossal mechanical spider queen made of ship hull plates and airlock doors, bloated abdomen glowing deep orange with hundreds of small machine eggs, long blade legs, a cluster of white eyes like searchlights, a crown of torn antennas, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "NEON_RONIN",
+  "out": "enemies/neon_ronin.png",
+  "w": 832,
+  "h": 960,
+  "prompt": "Full body view of a masked cyber ronin in a long torn black coat over chrome armor, a white oni half-mask with a magenta glow behind it, drawing a long katana of humming magenta energy, wide straw hat of black metal, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "MADAME_VESPER",
+  "out": "enemies/madame_vesper.png",
+  "w": 1024,
+  "h": 1024,
+  "prompt": "Full body view of Madame Vesper, a tall porcelain doll-like android surgeon in a black funeral dress, cracked white face with stitched lips, eight slender surgical arms unfolding from her back holding scalpels, needles and red threads, elegant and terrifying, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "ECLIPSE_SERAPH",
+  "out": "enemies/eclipse_seraph.png",
+  "w": 960,
+  "h": 1024,
+  "prompt": "Full body view of a broken angelic machine, a faceless golden mask, six wings made of shattered black mirrors, a dark eclipse ring burning behind its head, a long lance of white light, tattered white robes over gold machinery, floating in the air, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "VOID_WRAITH",
+  "out": "enemies_black/void_wraith.png",
+  "w": 768,
+  "h": 960,
+  "prompt": "A ghostly wraith made of overlapping translucent crew silhouettes and sharp geometric shards, hollow astronaut helmet with violet light inside, long reaching fingers, body dissolving into violet smoke below. Painterly semi-realistic science fiction cosmic horror video game illustration, luminous, strong readable silhouette, rich detail. The whole subject is visible with wide margin around it, isolated on a plain pure black background, nothing else in the image.",
+  "seed": 7
+ },
+ {
+  "id": "SOLAR_REVENANT",
+  "out": "enemies_black/solar_revenant.png",
+  "w": 768,
+  "h": 960,
+  "prompt": "A burning humanoid engineer fused with a star reactor, charred black armor cracked open with white and orange fire pouring out, molten eyes, arms open, flames rising from the shoulders. Painterly semi-realistic science fiction cosmic horror video game illustration, luminous, strong readable silhouette, rich detail. The whole subject is visible with wide margin around it, isolated on a plain pure black background, nothing else in the image.",
+  "seed": 7
+ },
+ {
+  "id": "SINGULARITY_CORE",
+  "out": "enemies_black/singularity_core.png",
+  "w": 1024,
+  "h": 1024,
+  "prompt": "The Eye of the Absolute Void, a black hole shaped like a gigantic living eye, a perfectly black pupil, an iris of burning gold and violet accretion light with fine fibers, shards of golden machinery and stone orbiting and bending around it. Painterly semi-realistic science fiction cosmic horror video game illustration, luminous, strong readable silhouette, rich detail. The whole subject is visible with wide margin around it, isolated on a plain pure black background, nothing else in the image.",
+  "seed": 7
+ },
+ {
+  "id": "CREW_CHOIR",
+  "out": "enemies_black/crew_choir.png",
+  "w": 1024,
+  "h": 1024,
+  "prompt": "The Choir, a towering floating mass of dozens of old astronaut suits fused together, arms reaching outward, every cracked helmet open and singing with violet light inside, a ragged crown of drifting torn cables and oxygen hoses above it, faint violet glow, cosmic horror. Painterly semi-realistic science fiction cosmic horror video game illustration, luminous, strong readable silhouette, rich detail. The whole subject is visible with wide margin around it, isolated on a plain pure black background, nothing else in the image.",
+  "seed": 23
+ },
+ {
+  "id": "op_cyber_operative",
+  "out": "operators/cyber_operative.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Full body view of a lean female covert operative in a matte black tactical suit with thin cyan light seams, short black hair, glowing cyan visor over the eyes, short hooded cloak shimmering with broken optical camouflage, aiming a long silenced gauss pistol with one hand, three-quarter view facing toward the right side of the image, heroic and determined. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "cls_cyber_operative",
+  "out": "classes/cyber_operative.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Cinematic character key art, waist-up portrait of a lean female covert operative in a matte black tactical suit with thin cyan light seams, short black hair, glowing cyan visor over the eyes, short hooded cloak shimmering with broken optical camouflage, aiming a long silenced gauss pistol with one hand, three-quarter view, looking past the viewer. Background: dark ruined spaceship interior with haze and one strong accent light. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, hard rim light, high contrast, rich detail.",
+  "seed": 21
+ },
+ {
+  "id": "op_exo_dreadnought",
+  "out": "operators/exo_dreadnought.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Full body view of a massive armored vanguard soldier inside a heavy industrial exoskeleton, scorched steel and dark bronze plates, glowing amber heat vents on the chest and back, gripping a huge two-handed plasma greatsword with a burning amber edge, planted stance, three-quarter view facing toward the right side of the image, heroic and determined. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "cls_exo_dreadnought",
+  "out": "classes/exo_dreadnought.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Cinematic character key art, waist-up portrait of a massive armored vanguard soldier inside a heavy industrial exoskeleton, scorched steel and dark bronze plates, glowing amber heat vents on the chest and back, gripping a huge two-handed plasma greatsword with a burning amber edge, planted stance, three-quarter view, looking past the viewer. Background: dark ruined spaceship interior with haze and one strong accent light. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, hard rim light, high contrast, rich detail.",
+  "seed": 21
+ },
+ {
+  "id": "op_nano_mancer",
+  "out": "operators/nano_mancer.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Full body view of a technomage in a long dark teal coat over light armor, shaved head with silver circuit lines, face half covered by a breathing mask, a large injector gauntlet on one raised hand controlling a swirling cloud of tiny silver and turquoise machines, three-quarter view facing toward the right side of the image, heroic and determined. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "cls_nano_mancer",
+  "out": "classes/nano_mancer.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Cinematic character key art, waist-up portrait of a technomage in a long dark teal coat over light armor, shaved head with silver circuit lines, face half covered by a breathing mask, a large injector gauntlet on one raised hand controlling a swirling cloud of tiny silver and turquoise machines, three-quarter view, looking past the viewer. Background: dark ruined spaceship interior with haze and one strong accent light. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, hard rim light, high contrast, rich detail.",
+  "seed": 21
+ },
+ {
+  "id": "op_void_stalker",
+  "out": "operators/void_stalker.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Full body view of a pale gaunt psionic hunter in ragged black and dark violet robes over bone-like armor, empty eyes glowing violet, long white hair floating, holding a tall scythe-like harvester whose blade is a crack of violet light, three-quarter view facing toward the right side of the image, heroic and determined. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "cls_void_stalker",
+  "out": "classes/void_stalker.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Cinematic character key art, waist-up portrait of a pale gaunt psionic hunter in ragged black and dark violet robes over bone-like armor, empty eyes glowing violet, long white hair floating, holding a tall scythe-like harvester whose blade is a crack of violet light, three-quarter view, looking past the viewer. Background: dark ruined spaceship interior with haze and one strong accent light. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, hard rim light, high contrast, rich detail.",
+  "seed": 21
+ },
+ {
+  "id": "scenes_title",
+  "out": "scenes/title.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "A lone tiny armored figure with a faint cyan light stands on the broken edge of a derelict space station walkway, seen from behind, facing a colossal black hole shaped subtly like an eye with a thin burning gold and violet accretion ring that fills the sky, wreckage and dead ships drifting toward it, vast empty darkness on the left side of the image. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "scenes_map_1",
+  "out": "scenes/map_1.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "Wide exterior view of a gigantic derelict military space freighter drifting above a pale storm planet, hull torn open, a few red emergency lights still on, debris field, deep space, very dark. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "scenes_map_2",
+  "out": "scenes/map_2.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "Wide aerial view of a drowned vertical megacity at night, endless black towers sinking into neon-lit fog, magenta and cyan glow from below, heavy rain, no readable signs, very dark. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "scenes_map_3",
+  "out": "scenes/map_3.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "Wide exterior view of a broken Dyson sphere around a dying star that has become a black hole, continent-sized golden ring segments shattering and bending inward, very dark, violet and gold light. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "scenes_rest",
+  "out": "scenes/rest.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "A small cryogenic recharge bay inside a derelict ship, one open medical pod glowing with soft blue light, frost on the pipes, a worn armor suit resting on a chair, quiet and safe refuge in the darkness. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "scenes_forge",
+  "out": "scenes/forge.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "A clandestine fabrication workshop hidden inside a cargo container, a glowing orange plasma forge and robotic arms, a counter covered with weapon parts and implants in glass cases, hanging lamps, warm light against darkness. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "scenes_victory",
+  "out": "scenes/victory.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "The black hole collapses into a single thin line of white light, a lone armored figure walks away toward a small shuttle on a broken golden platform, dust and floating fragments, dawn-like light, solemn and hopeful. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "scenes_defeat",
+  "out": "scenes/defeat.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "An empty cracked space helmet lying on a dark metal floor, violet light and faint stars reflected inside the visor, drifting dust, a hand of black smoke reaching toward it, silent and tragic. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "scenes_levelup",
+  "out": "scenes/levelup.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "Abstract close view of a human nervous system made of glowing cyan and violet filaments growing inside a dark translucent armored torso, floating particles, very dark background. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "scenes_pact",
+  "out": "scenes/pact.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "An impossible device floating in a dark corridor of a derelict ship, a circuit made of bones, gold wire and violet light forming a slow spiral, the metal walls bending toward it, tiny whispering lights, cosmic horror. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "events_ai_core",
+  "out": "events/ai_core.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "The primary server deck of a derelict freighter, rows of dead server racks covered in dust, one single console still alive with pale cyan light forming the faint broken shape of a face, cables like roots on the floor. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "events_black_market",
+  "out": "events/black_market.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A zero-pressure airlock turned into a black market, crates of contraband weapons open under a magenta lamp, a weathered smuggler with a mechanical arm sitting on a crate in half shadow, stars through the airlock window. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "events_med_bay",
+  "out": "events/med_bay.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A quarantined medical bay in a derelict ship, a row of frosted cryogenic pods, one of them broken open from the inside, red quarantine strobe light, a white ceramic medical android standing still at the end of the room. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "events_ripperdoc",
+  "out": "events/ripperdoc.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A clandestine surgical clinic in the waste tunnels of a megacity, a worn surgical chair under a warm lamp, trays of cybernetic limbs, dripping pipes, a woman surgeon with magnifying lenses waiting in the shadows. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "events_singularity_rift",
+  "out": "events/singularity_rift.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A narrow gravity confinement tunnel with a floating tear of dark matter at the end, violet light bending inward, loose tools and shards orbiting the tear, metal walls stretching like liquid. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "events_pact_heartbeat",
+  "out": "events/pact_heartbeat.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A small dark medical examination cabin with plain bare unmarked metal walls, a holographic chest scan floating in the dark showing two hearts, one human and one made of red wires, green and red light, an empty examination chair. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 21
+ },
+ {
+  "id": "events_pact_choir",
+  "out": "events/pact_choir.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "Three rusty repair drones hovering in perfect synchrony in a dark maintenance bay, their lamps projecting the same circular wave pattern of blue light on the metal floor, eerie. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "events_pact_archive",
+  "out": "events/pact_archive.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A dark customs bulkhead door slightly open with a wall of thousands of small metal drawers behind it, one drawer pulled out with violet light and black smoke pouring from it, heavy and silent. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "events_sleepers",
+  "out": "events/sleepers.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A long hall of cryogenic sleep pods in a derelict freighter, frost and blue light, dozens of sleeping crew silhouettes behind the glass, one pod with a hand pressed against the inside of the glass. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "events_hydroponics",
+  "out": "events/hydroponics.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "An overgrown hydroponic garden inside a derelict spaceship, bioluminescent teal plants and pale fungi breaking through the metal walls, a rusted gardener robot covered in flowers, mist, strange beauty. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "events_sealed_container",
+  "out": "events/sealed_container.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A single black cargo container standing alone in the middle of an empty dark hold, its door welded shut from the inside with claw marks around the lock, thin line of warm orange light under the door, chains. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "events_fight_pit",
+  "out": "events/fight_pit.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "An illegal underground fighting pit in a neon megacity, a circular cage arena under a harsh white lamp, silhouettes of a crowd behind the mesh, magenta haze, blood and oil on the floor. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "events_cable_shrine",
+  "out": "events/cable_shrine.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A shrine of machine worshippers in a flooded subway tunnel, a throne built from cables, screens and candles, a hooded figure kneeling, thousands of thin red wires hanging from the ceiling. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "events_ghost_train",
+  "out": "events/ghost_train.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "An empty driverless maglev train stopped in a dark flooded underground station with its doors open and pale lights on inside, a single passenger silhouette sitting far away, rain falling through the ceiling. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "events_mirror_ship",
+  "out": "events/mirror_ship.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A derelict spaceship corridor where an astronaut finds their own dead body sitting against the wall wearing the identical armor, golden light from a cracked window, violet reflections, unsettling symmetry. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "events_blind_observatory",
+  "out": "events/blind_observatory.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A vast ruined golden observatory with an enormous telescope aimed at a black hole, all lenses painted black, hundreds of handwritten star charts floating in zero gravity, violet light. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "events_time_well",
+  "out": "events/time_well.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A circular golden platform around a deep well of frozen light, dust and debris hanging motionless in the air, faint repeated ghost images of the same armored figure walking around the edge. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 13
+ },
+ {
+  "id": "npc_ai_core",
+  "out": "npcs/ai_core.png",
+  "w": 704,
+  "h": 704,
+  "prompt": "Close-up head and shoulders character portrait of a fragmented artificial intelligence shown as a cracked translucent holographic face of pale cyan light inside a dark server rack, sad and calm expression. Dark background. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, rich detail.",
+  "seed": 7
+ },
+ {
+  "id": "npc_smuggler",
+  "out": "npcs/smuggler.png",
+  "w": 704,
+  "h": 704,
+  "prompt": "Close-up head and shoulders character portrait of a weathered middle-aged male weapons smuggler with a thin scar around the neck, grey beard, a mechanical eye, leather coat, magenta side light. Dark background. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, rich detail.",
+  "seed": 7
+ },
+ {
+  "id": "npc_med_android",
+  "out": "npcs/med_android.png",
+  "w": 704,
+  "h": 704,
+  "prompt": "Close-up head and shoulders character portrait of a medical android with a cracked white ceramic face shell, calm painted features, red warning light on one side, surgical collar. Dark background. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, rich detail.",
+  "seed": 7
+ },
+ {
+  "id": "npc_ripperdoc",
+  "out": "npcs/ripperdoc.png",
+  "w": 704,
+  "h": 704,
+  "prompt": "Close-up head and shoulders character portrait of a woman surgeon in her fifties with grey hair tied back, jeweler magnifying lenses on her forehead, tired sharp eyes, stained leather apron, warm lamp light. Dark background. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, rich detail.",
+  "seed": 7
+ },
+ {
+  "id": "npc_void_entity",
+  "out": "npcs/void_entity.png",
+  "w": 704,
+  "h": 704,
+  "prompt": "Close-up head and shoulders character portrait of an entity born of gravitational collapse, a human face suggested only by bent violet light and stars in total darkness, no eyes, unsettling. Dark background. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, rich detail.",
+  "seed": 7
+ },
+ {
+  "id": "npc_broker",
+  "out": "npcs/broker.png",
+  "w": 704,
+  "h": 704,
+  "prompt": "Close-up head and shoulders character portrait of an androgynous information broker with mirrored metal eyes, slick black hair, high collar coat, thin smile, cyan and magenta side light. Dark background. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, rich detail.",
+  "seed": 7
+ },
+ {
+  "id": "wpn_gauss_sidearm",
+  "out": "weapons/gauss_sidearm.png",
+  "w": 640,
+  "h": 640,
+  "prompt": "A silenced electromagnetic pistol with cyan light seams, matte black and gunmetal. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "wpn_plasma_claymore",
+  "out": "weapons/plasma_claymore.png",
+  "w": 640,
+  "h": 640,
+  "prompt": "A huge two-handed greatsword with a burning amber plasma edge and a scorched steel spine. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "wpn_nanite_injector",
+  "out": "weapons/nanite_injector.png",
+  "w": 640,
+  "h": 640,
+  "prompt": "An armored injector gauntlet with glass vials of swirling silver-turquoise nanomachines. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "wpn_void_harvester",
+  "out": "weapons/void_harvester.png",
+  "w": 640,
+  "h": 640,
+  "prompt": "A tall scythe with a bone and black metal handle whose blade is a crack of violet light. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "wpn_railgun_sniper",
+  "out": "weapons/railgun_sniper.png",
+  "w": 640,
+  "h": 640,
+  "prompt": "An extremely long orbital railgun rifle with exposed copper coils and a blue scope. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "wpn_tesla_disruptor",
+  "out": "weapons/tesla_disruptor.png",
+  "w": 640,
+  "h": 640,
+  "prompt": "A heavy handheld electric disruptor weapon with crackling blue tesla coils. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_nanite_sub_dermal",
+  "out": "implants/nanite_sub_dermal.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A hexagonal mesh patch of silver nanomachines half embedded in synthetic skin. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_tactical_auto_loader",
+  "out": "implants/tactical_auto_loader.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A compact mechanical ammunition loader with brass cartridges and small servo arms. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_plasma_recirculator",
+  "out": "implants/plasma_recirculator.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A copper heat exchanger ring with glowing orange plasma flowing through glass tubes. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_emp_superconductor",
+  "out": "implants/emp_superconductor.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A frozen superconducting coil block with blue electric arcs and frost. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_adrenal_surge_valve",
+  "out": "implants/adrenal_surge_valve.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A small heart-like metal valve with glowing red liquid and thin injection needles. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_reactive_armor_tiles",
+  "out": "implants/reactive_armor_tiles.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "Three overlapping scorched ceramic armor tiles with amber charge strips. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_void_core_siphon",
+  "out": "implants/void_core_siphon.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A black sphere in a claw-shaped metal socket draining violet light. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_pirate_data_sniffer",
+  "out": "implants/pirate_data_sniffer.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A crude handheld data tap with clipped wires, gold contacts and a small amber screen without text. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_titanium_endo_skeleton",
+  "out": "implants/titanium_endo_skeleton.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A section of a polished titanium human ribcage and spine with precise joints. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_echo_host",
+  "out": "implants/echo_host.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A cracked memory crystal with a faint cyan holographic face trapped inside. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_hologram_emergency_projection",
+  "out": "implants/hologram_emergency_projection.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A small round projector device emitting a broken cyan holographic human silhouette. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_reserve_cell",
+  "out": "implants/reserve_cell.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A cylindrical quantum battery cell with a bright cyan core and worn yellow casing. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_echo_lens",
+  "out": "implants/echo_lens.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A stack of three floating glass lenses, each showing the same muzzle flash slightly later. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_ash_converter",
+  "out": "implants/ash_converter.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A black furnace-like implant filled with glowing ash and a tiny dying star inside. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_choir_bus",
+  "out": "implants/choir_bus.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A ring of small brass pipes and metal throats connected by red wires, breathing violet light. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_red_capacitor",
+  "out": "implants/red_capacitor.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A glass capacitor filled with dark red blood and copper plates, a pulse of light inside. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_rot_relay",
+  "out": "implants/rot_relay.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A corroded relay device overgrown by crystalline teal rust that spreads like coral. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_prism_array",
+  "out": "implants/prism_array.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A cluster of black prisms splitting one white beam into violet and cyan rays. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_null_archive",
+  "out": "implants/null_archive.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A small impossibly heavy black metal filing drawer, slightly open, showing nothing but void and stars inside. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "card_KINETIC_STRIKE",
+  "out": "cards/kinetic_strike.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A compact electromagnetic pistol firing a single tungsten slug, muzzle flash and spent casing. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_HEAVY_BASH",
+  "out": "cards/heavy_bash.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An industrial exoskeleton arm slamming a hydraulic riot shield forward, sparks and dented steel. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_BREACHING_ROUND",
+  "out": "cards/breaching_round.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A depleted-uranium armor-piercing round punching through a titanium plate, cross-section shockwave. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_RIOT_BARRIER",
+  "out": "cards/riot_barrier.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A deployed ballistic riot barrier of tempered plates glowing hot at the edges. the effect materializing around an armored figure seen from behind or in silhouette. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_FORTIFY_EXO",
+  "out": "cards/fortify_exo.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Exoskeleton armor plates locking shut with hissing pressurized seals, servo joints lit. the effect materializing around an armored figure seen from behind or in silhouette. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_SHRAPNEL_BURST",
+  "out": "cards/shrapnel_burst.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A cloud of razor micro-fragments bursting from a grenade shell, frozen mid-explosion. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_SEISMIC_SLAM",
+  "out": "cards/seismic_slam.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An armored fist striking the deck, a piezoelectric shockwave cracking the floor in concentric rings. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_COUNTER_STRIKE",
+  "out": "cards/counter_strike.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A soldier bracing behind a shield with an armored counter-fist cocked back, predictive HUD trajectory lines. the effect materializing around an armored figure seen from behind or in silhouette. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_BATTERING_RAM",
+  "out": "cards/battering_ram.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An industrial pneumatic piston mounted on a forearm mid-strike, hydraulic hoses and steam. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_JUGGERNAUT_STRIDE",
+  "out": "cards/juggernaut_stride.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A colossal exoskeleton stepping forward with unstoppable inertia, deck plates buckling under its foot. the effect materializing around an armored figure seen from behind or in silhouette. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_CONCUSSIVE_CHARGE",
+  "out": "cards/concussive_charge.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A shaped concussion charge detonating against an alloy wall, spiderweb fractures spreading. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_TITAN_FIST",
+  "out": "cards/titan_fist.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A giant hydraulic titan gauntlet delivering a point-blank knockout blow, target silhouette folding. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_FLAK_JACKET",
+  "out": "cards/flak_jacket.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A nanofiber ballistic vest with layered weave catching shrapnel fragments mid-air. the effect materializing around an armored figure seen from behind or in silhouette. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_GAUSS_SNIPER_SHOT",
+  "out": "cards/gauss_sniper_shot.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A long-barreled gauss rifle firing a tungsten dart down a dark corridor, air ripple trail. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_REACTIVE_PARRY",
+  "out": "cards/reactive_parry.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Hydraulic actuators deflecting an incoming projectile with an armored forearm plate, sparks. the effect materializing around an armored figure seen from behind or in silhouette. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_ORBITAL_BOMBARDMENT",
+  "out": "cards/orbital_bombardment.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An orbital battery above a planet firing kinetic rods that streak down through the atmosphere. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_CONCUSSION_BLAST",
+  "out": "cards/concussion_blast.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A sonic shockwave emitter stunning a robot, visible acoustic rings distorting its sensors. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_FLAK_CANNON",
+  "out": "cards/flak_cannon.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An anti-air flak cannon spraying a cloud of tempered steel fragments across a wide corridor, wide sweeping effect covering several targets. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_RELOAD_PROTOCOL",
+  "out": "cards/reload_protocol.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Synchronized magnetic magazines snapping into a weapon, holographic reload sequence. close-up of the tool, injector or module in an armored hand, HUD glow reflected on visor. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_JUGGERNAUT_PLATING",
+  "out": "cards/juggernaut_plating.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Heavy reinforced armor plates built to withstand artillery, dented but intact. the effect materializing around an armored figure seen from behind or in silhouette. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_SPIKE_PLATING",
+  "out": "cards/spike_plating.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Armor plates ending in monocrystalline alloy spikes, an attacker blade impaled on them. the effect materializing around an armored figure seen from behind or in silhouette. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_CONCUSSIVE_BATON",
+  "out": "cards/concussive_baton.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A shock baton striking the servo node on a robot neck, the machine frozen mid-motion. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_TANDEM_VOLLEY",
+  "out": "cards/tandem_volley.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Twin shoulder cannons firing in sequence, one recoiling while the other fires. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. hard red-orange rim light, sparks and tracer glow, gunmetal and brass materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_PLASMA_BOLT",
+  "out": "cards/plasma_bolt.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A bolt of ionized plasma at ten thousand degrees leaving a heavy pistol, orange-white core. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_THERMAL_LANCE",
+  "out": "cards/thermal_lance.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A thermal lance melting through a bulkhead, molten metal dripping in a cascade. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_MELTDOWN",
+  "out": "cards/meltdown.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A reactor core in uncontrolled meltdown, fusion fuel venting in blinding orange geysers. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_HEAT_SINK",
+  "out": "cards/heat_sink.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A glowing heat-sink array venting superheated air, cooling fins fading from orange to blue. the effect materializing around an armored figure seen from behind or in silhouette. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_INCINERATE_PROTOCOL",
+  "out": "cards/incinerate_protocol.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Micro-sprayers releasing a mist of quantum napalm that ignites into clinging fire. the effect materializing around an armored figure seen from behind or in silhouette. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_SOLAR_FLARE",
+  "out": "cards/solar_flare.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Exterior solar panels channeling a wave of stellar radiation that engulfs a whole corridor, wide sweeping effect covering several targets. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_SUPERNOVA_BLAST",
+  "out": "cards/supernova_blast.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A miniature sun collapsing between two armored hands, blinding round white core, a ring of fire expanding outward, debris vaporizing. Amber-white incandescent light, heat shimmer, scorched steel. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_PLASMA_WHIP",
+  "out": "cards/plasma_whip.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A magnetically stabilized filament of plasma whipping in an arc, sparks trailing. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_THERMITE_GRENADE",
+  "out": "cards/thermite_grenade.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A thermite grenade burning white-hot, melting through a metal grate. the effect materializing around an armored figure seen from behind or in silhouette. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_SOLAR_AEGIS",
+  "out": "cards/solar_aegis.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A radiant golden shield reflecting stellar light, blinding glare on its surface. the effect materializing around an armored figure seen from behind or in silhouette. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_CORONAL_EJECTION",
+  "out": "cards/coronal_ejection.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A solar prominence ejected from a corona sweeping across an entire deck, wide sweeping effect covering several targets. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_MELTDOWN_SURGE",
+  "out": "cards/meltdown_surge.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A cannon whose coolant lines are boiling, cracks glowing with fusion light. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_THERMAL_VENT",
+  "out": "cards/thermal_vent.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An armored suit venting scalding steam jets at attackers, emergency purge. the effect materializing around an armored figure seen from behind or in silhouette. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_INDUCTION_LANCE",
+  "out": "cards/induction_lance.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An incandescent induction needle piercing an alloy plate in milliseconds. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_SOLAR_PROMINENCE",
+  "out": "cards/solar_prominence.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An arc of stellar plasma extracted from a corona, curving like a burning bridge. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_PLASMA_FLAMETHROWER",
+  "out": "cards/plasma_flamethrower.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A continuous fan of ionized fuel sweeping a corridor, walls glowing red, wide sweeping effect covering several targets. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_SUPERHEAT_CORE",
+  "out": "cards/superheat_core.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A generator core with its thermal limiters removed, gauges past red, casing glowing. close-up of the tool, injector or module in an armored hand, HUD glow reflected on visor. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_THERMONUCLEAR_DISCHARGE",
+  "out": "cards/thermonuclear_discharge.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A micro-star detonating against an enemy chest, thermonuclear flash. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_MAGMA_CARAPACE",
+  "out": "cards/magma_carapace.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Armor crusted in molten rock, an attacker weapon burning on contact. the effect materializing around an armored figure seen from behind or in silhouette. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_CHAIN_IGNITION",
+  "out": "cards/chain_ignition.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A second spark igniting a chain of flames along a fuel line, escalating fire. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. amber-white incandescent light, heat shimmer, molten highlights, scorched steel. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_EMP_PULSE",
+  "out": "cards/emp_pulse.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An electromagnetic pulse expanding as a blue ring, circuits and lights failing along its path, wide sweeping effect covering several targets. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_DEFENSE_DRONE",
+  "out": "cards/defense_drone.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A round armored hovering drone projecting a curved cyan energy shield in front of itself, bullets sparking on the shield. Cold cyan light, glass and chrome. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_NANITE_TURRET",
+  "out": "cards/nanite_turret.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A small three-legged automatic sentry turret bolted to a metal floor, twin barrels glowing, a swirl of tiny silver nanobots assembling its armor. Cold cyan light, glass and chrome. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_REPAIR_BEACON",
+  "out": "cards/repair_beacon.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A short glowing beacon post planted in a metal floor, spraying a mist of healing light over dented armor plates that knit themselves back together. Cold cyan light, glass and chrome. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_NANITE_REPAIR_CLOUD",
+  "out": "cards/nanite_repair_cloud.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A shimmering cloud of nanomachines knitting wounds and armor plates back together. the effect materializing around an armored figure seen from behind or in silhouette. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_FIREWALL",
+  "out": "cards/firewall.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A quantum encryption lattice of blue hexagons isolating a figure from a wave of red code. the effect materializing around an armored figure seen from behind or in silhouette. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_NANITE_SWARM",
+  "out": "cards/nanite_swarm.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A swarm of self-replicating nanomachines devouring a metal plate at the molecular level. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_ICE_BREAKER_HACK",
+  "out": "cards/ice_breaker_hack.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A trojan injection cracking a glowing ICE barrier around a processing core. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_OVERCLOCK_ROUTINE",
+  "out": "cards/overclock_routine.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Thermal limiters disengaged, a processor lit white-hot for seconds of maximum power. the effect materializing around an armored figure seen from behind or in silhouette. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_SYSTEM_PURGE",
+  "out": "cards/system_purge.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Infected modules rebooting in a cold reset, corruption glyphs being wiped away. the effect materializing around an armored figure seen from behind or in silhouette. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_GLITCH_CASCADE",
+  "out": "cards/glitch_cascade.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An android firmware failing in cascade, its body fragmenting into glitch blocks. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_DRONE_BARRAGE",
+  "out": "cards/drone_barrage.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A swarm of dozens of tiny futuristic quadcopter drones diving in formation and firing thin cyan beams at the ground, explosions below. Cold cyan light, glass and chrome. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_LOGIC_BOMB",
+  "out": "cards/logic_bomb.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A zero-day logic bomb exploding inside a processor, circuit traces blowing out. the effect materializing around an armored figure seen from behind or in silhouette. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_SUBROUTINE_SHIELD",
+  "out": "cards/subroutine_shield.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A self-adapting shield of modulating frequencies, GPU cycles visualized as light bands. the effect materializing around an armored figure seen from behind or in silhouette. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_QUANTUM_DECRYPTION",
+  "out": "cards/quantum_decryption.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Compressed data unfolding into visible subprograms, holographic cards fanning out. the effect materializing around an armored figure seen from behind or in silhouette. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_BOTNET_INVASION",
+  "out": "cards/botnet_invasion.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Millions of hijacked nodes attacking at once, a globe of red network lines converging. the effect materializing around an armored figure seen from behind or in silhouette. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_FIREWALL_BURST",
+  "out": "cards/firewall_burst.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Encrypted data channels flaring outward, blocking incoming attack vectors. the effect materializing around an armored figure seen from behind or in silhouette. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_SIGNAL_JAMMER",
+  "out": "cards/signal_jammer.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A battered antenna device on the floor emitting jagged rings of interference, a nearby robot clutching its sparking head. Cold cyan light, glass and chrome. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_LOGIC_LOOP_VIRUS",
+  "out": "cards/logic_loop_virus.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An infinite logic loop freezing a CPU, a mobius strip of code around a frozen android. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_OVERCLOCK_PROTOCOL",
+  "out": "cards/overclock_protocol.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A neural frequency injection burning neurotransmitters, veins lit with electricity. close-up of the tool, injector or module in an armored hand, HUD glow reflected on visor. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_SWARM_REPLICATION",
+  "out": "cards/swarm_replication.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "One small insect-like nanobot splitting into two, four, eight, a glowing multiplying swarm spreading over a corroding steel plate. Cold cyan light, glass and chrome. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_ZERO_DAY_EXPLOIT",
+  "out": "cards/zero_day_exploit.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An undocumented security breach, a military exploit tearing open a system core. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_NEURAL_LOCKDOWN",
+  "out": "cards/neural_lockdown.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Close-up of a robot head with its eyes gone dark, glowing cyan clamps of light locked around its skull. Cold cyan light, glass and chrome. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_CASCADE_ROUTINE",
+  "out": "cards/cascade_routine.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Subroutines feeding into each other, a chain of glowing code blocks accelerating. the effect materializing around an armored figure seen from behind or in silhouette. cold cyan holographic light, circuit traces, glass and chrome, glitch artifacts. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_VOID_DART",
+  "out": "cards/void_dart.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A slender needle of solid violet darkness flying forward, bending the light around it, leaving a thin trail. Deep violet and black, bending light, impossible geometry. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_DARK_MATTER_RIFT",
+  "out": "cards/dark_matter_rift.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Space-time tearing open to reveal a subatomic abyss, violet rift with event-horizon glow. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. deep violet and black, event-horizon glow, impossible geometry, bending light. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_ENTROPIC_SHIELD",
+  "out": "cards/entropic_shield.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A dimensional barrier fed by blood, a dark veil rising from a bleeding hand. the effect materializing around an armored figure seen from behind or in silhouette. deep violet and black, event-horizon glow, impossible geometry, bending light. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_WARP_SINGULARITY",
+  "out": "cards/warp_singularity.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An event horizon consuming a material entity, a spaghettified silhouette. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. deep violet and black, event-horizon glow, impossible geometry, bending light. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_BLOOD_PACT_PROTOCOL",
+  "out": "cards/blood_pact_protocol.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A robotic forearm with glass tubes, dark synthetic blood flowing out of them and turning into violet light in the open palm. Deep violet and black, bending light, impossible geometry. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_SOUL_DRAIN",
+  "out": "cards/soul_drain.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An electromagnetic signature extracted from a dying enemy, wisps pulled into a psionic hand. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. deep violet and black, event-horizon glow, impossible geometry, bending light. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_GRAVITON_CRUSH",
+  "out": "cards/graviton_crush.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A robot being crushed flat into a crater by invisible gravity, the floor plates bending inward in a perfect circle. Deep violet and black, bending light, impossible geometry. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_EVENT_HORIZON",
+  "out": "cards/event_horizon.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A point from which not even photons escape, a black sphere bending the corridor lights. the effect materializing around an armored figure seen from behind or in silhouette. deep violet and black, event-horizon glow, impossible geometry, bending light. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_ELDRITCH_RESONANCE",
+  "out": "cards/eldritch_resonance.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A wounded psion hearing the voice of the void, eldritch geometry behind the eyes. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. deep violet and black, event-horizon glow, impossible geometry, bending light. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_WARP_DISRUPTION",
+  "out": "cards/warp_disruption.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Molecular cohesion destabilized in everything nearby, figures blurring into distortion, wide sweeping effect covering several targets. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. deep violet and black, event-horizon glow, impossible geometry, bending light. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_ABYSSAL_TENTACLES",
+  "out": "cards/abyssal_tentacles.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Antimatter tendrils devouring biological mass, tentacles made of absence. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. deep violet and black, event-horizon glow, impossible geometry, bending light. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_EVENT_HORIZON_COLLAPSE",
+  "out": "cards/event_horizon_collapse.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Gravity overpowering every force at once, a deck collapsing into a single point, wide sweeping effect covering several targets. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. deep violet and black, event-horizon glow, impossible geometry, bending light. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_ENTROPY_DECAY",
+  "out": "cards/entropy_decay.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A suit of metal armor crumbling into black dust and rust flakes from one side, violet cracks spreading across it. Deep violet and black, bending light, impossible geometry. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_GRAVITATIONAL_PULL",
+  "out": "cards/gravitational_pull.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Space-time bent to absorb projectiles, bullets curving into a gravity well. the effect materializing around an armored figure seen from behind or in silhouette. deep violet and black, event-horizon glow, impossible geometry, bending light. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_DARK_MATTER_BEAM",
+  "out": "cards/dark_matter_beam.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A beam of non-baryonic radiation draining vitality, target fading to grey. action vignette frozen at the moment of impact, motion trails, target implied at the edge of frame. deep violet and black, event-horizon glow, impossible geometry, bending light. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_BLOOD_SACRIFICE",
+  "out": "cards/blood_sacrifice.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Synthetic blood offered from a palm, synaptic reflexes sharpening, violet spark. close-up of the tool, injector or module in an armored hand, HUD glow reflected on visor. deep violet and black, event-horizon glow, impossible geometry, bending light. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_ECLIPSE_BARRIER",
+  "out": "cards/eclipse_barrier.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A black sun with a thin violet corona hanging as a shield in front of a kneeling armored figure, projectiles dissolving into it. Deep violet and black, bending light, impossible geometry. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_ENTROPIC_CHAIN",
+  "out": "cards/entropic_chain.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Heavy black chains with glowing violet links whipping through the air and wrapping around the torso of a robot. Deep violet and black, bending light, impossible geometry. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_TACTICAL_ROLL",
+  "out": "cards/tactical_roll.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An armored operative in mid-air sideways dodge, back thrusters firing, a red laser beam passing just behind them, blurred afterimages trailing. Cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_STIM_INJECTION",
+  "out": "cards/stim_injection.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A military stimulant autoinjector, cocktail of adrenaline and neuro-enhancers. the effect materializing around an armored figure seen from behind or in silhouette. neutral cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_ENERGY_CELL",
+  "out": "cards/energy_cell.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A solid-state fast-discharge battery cell glowing with stored charge. the effect materializing around an armored figure seen from behind or in silhouette. neutral cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_RECON_SCAN",
+  "out": "cards/recon_scan.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "First person view through a targeting visor, a robot enemy outlined by a bright scanning grid with its weak point glowing red. Cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_SCRAP_SHIELD",
+  "out": "cards/scrap_shield.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An improvised shield made of welded scrap plates, road signs without lettering and bolts, held by an armored arm, sparks bouncing off. Cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_NANITE_MEDKIT",
+  "out": "cards/nanite_medkit.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A nanite medkit sealing a wound and regenerating synthetic tissue. the effect materializing around an armored figure seen from behind or in silhouette. neutral cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_SMOKE_SCREEN",
+  "out": "cards/smoke_screen.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A dense wall of glowing hot smoke filling a corridor, the faint outline of an armored figure vanishing inside it. Cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_DEFLECTOR_MATRIX",
+  "out": "cards/deflector_matrix.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A portable shield generator on the floor projecting a tall wall of translucent white hexagonal panels, bullets flattening against it. Cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_COMBAT_HYPER_STIM",
+  "out": "cards/combat_hyper_stim.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A hyper-stimulant injector, heart monitor spiking, superhuman speed blur. the effect materializing around an armored figure seen from behind or in silhouette. neutral cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_NANITE_GRENADE",
+  "out": "cards/nanite_grenade.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A spherical grenade cracking open in mid-air, releasing a cloud of glittering metal nanobots that eats through steel plates. Cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_TACTICAL_DECOY",
+  "out": "cards/tactical_decoy.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Three identical translucent flickering holograms of an armored soldier standing in a row, projected from a small disc on the floor. Cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_ADRENALINE_OVERDRIVE",
+  "out": "cards/adrenaline_overdrive.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Pure military adrenaline pushing a pulse to 220 BPM, ECG line and blurred motion. close-up of the tool, injector or module in an armored hand, HUD glow reflected on visor. neutral cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_NANO_STASIS_FIELD",
+  "out": "cards/nano_stasis_field.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A robot soldier frozen in mid-stride inside a sphere of suspended silver dust, floating shell casings motionless in the air. Cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_EMERGENCY_DEFIBRILLATOR",
+  "out": "cards/emergency_defibrillator.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A defibrillator discharge restarting a biological or synthetic heart. close-up of the tool, injector or module in an armored hand, HUD glow reflected on visor. neutral cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_SCRAP_MAGNET",
+  "out": "cards/scrap_magnet.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A heavy crane electromagnet pulling a storm of scrap metal, bolts and coins up toward it, forming a wall of junk. Cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_SMOKE_GRENADE",
+  "out": "cards/smoke_grenade.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A cylindrical smoke canister rolling on a metal floor, thick grey-white smoke pouring from both ends and swallowing two robot silhouettes. Cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_OVERCHARGE_CELL",
+  "out": "cards/overcharge_cell.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Close-up of a gloved hand slamming a glowing battery cell into a socket, white electric arcs bursting around it. Cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction concept art for a video game, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color. The scene fills the whole image edge to edge.",
+  "seed": 31
+ },
+ {
+  "id": "card_MALWARE_GLITCH",
+  "out": "cards/malware_glitch.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Corrupted code infecting neural RAM, glitching red-and-black data fragments. corrupted red-and-black data fragments and warning glyphs, unsettling, no living subject. neutral cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ },
+ {
+  "id": "card_MALWARE_OVERHEAT",
+  "out": "cards/malware_overheat.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Blocked coolant conduits, an overheating warning on a cracked heat gauge. corrupted red-and-black data fragments and warning glyphs, unsettling, no living subject. neutral cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
+  "seed": 7
+ }
+]
