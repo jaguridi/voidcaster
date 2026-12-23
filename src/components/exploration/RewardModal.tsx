@@ -9,11 +9,14 @@ import { LucideIcon } from '../common/LucideIcon';
 import { Scene } from '../common/Scene';
 import { CardView } from '../combat/CardView';
 import { RunBar } from './RunBar';
+import { DockVoice } from './DockVoice';
+import { LOAN_HINT, LOAN_LINE, isPrologue } from '../../data/prologue';
 
 /** Spoils: an elite or boss implant first (when there is one), then one of three cards. */
 export const RewardModal: React.FC = () => {
   const { cardRewardChoices, implantRewardChoices, claimImplantReward, claimCardReward, skipReward, pendingLevelUps, implants, currentSectorId, deck } = useGame();
   const [picked, setPicked] = React.useState<string | null>(null);
+  const dock = isPrologue(currentSectorId);
   const implantStep = implantRewardChoices.length > 0;
   const chosen = cardRewardChoices.find(c => c.id === picked);
   const links = chosen ? matchingResonances(chosen, implants) : [];
@@ -36,7 +39,8 @@ export const RewardModal: React.FC = () => {
         </section>
       ) : (
         <section className="reward-in" key="cards">
-          <h1>Añade una carta</h1>
+          <h1>{dock ? 'Elige un préstamo' : 'Añade una carta'}</h1>
+          {dock && <DockVoice voice={LOAN_LINE} hint={LOAN_HINT} />}
           <div className="reward-cards">{cardRewardChoices.map((card, i) => (
             <div key={card.id} className={`rise ${picked && picked !== card.id ? 'aside' : ''}`} style={{ '--i': i } as React.CSSProperties}>
               <CardView card={card} selected={picked === card.id} onClick={() => (picked === card.id ? claimCardReward(card) : setPicked(card.id))} />

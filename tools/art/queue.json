@@ -1646,5 +1646,61 @@
   "h": 512,
   "prompt": "Blocked coolant conduits, an overheating warning on a cracked heat gauge. corrupted red-and-black data fragments and warning glyphs, unsettling, no living subject. neutral cool white utility light, olive and slate military materials. Painterly semi-realistic science fiction game card illustration, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color.",
   "seed": 7
+ },
+ {
+  "id": "sector_0",
+  "out": "sectors/sector_0.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "Interior of an abandoned spaceship docking bay seen at eye level, a small battered shuttle clamped on the far left, heavy cargo crates and hanging mooring cables on both sides, a huge round airlock door at the far end with one warm amber lamp above it, thin dust in the air, wide empty metal deck in the foreground with faded yellow floor lines. Dark muted steel palette with one warm amber accent, open empty space in the centre. Painterly semi-realistic science fiction horror environment concept art for a video game, cinematic, volumetric haze, high contrast, no people.",
+  "seed": 7
+ },
+ {
+  "id": "scenes_map_0",
+  "out": "scenes/map_0.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "Deep space exterior view, no ground, no planet surface: a tiny lone shuttle floating in the void, seen from behind, its small amber headlight shining on the colossal vertical wall of a dead black derelict space freighter that fills most of the image, one square docking port open in the hull with faint warm light inside, one single small amber window lit far above it, drifting debris, stars, very dark. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 31
+ },
+ {
+  "id": "events_dock_booth",
+  "out": "events/dock_booth.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "Inside a cramped dusty dock control booth in darkness, seen from directly behind an old high-backed chair, the back of a slumped old spacesuit helmet with radio headphones over it, no face visible, thick grey dust and cobwebs on its shoulders, a dead control desk in front with a cut microphone cable hanging loose, one small amber lamp as the only light, a wide window looking out over a dark empty docking bay. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail.",
+  "seed": 21
+ },
+ {
+  "id": "npc_dock_control",
+  "out": "npcs/dock_control.png",
+  "w": 704,
+  "h": 704,
+  "prompt": "Close-up of an old wall-mounted ship intercom, a round speaker grille with scratches and dust, a small glowing amber lamp above it, a coiled cable, rusted steel panel around it, no text, no letters. Dark background. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, rich detail.",
+  "seed": 7
+ },
+ {
+  "id": "DOCK_LOADER",
+  "out": "enemies/dock_loader.png",
+  "w": 896,
+  "h": 832,
+  "prompt": "Full body view of a hulking broken cargo loader robot for a spaceship dock, wide hunched body, two huge hydraulic clamp arms for lifting containers, faded yellow and black hazard paint, thick short legs, one single cracked amber headlight for an eye, leaking oil, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "DOCK_WELDER",
+  "out": "enemies/dock_welder.png",
+  "w": 768,
+  "h": 704,
+  "prompt": "Full body view of a small four-legged crab-like hull welding robot, low flat rusted body, one raised arm ending in a bright orange plasma torch flame, a dark welding visor plate for a face with a thin orange slit, trailing gas hoses, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "EMPTY_SUIT",
+  "out": "enemies/empty_suit.png",
+  "w": 704,
+  "h": 1024,
+  "prompt": "Full body view of a very old filthy yellowed astronaut spacesuit walking by itself with nobody inside, the helmet visor broken open and completely black and hollow inside, hunched and sagging as if hanging from strings, torn cloth, grey dust, a severed oxygen hose dangling from the chest, one arm dragging a long rusty mooring hook, three-quarter view facing toward the left side of the image, uncanny, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 19
  }
 ]

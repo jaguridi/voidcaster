@@ -25,6 +25,7 @@ import { FlagCondition, StoryFlags } from '../types/game';
  *  echoHorizonSeen    the sector-3 mapping scene already played
  *  malakorHacked      Echo sabotaged Malakor's power grid
  *  singularityMapped  Echo mapped the collapse sequence of the Singularity
+ *  dockVoice          'answered' | 'silent' — how you left the prologue (epilogue only)
  */
 export const STORY_FLAG_KEYS = [
   'echo',
@@ -42,7 +43,8 @@ export const STORY_FLAG_KEYS = [
   'choirHarmonized',
   'pactNullArchive',
   'pactArchiveSeen',
-  'archiveRewritten'
+  'archiveRewritten',
+  'dockVoice'
 ] as const;
 
 export type StoryFlagKey = (typeof STORY_FLAG_KEYS)[number];

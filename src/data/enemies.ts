@@ -139,6 +139,69 @@ function malware(label: string, copies: number, summonId = 'MALWARE_GLITCH'): En
 }
 
 // ============================================================================
+// PROLOGUE — Dock 7. Tuned to teach, not to kill; worth nothing, because the
+// run starts over when the prologue ends (see prologue.ts).
+// ============================================================================
+
+const PROLOGUE: EnemyTemplate[] = [
+  {
+    id: 'DOCK_LOADER',
+    name: 'Cargador de Muelle',
+    title: 'Muelle 7 — Grúa sin Operador',
+    maxHp: 34,
+    shield: 0,
+    statuses: {},
+    portrait: 'bot',
+    sectorTier: 0,
+    tags: ['striker'],
+    rewards: { credits: 0, xp: 0 },
+    quote: 'CARGA SIN ETIQUETAR. RETIRANDO DEL MUELLE.',
+    intentSequence: [
+      attack('Cierra la pinza', 11),
+      defend('Se atranca tras un contenedor', 6),
+      attack('Deja caer el contenedor', 13),
+      attack('Barre la cubierta', 4, { hits: 2 })
+    ]
+  },
+  {
+    id: 'EMPTY_SUIT',
+    name: 'Traje Vacío',
+    title: 'Muelle 7 — Nadie Dentro',
+    maxHp: 28,
+    shield: 0,
+    statuses: {},
+    portrait: 'phantom',
+    sectorTier: 0,
+    tags: ['controller'],
+    rewards: { credits: 0, xp: 0 },
+    quote: '*Por la radio del casco se oye respirar.*',
+    intentSequence: [
+      attack('Tirón de gancho', 6),
+      debuff('Se te cuelga del arnés', 'WEAK', 1),
+      attack('Golpe de casco', 8)
+    ]
+  },
+  {
+    id: 'DOCK_WELDER',
+    name: 'Soldador de Casco',
+    title: 'Muelle 7 — Unidad de Sellado',
+    maxHp: 20,
+    shield: 0,
+    statuses: {},
+    portrait: 'bot',
+    sectorTier: 0,
+    tags: ['striker'],
+    rewards: { credits: 0, xp: 0 },
+    quote: 'FUGA LOCALIZADA. SELLANDO.',
+    intentSequence: [
+      attack('Soplete', 8, { statusType: 'BURN', statusValue: 4 }),
+      defend('Baja la visera', 4),
+      attack('Chispazo', 6)
+    ]
+  }
+];
+
+// ============================================================================
 // SECTOR 1 — Carguero Abandonado Tártaro
 // Normal encounters: 30–60 HP total, 8–14 incoming per round.
 // ============================================================================
@@ -1127,6 +1190,7 @@ function buildEscortedSentinel(): EnemyTemplate {
 const BALANCE_VARIANTS: EnemyTemplate[] = [buildEscortedSentinel()];
 
 export const ENEMY_DATABASE: Record<string, EnemyTemplate> = [
+  ...PROLOGUE,
   ...SECTOR_1,
   ...SECTOR_2,
   ...SECTOR_3,

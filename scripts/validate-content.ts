@@ -22,6 +22,7 @@ import {
   resolveEncounterVariant
 } from '../src/data/encounters';
 import { SECTORS, eventSlots, generateFloorChoices } from '../src/data/sectors';
+import { PROLOGUE_SECTOR_ID } from '../src/data/prologue';
 import { TALENTS, XP_THRESHOLDS, MAX_LEVEL, getLevelForXp, rollTalentChoices } from '../src/data/talents';
 import { generateCardRewards, generateImplantChoices, generateShopInventory } from '../src/data/rewards';
 import { CHARACTER_CLASSES } from '../src/data/classes';
@@ -292,11 +293,12 @@ check('every enemy has quote, portrait, rewards and a non-empty intent sequence'
   for (const enemy of ALL_ENEMIES) {
     if (!enemy.quote) errors.push(`${enemy.id}: sin quote`);
     if (!enemy.portrait) errors.push(`${enemy.id}: sin portrait`);
-    if (!enemy.rewards || enemy.rewards.xp <= 0) errors.push(`${enemy.id}: rewards.xp inválido`);
+    const dock = enemy.sectorTier === PROLOGUE_SECTOR_ID;
+    if (!enemy.rewards || (dock ? enemy.rewards.xp + enemy.rewards.credits !== 0 : enemy.rewards.xp <= 0)) errors.push(`${enemy.id}: rewards.xp inválido`);
     if (!enemy.intentSequence || enemy.intentSequence.length === 0) {
       errors.push(`${enemy.id}: intentSequence vacío`);
     }
-    if (enemy.sectorTier < 1 || enemy.sectorTier > 3) errors.push(`${enemy.id}: sectorTier inválido`);
+    if (enemy.sectorTier < PROLOGUE_SECTOR_ID || enemy.sectorTier > 3) errors.push(`${enemy.id}: sectorTier inválido`);
   }
   return errors;
 });
@@ -514,7 +516,9 @@ check('every ordinary event is reachable and its sectors match its slots', () =>
     }
   }
   for (const event of ALL_EVENTS) {
-    if (!event.requires && !placed.has(event.id)) errors.push(`${event.id}: no aparece en ningún sector`);
+    if (event.sectorIds?.includes(PROLOGUE_SECTOR_ID)) {
+      if (placed.has(event.id)) errors.push(`${event.id}: es del prólogo y está en el reparto ordinario`);
+    } else if (!event.requires && !placed.has(event.id)) errors.push(`${event.id}: no aparece en ningún sector`);
   }
   return errors;
 });
@@ -747,7 +751,7 @@ check('instantiateEncounter gives unique instance ids and applies corruption', (
     if (ids.size !== enemies.length) errors.push(`${encounter.id}: instanceId repetido`);
 
     const rewards = getEncounterRewards(encounter.id);
-    if (rewards.xp <= 0 || rewards.credits <= 0) errors.push(`${encounter.id}: recompensas vacías`);
+    if (encounter.sectorId !== PROLOGUE_SECTOR_ID && (rewards.xp <= 0 || rewards.credits <= 0)) errors.push(`${encounter.id}: recompensas vacías`);
   }
 
   // Duplicated templates must get 1, 2, 3.
@@ -1125,7 +1129,7 @@ check('every story event references existing cards, implants and flag keys', () 
     }
     if (event.sectorIds) {
       for (const sectorId of event.sectorIds) {
-        if (!SECTORS.some(s => s.id === sectorId)) errors.push(`${event.id}: sectorIds con sector ${sectorId}`);
+        if (sectorId !== PROLOGUE_SECTOR_ID && !SECTORS.some(s => s.id === sectorId)) errors.push(`${event.id}: sectorIds con sector ${sectorId}`);
       }
     }
   }

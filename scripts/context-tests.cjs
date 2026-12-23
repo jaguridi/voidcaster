@@ -72,4 +72,53 @@ test('Meta upgrades charge their real price, enforce funds and cap levels', () =
 test('Corrupt saves are reported and preserved for recovery', () => {
   storage.set('voidcaster_saved_run_v2', '{"version":2}'); mount(); assert.ok(value.saveWarning); assert.equal(storage.get('voidcaster_saved_run_v2'), '{"version":2}');
 });
+// ---- Prologue ----
+// Enemy turns and the retry at the dock are timed; run them on demand.
+const realTimeout = global.setTimeout; let timers = [];
+const timed = run => { global.setTimeout = fn => { timers.push(fn); return timers.length; }; try { run(); } finally { global.setTimeout = realTimeout; timers = []; } };
+const settle = () => { for (let i = 0; timers.length && i < 400; i++) { timers.shift()(); render(); } };
+const playOut = () => { for (let i = 0; i < 120 && value.screen === 'COMBAT' && value.combatState.result === null; i++) {
+  const engine = value.combatEngine, hand = value.combatState.hand;
+  const card = hand.find(c => c.type === 'ATTACK' && engine.canPlayCard(c));
+  if (card) value.playCard(card.id); else if (engine.canUseWeapon()) value.useWeapon(); else { value.endTurn(); settle(); }
+  render(); } };
+const enter = type => { value.selectNode(value.floorChoices.find(n => n.type === type && !n.isCompleted)); render(); };
+/** Everything that decides how a run plays, without the ids that differ between two card objects. */
+const runShape = s => JSON.stringify({ ...s, deck: s.deck.map(c => [c.baseId, c.level]), storyFlags: { ...s.storyFlags, dockVoice: undefined } });
+const playDock = (classId, level, seed, answer) => {
+  value.startRun(classId, level, seed, { prologue: true }); render();
+  assert.equal(value.currentSectorId, 0); assert.ok(!value.deck.some(c => c.type === 'MALWARE'));
+  enter('COMBAT'); playOut(); assert.equal(value.combatState.result, 'VICTORY'); assert.deepEqual(value.combatRewards, { credits: 0, xp: 0 });
+  value.proceedAfterCombat(); render(); assert.equal(value.screen, 'REWARD'); assert.equal(value.cardRewardChoices.length, 3);
+  value.claimCardReward(value.cardRewardChoices[0]); render(); assert.equal(value.currentFloor, 2);
+  enter('REST'); assert.equal(value.upgradeCardInDeck(value.deck[0].id, true), true); render(); value.leaveRestOrShop(); render();
+  value.advanceToNextFloor(); render(); assert.equal(value.currentFloor, 2, 'the airlock cannot be skipped');
+  enter('COMBAT'); playOut(); value.proceedAfterCombat(); render(); assert.equal(value.currentFloor, 3); assert.equal(value.screen, 'SECTOR_MAP');
+  mount().resumeSavedRun(); render(); assert.equal(value.currentSectorId, 0); assert.equal(value.currentFloor, 3);
+  enter('EVENT'); value.resolveEventChoice(value.currentEvent.options[answer]); render(); value.closeEventModal(); render();
+};
+for (const [classId, level, seed] of [['CYBER_OPERATIVE', 0, 11], ['EXO_DREADNOUGHT', 3, 12], ['NANO_MANCER', 5, 13], ['VOID_STALKER', 1, 14]]) {
+  test(`The dock leaves the run untouched (${classId}, level ${level})`, () => timed(() => {
+    mount(); value.startRun(classId, level, seed); render(); const direct = runShape(save());
+    playDock(classId, level, seed, seed % 2);
+    assert.equal(value.currentSectorId, 1); assert.equal(value.currentFloor, 1); assert.equal(runShape(save()), direct);
+    assert.equal(value.storyFlags.dockVoice, seed % 2 ? 'silent' : 'answered');
+    const history = storage.get('voidcaster_history_v1'); assert.ok(!history || !JSON.parse(history).some(r => r.sector === 0));
+  }));
+}
+test('Skipping the dock starts the same run with no trace of it', () => timed(() => {
+  mount(); value.startRun('VOID_STALKER', 2, 77); render(); const direct = runShape(save());
+  value.startRun('VOID_STALKER', 2, 77, { prologue: true }); render(); value.skipPrologue(); render();
+  assert.equal(runShape(save()), direct); assert.equal(value.storyFlags.dockVoice, undefined);
+  value.skipPrologue(); render(); assert.equal(runShape(save()), direct, 'it does nothing outside the dock');
+}));
+test('Losing at the dock starts the fight again with full HP and costs nothing', () => timed(() => {
+  mount(); const shards = value.metaState.voidShards; value.startRun('CYBER_OPERATIVE', 0, 5, { prologue: true }); render(); enter('COMBAT');
+  const first = value.combatEngine;
+  for (let i = 0; i < 60 && value.combatEngine === first; i++) { value.endTurn(); settle(); render(); }
+  assert.notEqual(value.combatEngine, first); assert.equal(value.screen, 'COMBAT'); assert.equal(value.dockRetries, 1);
+  assert.equal(value.playerHp, value.playerMaxHp); assert.equal(value.combatState.turnNumber, 1); assert.equal(value.metaState.voidShards, shards);
+  assert.equal(save().combatSnapshot.state.result, null);
+  mount().resumeSavedRun(); render(); assert.equal(value.screen, 'COMBAT'); assert.equal(value.combatState.isCombatOver, false);
+}));
 console.log(`Controller regressions: ${pass} passed`);

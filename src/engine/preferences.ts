@@ -1,4 +1,4 @@
-export interface Preferences { volume: number; music: number; muted: boolean; motion: boolean; speed: number; tutorialSeen: boolean; quickPlay: boolean }
+export interface Preferences { volume: number; music: number; muted: boolean; motion: boolean; speed: number; tutorialSeen: boolean; quickPlay: boolean; /** Begin new runs at the dock. Switches itself off once it has been played. */ prologue: boolean }
 const KEY = 'voidcaster_preferences_v1';
 let cached: Preferences | undefined;
 export function getPreferences(): Preferences {
@@ -10,7 +10,8 @@ export function getPreferences(): Preferences {
     motion: typeof matchMedia === 'undefined' || !matchMedia('(prefers-reduced-motion: reduce)').matches,
     speed: 1,
     tutorialSeen: false,
-    quickPlay: false
+    quickPlay: false,
+    prologue: true
   };
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}');
@@ -21,7 +22,8 @@ export function getPreferences(): Preferences {
       motion: typeof raw.motion === 'boolean' ? raw.motion : defaults.motion,
       speed: [1, 2, 3].includes(raw.speed) ? raw.speed : 1,
       tutorialSeen: raw.tutorialSeen === true,
-      quickPlay: raw.quickPlay === true
+      quickPlay: raw.quickPlay === true,
+      prologue: raw.prologue !== false
     };
   } catch { cached = defaults; }
   return cached;

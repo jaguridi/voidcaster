@@ -138,6 +138,8 @@ export interface CombatEngineOptions {
   currentHp: number;
   maxHp: number;
   rng: Rng;
+  /** Base ids to draw first, in order. Only the guided fights use it; the shuffle itself is untouched. */
+  opening?: string[];
   onStateChange: (state: CombatState) => void;
 }
 
@@ -303,7 +305,7 @@ export class CombatEngine {
       primaryEnergyType: opts.characterClass.primaryEnergy,
 
       hand: [],
-      drawPile: opts.rng.shuffle(opts.deck),
+      drawPile: this.stackOpening(opts.rng.shuffle(opts.deck), opts.opening),
       discardPile: [],
       exhaustPile: [],
 
@@ -347,6 +349,16 @@ export class CombatEngine {
   // --------------------------------------------------------------------------
   // Passives (implants + talents)
   // --------------------------------------------------------------------------
+
+  /** Cards are drawn from the end of the pile, so the first one wanted goes last. */
+  private stackOpening(pile: Card[], opening: string[] = []): Card[] {
+    const top: Card[] = [];
+    for (const baseId of opening) {
+      const i = pile.findIndex(c => c.baseId === baseId);
+      if (i >= 0) top.push(...pile.splice(i, 1));
+    }
+    return [...pile, ...top.reverse()];
+  }
 
   private sumPassive(implants: CyberwareImplant[], talents: Talent[], effectId: string): number {
     let total = 0;

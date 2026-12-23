@@ -15,6 +15,7 @@ Para producción: `npm run build` y `npm run preview`. No requiere backend ni cl
 
 ## Jugar
 
+- La primera incursión empieza en el **Muelle 7**, un prólogo de tres etapas que enseña a jugar. Se puede saltar y no cambia la dificultad.
 - Selecciona operador, hostilidad inicial y una semilla opcional. «Coordenadas del día» usa la fecha UTC.
 - Toca una carta para ver su resultado sobre el enemigo y tócala otra vez, o toca al enemigo, para jugarla. En **Ajustes** puedes jugar cartas con un solo toque.
 - Cada sector tiene dos jefes posibles y lo decide la semilla. Los enemigos que encuentras quedan en el **Códice**.
@@ -33,10 +34,11 @@ npm run sim -- --runs 25 --seed 20260905 --corruption 0,2,5 --policy prudent,swe
 
 `--pacts` acepta un dispositivo por sector y escoge el que conecta con más cartas actuales. Es una política de prueba; el jugador puede rechazar ofertas. El bot usa el motor real, pero su controlador de ruta y su política de compras son aproximaciones. No simula percepción humana, aprendizaje o satisfacción.
 
-Pruebas separadas: `test:engine`, `test:content`, `test:void2`, `test:controller`. `validate:art` compara el arte del disco con su índice. El controlador usa un arnés de hooks deterministas; complementa, sin sustituir, las comprobaciones en navegador. `--trace N` y `--verbose` muestran combates del simulador. `CombatEngine.getSnapshot()` y `ParticleFX.getDiagnostics()` facilitan diagnósticos en código de desarrollo; no hay menú de trampas en la interfaz.
+Pruebas separadas: `test:engine`, `test:content`, `test:void2`, `test:controller`, `test:prologue`. `validate:art` compara el arte del disco con su índice. El controlador usa un arnés de hooks deterministas; complementa, sin sustituir, las comprobaciones en navegador. `--trace N` y `--verbose` muestran combates del simulador. `CombatEngine.getSnapshot()` y `ParticleFX.getDiagnostics()` facilitan diagnósticos en código de desarrollo; no hay menú de trampas en la interfaz.
 
 ## Documentación
 
+- [Prólogo 3.2: las tres etapas que enseñan a jugar](docs/PROLOGO-3.2.md)
 - [Balance 3.1: mazos, dificultad y cómo se midió](docs/BALANCE-3.1.md)
 - [Rediseño 3.0: presentación, contenido, música y balance](docs/INFORME-3.0.md)
 - [Arte 3.0: cómo se hizo y cómo cambiar una imagen](docs/ARTE-3.0.md)

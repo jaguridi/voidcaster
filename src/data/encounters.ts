@@ -23,6 +23,25 @@ import { flagConditionHolds } from './story';
 
 const ENCOUNTERS: EncounterDefinition[] = [
   // ==========================================================================
+  // PROLOGUE — Dock 7
+  // ==========================================================================
+  {
+    id: 's0_n_loader',
+    sectorId: 0,
+    tier: 'NORMAL',
+    name: 'Cargador Suelto',
+    description: 'Una grúa sin operador recorre el muelle. Te ha confundido con la carga.',
+    enemyIds: ['DOCK_LOADER']
+  },
+  {
+    id: 's0_n_airlock',
+    sectorId: 0,
+    tier: 'NORMAL',
+    name: 'La Esclusa',
+    description: 'Un traje de trabajo te cierra el paso. Tras la visera no hay nadie.',
+    enemyIds: ['EMPTY_SUIT', 'DOCK_WELDER']
+  },
+  // ==========================================================================
   // SECTOR 1 — Carguero Abandonado Tártaro
   // ==========================================================================
   {

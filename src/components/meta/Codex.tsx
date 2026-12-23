@@ -2,7 +2,7 @@ import React from 'react';
 import { ENEMY_DATABASE } from '../../data/enemies';
 import { CARD_DATABASE } from '../../data/cards';
 import { GLOSSARY } from '../../data/glossary';
-import { SECTORS } from '../../data/sectors';
+import { PROLOGUE_SECTOR, SECTORS } from '../../data/sectors';
 import { ENERGY_LABEL } from '../../data/labels';
 import type { Card, EnergyType } from '../../types/game';
 import { ENEMY_VARIANT, metEnemies } from '../../engine/codex';
@@ -26,7 +26,7 @@ export const Codex: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         <button role="tab" aria-selected={tab === 'cards'} onClick={() => setTab('cards')}>Cartas</button>
         <button role="tab" aria-selected={tab === 'terms'} onClick={() => setTab('terms')}>Reglas y estados</button>
       </div>
-      {tab === 'enemies' && SECTORS.map(s => (
+      {tab === 'enemies' && [PROLOGUE_SECTOR, ...SECTORS].map(s => (
         <section key={s.id}><h3>{s.name.replace(/^Sector [IVX]+: /, '')}</h3>
           <div className="bestiary">{enemies.filter(e => e.sectorTier === s.id).map(e => {
             const met = seen.has(e.id);

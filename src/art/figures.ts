@@ -4,6 +4,9 @@ import type { EnemyTemplate } from '../types/game';
 
 interface Figure { height: number; float?: boolean }
 const FIGURES: Record<string, Figure> = {
+  DOCK_LOADER: { height: 66 },
+  DOCK_WELDER: { height: 34 },
+  EMPTY_SUIT: { height: 60 },
   MAINTENANCE_BOT: { height: 42 },
   SECURITY_DRONE: { height: 25, float: true },
   SECURITY_DRONE_MK2: { height: 30, float: true },

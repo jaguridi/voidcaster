@@ -100,7 +100,7 @@ export const EnemyFigure: React.FC<Props> = ({ enemy, preview, predicted, target
         {lethal && <span className="foe-lethal">Letal</span>}
       </button>
       <div className="foe-plate">
-        <button type="button" className="foe-name" onClick={onInspect} aria-label={`Analizar a ${enemy.name}`}>
+        <button type="button" className="foe-name" data-coach="name" onClick={onInspect} aria-label={`Analizar a ${enemy.name}`}>
           <span>{enemy.name}</span><Info />
         </button>
         <HealthBar hp={enemy.hp} max={enemy.maxHp} shield={enemy.shield} loss={predicted?.hpLoss} shieldLoss={predicted?.shieldLoss} />

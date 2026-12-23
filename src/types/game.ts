@@ -404,7 +404,7 @@ export interface StoryEvent {
   speakerName?: string;
   speakerTitle?: string;
   speakerQuote?: string;
-  speakerAvatarId?: 'ai_core' | 'smuggler' | 'ripperdoc' | 'med_android' | 'void_entity' | 'broker';
+  speakerAvatarId?: 'ai_core' | 'smuggler' | 'ripperdoc' | 'med_android' | 'void_entity' | 'broker' | 'dock_control';
   speakerColor?: string;
   image: string;
   options: StoryEventOption[];

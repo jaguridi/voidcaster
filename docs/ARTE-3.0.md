@@ -25,7 +25,7 @@ Los guiones están en `tools/art`; los modelos no se guardan en el repositorio.
 
 | Archivo | Para qué sirve |
 |---|---|
-| `queue.json` | Las 206 peticiones: texto, tamaño, semilla y destino |
+| `queue.json` | Las 213 peticiones: texto, tamaño, semilla y destino |
 | `run-server.sh` | Arranca el generador en `127.0.0.1:7899` |
 | `gen.py` | Recorre la cola y salta lo ya hecho, así que se puede parar y retomar |
 | `key.py` | Recorta las figuras (fondo verde, o negro para las que brillan) |

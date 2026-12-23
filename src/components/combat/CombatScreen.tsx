@@ -6,7 +6,8 @@ import type { Enemy } from '../../types/game';
 import { getPreferences, setPreferences } from '../../engine/preferences';
 import { meetEnemies } from '../../engine/codex';
 import { EXPOSURE_COSTS } from '../../data/resonances';
-import { SECTORS } from '../../data/sectors';
+import { sectorById } from '../../data/sectors';
+import { RETRY_LINE, guideFor, isPrologue } from '../../data/prologue';
 import { SoundFX } from '../../audio/SoundFX';
 import { ArtImage } from '../common/ArtImage';
 import { openSettingsDialog } from '../common/Settings';
@@ -25,7 +26,8 @@ const BOSS_INTRO_MS = 2600;
 
 export const CombatScreen: React.FC = () => {
   const game = useGame();
-  const { combatState: state, combatEngine: engine, currentSectorId, currentFloor, currentEncounter, combatRewards, credits, implants, level, selectTarget, playCard, useWeapon: fireWeapon, endTurn, proceedAfterCombat, openDeckModal, openImplantsModal, isMuted, toggleMute } = game;
+  const { combatState: state, combatEngine: engine, currentSectorId, currentFloor, currentEncounter, combatRewards, credits, implants, level, selectTarget, playCard, useWeapon: fireWeapon, endTurn, proceedAfterCombat, openDeckModal, openImplantsModal, isMuted, toggleMute, dockRetries, skipPrologue } = game;
+  const dock = isPrologue(currentSectorId);
 
   const root = React.useRef<HTMLDivElement>(null);
   const [armedId, setArmedId] = React.useState<string | null>(null);
@@ -43,7 +45,9 @@ export const CombatScreen: React.FC = () => {
   const [intro, setIntro] = React.useState<Enemy | null>(null);
 
   React.useEffect(() => {
-    const sync = () => { const p = getPreferences(); setCoach(!p.tutorialSeen); setQuickPlay(p.quickPlay); };
+    let seen = getPreferences().tutorialSeen;
+    // Only a change of the tutorial itself opens or closes the guide, not the volume.
+    const sync = () => { const p = getPreferences(); if (p.tutorialSeen !== seen) { seen = p.tutorialSeen; setCoach(!seen); } setQuickPlay(p.quickPlay); };
     addEventListener('voidcaster:preferences', sync);
     return () => removeEventListener('voidcaster:preferences', sync);
   }, []);
@@ -51,6 +55,10 @@ export const CombatScreen: React.FC = () => {
   const say = React.useCallback((text: string, tone?: string) => setNotice({ text, tone, key: performance.now() }), []);
   React.useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), 1700); return () => clearTimeout(t); }, [notice]);
   React.useEffect(() => { if (!phaseName) return; const t = setTimeout(() => setPhaseName(null), 1900); return () => clearTimeout(t); }, [phaseName]);
+
+  const endCoach = React.useCallback(() => { setCoach(false); if (!isPrologue(currentSectorId)) setPreferences({ tutorialSeen: true }); }, [currentSectorId]);
+  const retries = React.useRef(dockRetries);
+  React.useEffect(() => { if (dockRetries > retries.current) { say(RETRY_LINE); setCoach(!getPreferences().tutorialSeen); } retries.current = dockRetries; }, [dockRetries, say]);
 
   useStageCues(root, setPhaseName);
   useWarmEffects(root);
@@ -153,7 +161,7 @@ export const CombatScreen: React.FC = () => {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
       const k = e.key.toLowerCase();
       if (k === 'escape') { if (showLog) setShowLog(false); else if (dossier) setDossier(null); else if (lethal) setLethal(null); else if (intro) setIntro(null); else setArmedId(null); return; }
-      if (showLog || dossier || lethal || coach || intro || document.querySelector('.veil') || !state.isPlayerTurn) return;
+      if (showLog || dossier || lethal || document.querySelector('.coach.read') || intro || document.querySelector('.veil') || !state.isPlayerTurn) return;
       if (k >= '1' && k <= '9') {
         const card = state.hand[Number(k) - 1];
         if (card) { e.preventDefault(); if (engine.canPlayCard(card)) tap(card.id); else refuse(card.id); }
@@ -164,7 +172,7 @@ export const CombatScreen: React.FC = () => {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [armedId, attempt, coach, dossier, engine, finish, intro, lethal, refuse, selectTarget, showLog, state, tap, weapon]);
+  }, [armedId, attempt, dossier, engine, finish, intro, lethal, refuse, selectTarget, showLog, state, tap, weapon]);
 
   if (!state || !engine) return <div className="screen combat" />;
 
@@ -178,7 +186,7 @@ export const CombatScreen: React.FC = () => {
   const incoming = intents.reduce((n, p) => n + (p.type === 'ATTACK' ? p.hpLoss : 0), 0);
   const hasIncoming = isPlayerTurn && intents.some(p => p.type === 'ATTACK' && !p.stunned);
   const exposure = state.voidExposure ?? 0;
-  const sector = SECTORS.find(s => s.id === currentSectorId);
+  const sector = sectorById(currentSectorId);
   const canAct = interactive && (hand.some(c => engine.canPlayCard(c)) || engine.canUseWeapon());
   const dossierEnemy = dossier ? enemies.find(e => e.instanceId === dossier) : undefined;
 
@@ -203,8 +211,8 @@ export const CombatScreen: React.FC = () => {
 
       <header className="combat-bar">
         <div className="combat-place">
-          <strong>{sector?.name.replace(/^Sector [IVX]+: /, '') ?? 'Sector'}</strong>
-          <span>Planta {currentFloor} · Turno {state.turnNumber}</span>
+          <strong>{sector.name.replace(/^Sector [IVX]+: /, '')}</strong>
+          <span>{dock ? 'Prólogo' : `Planta ${currentFloor}`} · Turno {state.turnNumber}</span>
         </div>
         <div className="combat-tools">
           {exposure > 0 && <span className="res lv" tabIndex={0} data-tip={`Contacto con el Vacío ${exposure} de 3|${EXPOSURE_COSTS.slice(1, exposure + 1).join(' ')}`}><Orbit />{exposure}</span>}
@@ -264,7 +272,8 @@ export const CombatScreen: React.FC = () => {
       {!isCombatOver && !intro && <div key={`${state.turnNumber}-${isPlayerTurn}`} className={`turn-flash ${isPlayerTurn ? 'mine' : 'theirs'}`} aria-hidden="true">{isPlayerTurn ? 'Tu turno' : 'Turno enemigo'}</div>}
       {notice && <div key={notice.key} className={`notice ${notice.tone ?? ''}`} role="status">{notice.tone === 'void' && <Sparkles />}{notice.text}</div>}
       {phaseName && <div className="phase-flash" role="status">{phaseName}</div>}
-      {coach && !intro && !isCombatOver && <Coach onDone={() => { setCoach(false); setPreferences({ tutorialSeen: true }); }} />}
+      {coach && !intro && <Coach key={`${state.seed}-${dockRetries}`} script={guideFor(currentSectorId, currentFloor)} voiced={dock} onDone={endCoach} onSkip={() => setPreferences({ tutorialSeen: true })}
+        view={{ state, intents: engine.getIntentPreviews(), canPlay: c => engine.canPlayCard(c), weaponReady: engine.canUseWeapon() }} />}
 
       {lethal && (
         <div className="veil" role="alertdialog" aria-modal="true" aria-label="Carta letal">
@@ -289,8 +298,8 @@ export const CombatScreen: React.FC = () => {
       {won && showSpoils && (
         <div className="veil spoils" role="dialog" aria-modal="true" aria-label="Combate ganado">
           <div className="spoils-in"><h2>Combate ganado</h2><p>{currentEncounter?.name}</p>
-            <div className="spoils-row"><span className="res cr"><Coins />+{wonCredits}</span><span className="res lv"><Star />+{wonXp} de experiencia</span></div>
-            <button className="btn big" autoFocus onClick={proceedAfterCombat}>Reclamar botín</button></div>
+            {dock ? <p className="spoils-dock">En el muelle no hay botín que contar. Lo que aprendas te lo llevas.</p> : <div className="spoils-row"><span className="res cr"><Coins />+{wonCredits}</span><span className="res lv"><Star />+{wonXp} de experiencia</span></div>}
+            <button className="btn big" autoFocus onClick={proceedAfterCombat}>{dock ? 'Seguir' : 'Reclamar botín'}</button>{dock && <button className="link-btn" onClick={skipPrologue}>Saltar el resto del prólogo</button>}</div>
         </div>
       )}
     </div>

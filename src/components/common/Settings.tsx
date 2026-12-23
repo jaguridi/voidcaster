@@ -45,7 +45,7 @@ export function Settings() {
         <label className="check"><input type="checkbox" checked={prefs.quickPlay} onChange={e => setPreferences({ quickPlay: e.target.checked })} /><span>Jugar cartas con un solo toque<small>Si está apagado, el primer toque muestra el resultado y el segundo la juega.</small></span></label>
         <h3>Teclado en combate</h3>
         <dl className="keys">{KEYS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-        <button className="link-btn" onClick={() => setPreferences({ tutorialSeen: false })} disabled={!prefs.tutorialSeen}>{prefs.tutorialSeen ? 'Volver a ver el tutorial de combate' : 'El tutorial saldrá en tu próximo combate'}</button>
+        <button className="link-btn" onClick={() => setPreferences({ prologue: true })} disabled={prefs.prologue}>{prefs.prologue ? 'Tu próxima incursión empezará por el prólogo' : 'Volver a jugar el prólogo en la próxima incursión'}</button>
       </div>
     </Sheet>
   );

@@ -44,7 +44,8 @@ import { blockedReason, visibleOptions } from '../data/eventText';
 import { createCardInstance, upgradeCard, reserveCardInstanceIds } from '../data/cards';
 import { IMPLANTS_DATABASE } from '../data/implants';
 import { STORY_EVENTS } from '../data/events';
-import { SECTORS, generateFloorChoices } from '../data/sectors';
+import { SECTORS, canLeaveFloor, generateFloorChoices } from '../data/sectors';
+import { LOAN_CARDS, PROLOGUE_FLOORS, PROLOGUE_SECTOR_ID, isPrologue, prologueOpening } from '../data/prologue';
 import { CORRUPTION_LEVELS, CORRUPTION_MALWARE_LEVEL } from '../data/corruption';
 import {
   getEncounter,
@@ -73,6 +74,8 @@ import { setPreferences } from './preferences';
 import { recordRun } from './runHistory';
 import { parseRunSave } from './saveValidation';
 import { META_UPGRADES_DATABASE } from '../data/metaUpgrades';
+
+interface RunStart { prologue?: boolean; flags?: StoryFlags }
 
 interface GameContextType {
   screen: GameScreen;
@@ -152,7 +155,11 @@ interface GameContextType {
   abandonSavedRun: () => void;
 
   // Actions
-  startRun: (classId: string, level?: number, customSeed?: number) => void;
+  startRun: (classId: string, level?: number, customSeed?: number, options?: RunStart) => void;
+  /** Leaves the dock and begins the run proper, exactly as if it had started there. */
+  skipPrologue: () => void;
+  /** Times the dock has put you back on your feet in this session. */
+  dockRetries: number;
   selectNode: (node: SectorNode) => void;
   advanceToNextFloor: () => void;
   selectTarget: (instanceId: string) => void;
@@ -272,6 +279,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [implantRewardChoices, setImplantRewardChoices] = useState<CyberwareImplant[]>([]);
   const [shopInventory, setShopInventory] = useState<ShopInventory | null>(null);
   const [combatRewards, setCombatRewards] = useState<{ credits: number; xp: number } | null>(null);
+  const [dockRetries, setDockRetries] = useState<number>(0);
 
   // Modals & Audio
   const [isDeckModalOpen, setIsDeckModalOpen] = useState<boolean>(false);
@@ -544,6 +552,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const computeCombatRewards = (state: CombatState): { credits: number; xp: number } | null => {
     const encounter = currentEncounterRef.current;
     if (!encounter) return null;
+    if (isPrologue(encounter.sectorId)) return { credits: 0, xp: 0 };
     const base = getEncounterRewards(encounter.id);
     let credits = base.credits + (state.creditsGained ?? 0);
     if (implantsRef.current.some(i => i.effectId === 'BONUS_CREDITS')) {
@@ -573,6 +582,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       currentHp: playerHpRef.current,
       maxHp: playerMaxHpRef.current,
       rng: nodeRng(nodeId, 'combat', sectorId, floor),
+      opening: isPrologue(sectorId) ? prologueOpening(cls.id, floor, deckRef.current) : undefined,
       onStateChange: newState => {
         setCombatState({ ...newState });
         setPlayerHp(newState.playerHp);
@@ -585,6 +595,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
         if (newState.isCombatOver && newState.result === 'DEFEAT') {
+          // Nobody dies at the dock: the save keeps the last living turn and the fight starts over.
+          if (isPrologue(sectorId)) { retryDockFight(engine); return; }
           handleGameOver();
         }
         if (engine && combatEngineRef.current === engine && !runOverProcessedRef.current) {
@@ -593,6 +605,19 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
     return engine;
+  };
+
+  const retryDockFight = (lost: CombatEngine | null) => {
+    setTimeout(() => {
+      const encounter = currentEncounterRef.current;
+      const nodeId = activeNodeIdRef.current;
+      if (!lost || combatEngineRef.current !== lost || !encounter || !nodeId || !isPrologue(sectorIdRef.current)) return;
+      setPlayerHp(playerMaxHpRef.current);
+      playerHpRef.current = playerMaxHpRef.current;
+      setDockRetries(n => n + 1);
+      startCombat(encounter, nodeId, sectorIdRef.current, floorRef.current);
+      persistActiveRun('COMBAT');
+    }, 1200);
   };
 
   const startCombat = (
@@ -605,7 +630,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // `encounter` is already the flag-resolved definition (see resolveEncounterForFlags).
     const enemies = instantiateEncounter(
       encounter.id,
-      corruptionLevelRef.current,
+      isPrologue(sectorId) ? 0 : corruptionLevelRef.current,
       nodeRng(nodeId, 'encounter', sectorId, floor),
       alertRef.current
     );
@@ -763,7 +788,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     SoundFX.click();
   };
 
-  const startRun = (classId: string, level: number = corruptionLevel, customSeed?: number) => {
+  const startRun = (classId: string, level: number = corruptionLevel, customSeed?: number, options: RunStart = {}) => {
+    const startSector = options.prologue ? PROLOGUE_SECTOR_ID : 1;
+    const startFlags: StoryFlags = { ...options.flags };
+    if (options.prologue) setPreferences({ tutorialSeen: false });
     combatEngineRef.current?.dispose();
     clearActiveRun();
     const templateClass = CHARACTER_CLASSES.find(c => c.id === classId) || CHARACTER_CLASSES[0];
@@ -815,16 +843,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setImplants(initialImplants);
     implantsRef.current = initialImplants;
 
-    setCurrentSectorId(1);
-    sectorIdRef.current = 1;
+    setCurrentSectorId(startSector);
+    sectorIdRef.current = startSector;
     setCurrentFloor(1);
     floorRef.current = 1;
     setCorruptionLevel(level);
     corruptionLevelRef.current = level;
 
     // v4 run state reset (SPEC §3 and §4)
-    setStoryFlags({});
-    storyFlagsRef.current = {};
+    setStoryFlags(startFlags);
+    storyFlagsRef.current = startFlags;
     setAlert(0);
     alertRef.current = 0;
 
@@ -862,13 +890,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Starting deck (+ Malware from CORRUPTION_MALWARE_LEVEL up)
     const initialDeck = chosenClass.startingDeck.map(baseId => createCardInstance(baseId));
-    if (level >= CORRUPTION_MALWARE_LEVEL) {
+    if (level >= CORRUPTION_MALWARE_LEVEL && !options.prologue) {
       initialDeck.push(createCardInstance('MALWARE_GLITCH'));
     }
     setDeck(initialDeck);
     deckRef.current = initialDeck;
 
-    const choices = generateFloorChoices(1, 1, createRng(hashSeed(runSeed, 1, 1)), level, {});
+    const choices = generateFloorChoices(startSector, 1, createRng(hashSeed(runSeed, startSector, 1)), level, startFlags);
     setFloorChoices(choices);
     floorChoicesRef.current = choices;
 
@@ -894,7 +922,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       credits: startCredits,
       implants: initialImplants,
       floorChoices: choices,
-      sectorId: 1,
+      sectorId: startSector,
       floor: 1,
       corruptionLevel: level,
       xp: 0,
@@ -910,10 +938,23 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       eventOutcome: null,
       activeNodeId: null,
       stats: initialStats,
-      storyFlags: {},
+      storyFlags: startFlags,
       alert: 0
     });
   };
+
+  /**
+   * Leaving the dock is a fresh start with the same class, difficulty and seed:
+   * nothing won or lost there can make the run easier or harder.
+   */
+  const leaveDock = (finished: boolean) => {
+    const cls = selectedClassRef.current;
+    if (!cls || !isPrologue(sectorIdRef.current)) return;
+    const { dockVoice } = storyFlagsRef.current;
+    setPreferences(finished ? { prologue: false, tutorialSeen: true } : { prologue: false });
+    startRun(cls.id, corruptionLevelRef.current, seedRef.current, { flags: finished && dockVoice !== undefined ? { dockVoice } : {} });
+  };
+  const skipPrologue = () => leaveDock(false);
 
   const awardVoidShards = (isVictory: boolean) => {
     recordRun({ date: new Date().toISOString(), seed: seedRef.current, className: selectedClassRef.current?.name ?? '',
@@ -1136,8 +1177,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
+    // The second dock fight leads straight to the booth: only the first one lends a card.
+    const dock = isPrologue(sectorIdRef.current);
+    if (dock && floorRef.current > 1) {
+      completeActiveNodeAndReturnOrAdvance({ stats: newStats });
+      return;
+    }
+
     const nodeId = activeNodeIdRef.current ?? encounter.id;
-    const cards = generateCardRewards(
+    const cards = dock
+      ? (LOAN_CARDS[selectedClassRef.current?.id ?? ''] ?? LOAN_CARDS.CYBER_OPERATIVE).map(baseId => createCardInstance(baseId))
+      : generateCardRewards(
       nodeRng(nodeId, 'cards'),
       selectedClassRef.current?.id ?? 'CYBER_OPERATIVE',
       encounter.tier
@@ -1378,6 +1428,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const advanceFloor = (overrides?: Partial<ActiveRunSaveData>) => {
     const { floorChoices: _ignored, ...cleanOverrides } = overrides || {};
     const nextFloor = floorRef.current + 1;
+    if (isPrologue(sectorIdRef.current) && nextFloor > PROLOGUE_FLOORS) { leaveDock(true); return; }
 
     setCurrentEvent(null);
     currentEventRef.current = null;
@@ -1460,6 +1511,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const advanceToNextFloor = () => {
+    if (isPrologue(sectorIdRef.current) && !canLeaveFloor(sectorIdRef.current, floorChoicesRef.current)) return;
     SoundFX.click();
     advanceFloor();
   };
@@ -1917,7 +1969,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const pactKey = `pactOffersSector${currentSectorId}`;
   const frozenPacts = typeof storyFlags[pactKey] === 'string' ? String(storyFlags[pactKey]).split(',') : undefined;
-  const pactChoices = screen === 'SECTOR_MAP' && currentFloor >= 3 && currentFloor < 6 && !storyFlags[`pactSector${currentSectorId}`]
+  const pactChoices = screen === 'SECTOR_MAP' && !isPrologue(currentSectorId) && currentFloor >= 3 && currentFloor < 6 && !storyFlags[`pactSector${currentSectorId}`]
     ? rollPacts(seed, currentSectorId, implants.map(i => i.id), { deck, weapon: selectedClass?.weapon, talents, implants }, frozenPacts) : [];
   // Freeze the first visible offer. Later purchases, rewards and reloads cannot reroll it.
   useEffect(() => {
@@ -2025,6 +2077,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         resumeSavedRun,
         abandonSavedRun,
         startRun,
+        skipPrologue,
+        dockRetries,
         selectNode,
         advanceToNextFloor,
         selectTarget,

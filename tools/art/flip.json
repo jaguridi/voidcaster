@@ -1,5 +1,6 @@
 [
- "enemies/sentinel_mech",
+ "enemies/dock_loader",
+ "enemies/dyson_warden",
  "enemies/neon_ronin",
- "enemies/dyson_warden"
+ "enemies/sentinel_mech"
 ]

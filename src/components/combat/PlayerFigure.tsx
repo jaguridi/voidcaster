@@ -45,7 +45,7 @@ export const PlayerFigure: React.FC<Props> = ({ hp, maxHp, shield, statuses, dep
           ))}</div>
         )}
       </div>
-      <div className="hero-plate">
+      <div className="hero-plate" data-coach="hero">
         <div className="hero-line">
           <span className="hero-name">{characterClass.name}</span>
           {cardShield > 0 ? <span className="hero-delta shd">+{cardShield} escudo</span>
@@ -55,7 +55,7 @@ export const PlayerFigure: React.FC<Props> = ({ hp, maxHp, shield, statuses, dep
                 : <span className="hero-delta hea" data-tip="A cubierto|Tu escudo y tu camuflaje detienen todos los ataques previstos."><ShieldCheck />Cubierto</span>)}
         </div>
         <HealthBar own hp={hp} max={maxHp} shield={shield} loss={loss} />
-        <StatusRow statuses={statuses} />
+        <div data-coach="status"><StatusRow statuses={statuses} /></div>
       </div>
     </div>
   );
@@ -64,7 +64,7 @@ export const PlayerFigure: React.FC<Props> = ({ hp, maxHp, shield, statuses, dep
 export const WeaponButton: React.FC<{ weapon: Weapon; ready: boolean; onUse: () => void }> = ({ weapon, ready, onUse }) => {
   const cooling = weapon.currentCooldown > 0;
   return (
-    <button type="button" className={`weapon ${ready ? 'ready' : ''}`} onClick={onUse} aria-disabled={!ready} aria-label={`Usar ${weapon.name}. ${weapon.description}. Coste ${weapon.energyCost}`}
+    <button type="button" className={`weapon ${ready ? 'ready' : ''}`} data-coach="weapon" onClick={onUse} aria-disabled={!ready} aria-label={`Usar ${weapon.name}. ${weapon.description}. Coste ${weapon.energyCost}`}
       data-tip={`${weapon.name}|${weapon.description}${cooling ? ` Se recarga en ${weapon.currentCooldown} ${weapon.currentCooldown === 1 ? 'turno' : 'turnos'}.` : ''}`}>
       <ArtImage sources={weaponArt(weapon.id)} alt="" lazy={false} className="weapon-img" />
       <span className="weapon-cost num">{weapon.energyCost}</span>

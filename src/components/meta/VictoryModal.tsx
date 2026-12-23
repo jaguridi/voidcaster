@@ -1,6 +1,7 @@
 import React from 'react';
 import { useGame } from '../../engine/GameContext';
 import { getEpilogue, getPactChronicle } from '../../data/story';
+import { getDockNote } from '../../data/prologue';
 import { exposureEpilogue, getExposure } from '../../data/resonances';
 import { Scene } from '../common/Scene';
 import { RunSummary } from './RunSummary';
@@ -10,7 +11,8 @@ export const VictoryModal: React.FC = () => {
   const choir = currentEncounter?.id === 's3_boss_choir';
   const score = stats.enemiesDefeated * 250 + stats.creditsEarned * 2 + stats.implantsCollected * 500;
   const epilogue = getEpilogue(storyFlags, currentEncounter?.id);
-  const chronicle = getPactChronicle(storyFlags);
+  const dockNote = getDockNote(storyFlags, currentEncounter?.id);
+  const chronicle = [...getPactChronicle(storyFlags), ...(dockNote ? [dockNote] : [])];
   return (
     <main className="screen ending victory">
       <Scene name="victory" sector={3} shade="left" />

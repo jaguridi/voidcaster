@@ -3,7 +3,9 @@ import { ArrowLeft, Dices } from 'lucide-react';
 import { useGame } from '../../engine/GameContext';
 import { CHARACTER_CLASSES } from '../../data/classes';
 import { CORRUPTION_LEVELS } from '../../data/corruption';
-import { SECTORS } from '../../data/sectors';
+import { sectorById } from '../../data/sectors';
+import { isPrologue } from '../../data/prologue';
+import { getPreferences, setPreferences } from '../../engine/preferences';
 import { CARD_DATABASE } from '../../data/cards';
 import { ENERGY_COLOR } from '../../data/labels';
 import { hashSeed } from '../../engine/rng';
@@ -32,11 +34,17 @@ export const TitleScreen: React.FC = () => {
   const [overlay, setOverlay] = React.useState<Overlay>(null);
   const [classId, setClassId] = React.useState(CHARACTER_CLASSES[0].id);
   const [seedText, setSeedText] = React.useState('');
+  const [prologue, setPrologue] = React.useState(() => getPreferences().prologue);
+  React.useEffect(() => {
+    const sync = () => setPrologue(getPreferences().prologue);
+    addEventListener('voidcaster:preferences', sync);
+    return () => removeEventListener('voidcaster:preferences', sync);
+  }, []);
   const cls = CHARACTER_CLASSES.find(c => c.id === classId)!;
   const history = readRunHistory();
   const trimmed = seedText.trim();
   const seed = trimmed ? (/^\d+$/.test(trimmed) ? Number(trimmed) >>> 0 : hashSeed(trimmed)) : undefined;
-  const sector = savedRunData ? SECTORS.find(s => s.id === savedRunData.sectorId)?.name.replace(/^Sector [IVX]+: /, '') : '';
+  const sector = savedRunData ? sectorById(savedRunData.sectorId).name.replace(/^Sector [IVX]+: /, '') : '';
   const deck = Array.from(new Set(cls.startingDeck)).map(id => ({ card: { ...CARD_DATABASE[id], id: `start-${id}` } as Card, n: cls.startingDeck.filter(c => c === id).length }));
 
   return (
@@ -50,7 +58,7 @@ export const TitleScreen: React.FC = () => {
           <nav aria-label="Menú principal">
             {hasSavedRun && savedRunData && (
               <button className="menu-item main" autoFocus onClick={resumeSavedRun}>Continuar
-                <small>{savedRunData.selectedClass.name}. {sector}, planta {savedRunData.floor}{savedRunData.combatSnapshot ? `, turno ${savedRunData.combatSnapshot.state.turnNumber}` : ''}. {savedRunData.playerHp} HP</small></button>
+                <small>{savedRunData.selectedClass.name}. {sector}, {isPrologue(savedRunData.sectorId) ? 'prólogo' : `planta ${savedRunData.floor}`}{savedRunData.combatSnapshot ? `, turno ${savedRunData.combatSnapshot.state.turnNumber}` : ''}. {savedRunData.playerHp} HP</small></button>
             )}
             <button className={`menu-item ${hasSavedRun ? '' : 'main'}`} onClick={() => (hasSavedRun ? setOverlay('abandon') : setView('class'))}>Nueva incursión</button>
             <button className="menu-item" onClick={openQuantumModal}>Laboratorio cuántico<small>{metaState.voidShards} esquirlas para mejoras permanentes</small></button>
@@ -91,7 +99,8 @@ export const TitleScreen: React.FC = () => {
                   <button className="icon-btn" type="button" aria-label="Usar la semilla del día" data-tip="Semilla del día|La misma incursión para todos durante el día de hoy." onClick={() => setSeedText(String(hashSeed('daily', new Date().toISOString().slice(0, 10))))}><Dices /></button></span></label>
             </div>
             <p className="soft small class-note">{CORRUPTION_LEVELS[corruptionLevel].description}</p>
-            <button className="btn big" onClick={() => startRun(classId, corruptionLevel, seed)}>Iniciar descenso</button>
+            <label className="check class-prologue"><input type="checkbox" checked={prologue} onChange={e => setPreferences({ prologue: e.target.checked })} /><span>Empezar por el Muelle 7<small>Prólogo que enseña a jugar. No cambia la incursión.</small></span></label>
+            <button className="btn big" onClick={() => startRun(classId, corruptionLevel, seed, { prologue })}>{prologue ? 'Acoplarse al muelle' : 'Iniciar descenso'}</button>
           </section>
         </div>
       )}

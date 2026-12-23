@@ -19,6 +19,7 @@ import { Rng } from '../engine/rng';
 import { getEncountersForSector, resolveEncounterVariant } from './encounters';
 import { STORY_EVENTS } from './events';
 import { pickChainEventId } from './story';
+import { isPrologue, PROLOGUE_FLOORS, PROLOGUE_SECTOR_ID } from './prologue';
 
 export const SECTORS: Sector[] = [
   {
@@ -49,6 +50,23 @@ export const SECTORS: Sector[] = [
     totalFloors: 6
   }
 ];
+
+/** The three stops before the first sector. Kept out of SECTORS: a run has three sectors. */
+export const PROLOGUE_SECTOR: Sector = {
+  id: PROLOGUE_SECTOR_ID,
+  name: 'Muelle 7',
+  subtitle: 'Prólogo',
+  description: 'El único muelle del carguero Tártaro que todavía responde.',
+  bossId: '',
+  currentFloor: 1,
+  totalFloors: PROLOGUE_FLOORS
+};
+export const sectorById = (id: number): Sector =>
+  isPrologue(id) ? PROLOGUE_SECTOR : SECTORS.find(s => s.id === id) ?? SECTORS[0];
+
+/** The prologue is a lesson: its fights and its scene cannot be skipped one by one. */
+export const canLeaveFloor = (sectorId: number, nodes: SectorNode[]): boolean =>
+  isPrologue(sectorId) ? nodes.every(n => n.isCompleted || n.type === 'REST') : nodes.some(n => n.isCompleted);
 
 // ----------------------------------------------------------------------------
 // Event pools
@@ -208,6 +226,16 @@ function drawBossEncounter(sectorId: number, rng: Rng, flags: StoryFlags): Encou
 // Floor generation
 // ----------------------------------------------------------------------------
 
+function prologueNodes(floor: number): SectorNode[] {
+  const fight = (slug: string) => getEncountersForSector(PROLOGUE_SECTOR_ID, 'NORMAL').find(e => e.id === slug)!;
+  if (floor <= 1) return [combatNode(PROLOGUE_SECTOR_ID, 1, 'loader', fight('s0_n_loader'), 'COMBAT')];
+  if (floor === 2) return [
+    { ...restNode(PROLOGUE_SECTOR_ID, 2, 'bunk'), name: 'Camastro del Turno de Noche', description: 'Recupera vida o calibra una carta. La manta aún está tibia.' },
+    combatNode(PROLOGUE_SECTOR_ID, 2, 'airlock', fight('s0_n_airlock'), 'COMBAT')
+  ];
+  return [eventNode(PROLOGUE_SECTOR_ID, PROLOGUE_FLOORS, 'booth', 'DOCK_CONTROL')];
+}
+
 const MERCHANT_ON_FLOOR_2_CHANCE = 0.3;
 const REST_ON_FLOOR_3_CHANCE = 0.25;
 
@@ -218,6 +246,8 @@ export function generateFloorChoices(
   corruptionLevel: number = 0,
   flags: StoryFlags = {}
 ): SectorNode[] {
+  if (isPrologue(sectorId)) return prologueNodes(floor);
+
   if (floor >= 6) {
     return [combatNode(sectorId, floor, 'boss', drawBossEncounter(sectorId, rng, flags), 'BOSS')];
   }
