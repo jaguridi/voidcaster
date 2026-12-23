@@ -30,6 +30,8 @@ Objetivo: acercar el juego al nivel de un título comercial, en jugabilidad y en
 
 ## Balance
 
+> Sustituido por [Balance 3.1](BALANCE-3.1.md). Las cifras de esta sección se midieron con un error del simulador que hacía parecer el juego más difícil.
+
 3.600 partidas del simulador (150 por celda; dificultad 0, 2 y 5; políticas prudente y completa), semilla fija.
 
 | Dificultad | Cyber-Operativo | Exo-Dreadnought | Nano-Mancer | Acechador | Total |

@@ -8,6 +8,7 @@
 // still imports src/data/enemies + src/data/cards for SUMMON / MALWARE intents.
 // ============================================================================
 
+import { stackDecay, stackTotal } from '../src/engine/statusDecay';
 import { CombatEngine, CombatState } from '../src/engine/CombatEngine';
 import { createRng } from '../src/engine/rng';
 import { createCardInstance } from '../src/data/cards';
@@ -1562,6 +1563,8 @@ group('Passive log names come from data', () => {
 // ============================================================================
 
 group('Malware in hand (real card data)', () => {
+  const cost = -(createCardInstance('MALWARE_GLITCH').heal ?? 0);
+  ok('malware: the glitch does cost health', cost > 0);
   const glitch = setup({
     deck: [createCardInstance('MALWARE_GLITCH')],
     enemies: [mkEnemy({ maxHp: 200 })],
@@ -1570,7 +1573,7 @@ group('Malware in hand (real card data)', () => {
   });
   ok('malware: MALWARE_GLITCH is unplayable', !glitch.engine.canPlayCard(glitch.engine.getState().hand[0]));
   glitch.engine.endTurn(true);
-  eq('malware: the hp cost is read from the card (heal < 0)', glitch.engine.getState().playerHp, 98);
+  eq('malware: the hp cost is read from the card (heal < 0)', glitch.engine.getState().playerHp, 100 - cost);
 
   const overheat = setup({
     deck: [createCardInstance('MALWARE_OVERHEAT')],
@@ -1590,7 +1593,7 @@ group('Malware in hand (real card data)', () => {
     maxHp: 100
   });
   twoCopies.engine.endTurn(true);
-  eq('malware: the penalty applies once per copy held', twoCopies.engine.getState().playerHp, 96);
+  eq('malware: the penalty applies once per copy held', twoCopies.engine.getState().playerHp, 100 - 2 * cost);
 
   const purgeable = setup({
     deck: [{ ...createCardInstance('MALWARE_OVERHEAT'), keywords: ['PURGE'] as Card['keywords'] }],
@@ -1757,10 +1760,32 @@ group('Real content: swarm enemy and intent preview', () => {
   eq('real: the swarm attack lands for the previewed total', engine.getState().playerHp, 100 - preview.total);
 });
 
+group('Burn, corrosion and regeneration lose half their stacks', () => {
+  eq('decay: a pile of 1 disappears', stackDecay(1), 1);
+  eq('decay: 3 loses 1', stackDecay(3), 1);
+  eq('decay: 9 loses 4 (half, rounded down)', stackDecay(9), 4);
+  eq('decay: no stacks, no loss', stackDecay(0), 0);
+  eq('decay: 10 stacks deal 10+5+3+2+1', stackTotal(10), 21);
+  const { engine } = setup({
+    deck: [mkCard({ baseId: 'PILE', type: 'PROTOCOL', statusesApplied: [{ type: 'BURN', value: 10 }, { type: 'CORROSION', value: 8 }],
+      selfStatusesApplied: [{ type: 'REGENERATION', value: 6 }] })],
+    enemies: [mkEnemy({ id: 'DEC', maxHp: 200, shield: 0, intentSequence: [attackIntent(20)] })],
+    hp: 60, maxHp: 100
+  });
+  play(engine, 'PILE');
+  engine.endTurn(true);
+  const foe = enemyById(engine, 'DEC');
+  eq('decay: the enemy takes every stack once', foe.hp, 200 - 10 - 8);
+  eq('decay: BURN 10 -> 5', st(foe, 'BURN'), 5);
+  eq('decay: CORROSION 8 -> 4', st(foe, 'CORROSION'), 4);
+  eq('decay: REGENERATION heals 6 and drops to 3', pst(engine, 'REGENERATION'), 3);
+  eq('decay: the healing arrives after the hit', engine.getState().playerHp, 60 - 20 + 6);
+});
+
 group('Real content: NEXUS-9 phases and summons', () => {
   const nexus = createEnemyInstance('OVERSEER_NEXUS', 0);
   const { engine } = setup({
-    deck: [mkCard({ baseId: 'BREACH', damage: 50, keywords: ['PIERCE'] })],
+    deck: [mkCard({ baseId: 'BREACH', damage: Math.ceil(nexus.maxHp * 0.45), keywords: ['PIERCE'] })],
     enemies: [nexus],
     hp: 300,
     maxHp: 300

@@ -10,7 +10,7 @@ export const IMPLANTS_DATABASE: Record<string, CyberwareImplant> = {
     trigger: 'COMBAT_START',
     value: 10,
     effectId: 'START_SHIELD',
-    costInShop: 60
+    costInShop: 90
   },
   TACTICAL_AUTO_LOADER: {
     id: 'TACTICAL_AUTO_LOADER',
@@ -20,7 +20,7 @@ export const IMPLANTS_DATABASE: Record<string, CyberwareImplant> = {
     icon: 'Zap',
     trigger: 'TURN_START',
     effectId: 'FIRST_ATTACK_DISCOUNT',
-    costInShop: 120
+    costInShop: 180
   },
   PLASMA_RECIRCULATOR: {
     id: 'PLASMA_RECIRCULATOR',
@@ -31,7 +31,7 @@ export const IMPLANTS_DATABASE: Record<string, CyberwareImplant> = {
     trigger: 'ON_CARD_PLAY',
     value: 3,
     effectId: 'BURN_TO_SHIELD',
-    costInShop: 85
+    costInShop: 130
   },
   EMP_SUPERCONDUCTOR: {
     id: 'EMP_SUPERCONDUCTOR',
@@ -41,18 +41,18 @@ export const IMPLANTS_DATABASE: Record<string, CyberwareImplant> = {
     icon: 'Cpu',
     trigger: 'ON_CARD_PLAY',
     effectId: 'BOOST_EMP',
-    costInShop: 90
+    costInShop: 130
   },
   ADRENAL_SURGE_VALVE: {
     id: 'ADRENAL_SURGE_VALVE',
     name: 'Válvula Neuro-Adrenal',
-    description: 'Al derrotar a un enemigo, recuperas 5 de HP inmediatamente.',
+    description: 'Al derrotar a un enemigo, recuperas 3 de HP inmediatamente.',
     rarity: 'RARE',
     icon: 'Heart',
     trigger: 'ON_KILL',
-    value: 5,
+    value: 3,
     effectId: 'KILL_HEAL_ENERGY',
-    costInShop: 110
+    costInShop: 165
   },
   REACTIVE_ARMOR_TILES: {
     id: 'REACTIVE_ARMOR_TILES',
@@ -63,7 +63,7 @@ export const IMPLANTS_DATABASE: Record<string, CyberwareImplant> = {
     trigger: 'ON_TAKE_DAMAGE',
     value: 5,
     effectId: 'DAMAGE_TO_SHIELD',
-    costInShop: 80
+    costInShop: 120
   },
   VOID_CORE_SIPHON: {
     id: 'VOID_CORE_SIPHON',
@@ -74,7 +74,7 @@ export const IMPLANTS_DATABASE: Record<string, CyberwareImplant> = {
     trigger: 'ON_CARD_PLAY',
     value: 2,
     effectId: 'SIPHON_BONUS',
-    costInShop: 115
+    costInShop: 170
   },
   PIRATE_DATA_SNIFFER: {
     id: 'PIRATE_DATA_SNIFFER',
@@ -84,7 +84,7 @@ export const IMPLANTS_DATABASE: Record<string, CyberwareImplant> = {
     icon: 'Coins',
     trigger: 'ON_KILL',
     effectId: 'BONUS_CREDITS',
-    costInShop: 50
+    costInShop: 70
   },
   TITANIUM_ENDO_SKELETON: {
     id: 'TITANIUM_ENDO_SKELETON',
@@ -95,7 +95,7 @@ export const IMPLANTS_DATABASE: Record<string, CyberwareImplant> = {
     trigger: 'COMBAT_START',
     value: 18,
     effectId: 'MAX_HP_BOOST',
-    costInShop: 75
+    costInShop: 115
   },
   // --------------------------------------------------------------------------
   // Story implants (SPEC-v4 §3). `ECHO_*` ids are excluded from every reward and
@@ -119,6 +119,6 @@ export const IMPLANTS_DATABASE: Record<string, CyberwareImplant> = {
     icon: 'EyeOff',
     trigger: 'ON_TAKE_DAMAGE',
     effectId: 'EMERGENCY_CLOAK',
-    costInShop: 150
+    costInShop: 220
   }
 };

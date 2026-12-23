@@ -256,8 +256,8 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'COMMON',
     target: 'ENEMY',
-    damage: 10,
-    shield: 4,
+    damage: 14,
+    shield: 8,
     flavorText: 'El peso de un exoesqueleto industrial a máxima potencia.',
     costInShop: 40
   },
@@ -282,7 +282,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'PROTOCOL',
     rarity: 'COMMON',
     target: 'SELF',
-    shield: 8,
+    shield: 9,
     flavorText: 'Blindaje balístico templado en los hornos de la estación.',
     costInShop: 35
   },
@@ -321,8 +321,8 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'RARE',
     target: 'ENEMY',
-    damage: 22,
-    conditionalBonus: { condition: 'TARGET_SHIELDED', bonusDamage: 8 },
+    damage: 36,
+    conditionalBonus: { condition: 'TARGET_SHIELDED', bonusDamage: 10 },
     flavorText: 'Descarga piezoeléctrica transmitida a través del suelo de la estación.',
     costInShop: 90
   },
@@ -347,7 +347,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'RARE',
     target: 'ENEMY',
-    damage: 16,
+    damage: 23,
     statusesApplied: [{ type: 'WEAK', value: 2 }],
     flavorText: 'Pistón neumático calibre industrial montado en el brazo.',
     costInShop: 85
@@ -386,7 +386,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'RARE',
     target: 'ENEMY',
-    damage: 16,
+    damage: 23,
     keywords: ['EXECUTE'],
     flavorText: 'Impacto industrial a quemarropa sin posibilidad de supervivencia.',
     costInShop: 90
@@ -412,7 +412,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'RARE',
     target: 'ENEMY',
-    damage: 18,
+    damage: 23,
     keywords: ['PIERCE'],
     conditionalBonus: { condition: 'TARGET_SHIELDED', bonusDamage: 8 },
     flavorText: 'El proyectil de tungsteno acelera a Mach 7.',
@@ -439,7 +439,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'LEGENDARY',
     target: 'ENEMY',
-    damage: 30,
+    damage: 46,
     statusesApplied: [{ type: 'VULNERABLE', value: 3 }],
     keywords: ['PURGE'],
     flavorText: 'Transmisión directa a las baterías orbitales.',
@@ -466,8 +466,8 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'UNCOMMON',
     target: 'ALL_ENEMIES',
-    damage: 9,
-    shield: 5,
+    damage: 13,
+    shield: 7,
     flavorText: 'Nube de fragmentos de acero templado que barre el pasillo entero.',
     costInShop: 55
   },
@@ -493,7 +493,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'PROTOCOL',
     rarity: 'RARE',
     target: 'SELF',
-    shield: 16,
+    shield: 20,
     keywords: ['RETAIN'],
     flavorText: 'Placas reforzadas diseñadas para resistir artillería pesada.',
     costInShop: 60
@@ -519,7 +519,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'RARE',
     target: 'ENEMY',
-    damage: 8,
+    damage: 13,
     statusesApplied: [{ type: 'STUN', value: 1 }],
     flavorText: 'Un golpe seco en el nodo de servomotores y el objetivo se queda quieto.',
     costInShop: 85
@@ -532,7 +532,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'UNCOMMON',
     target: 'ENEMY',
-    damage: 6,
+    damage: 7,
     keywords: ['COMBO'],
     comboBonus: { damage: 5 },
     flavorText: 'El segundo cañón dispara en cuanto el primero termina de retroceder.',
@@ -551,7 +551,7 @@ const CARD_SPECS: CardSpec[] = [
     rarity: 'COMMON',
     target: 'ENEMY',
     damage: 7,
-    statusesApplied: [{ type: 'BURN', value: 2 }],
+    statusesApplied: [{ type: 'BURN', value: 3 }],
     flavorText: 'Materia ionizada a diez mil grados centígrados.',
     costInShop: 30
   },
@@ -563,8 +563,8 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'UNCOMMON',
     target: 'ENEMY',
-    damage: 12,
-    conditionalBonus: { condition: 'TARGET_BURNING', bonusDamage: 6 },
+    damage: 16,
+    conditionalBonus: { condition: 'TARGET_BURNING', bonusDamage: 9 },
     flavorText: 'Funde cualquier blindaje en milisegundos.',
     costInShop: 60
   },
@@ -577,7 +577,7 @@ const CARD_SPECS: CardSpec[] = [
     rarity: 'RARE',
     target: 'ENEMY',
     damage: 14,
-    statusesApplied: [{ type: 'BURN', value: 6 }],
+    statusesApplied: [{ type: 'BURN', value: 8 }],
     flavorText: 'Liberación incontrolada de combustible de fusión.',
     costInShop: 95
   },
@@ -603,7 +603,7 @@ const CARD_SPECS: CardSpec[] = [
     rarity: 'UNCOMMON',
     target: 'ENEMY',
     statusesApplied: [
-      { type: 'BURN', value: 5 },
+      { type: 'BURN', value: 6 },
       { type: 'VULNERABLE', value: 1 }
     ],
     flavorText: 'Micro-aspersores de napalm cuántico.',
@@ -617,7 +617,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'UNCOMMON',
     target: 'ALL_ENEMIES',
-    damage: 7,
+    damage: 10,
     selfStatusesApplied: [{ type: 'FOCUS', value: 1 }],
     flavorText: 'Canaliza la radiación estelar de los paneles solares exteriores.',
     costInShop: 65
@@ -631,7 +631,7 @@ const CARD_SPECS: CardSpec[] = [
     rarity: 'LEGENDARY',
     target: 'ENEMY',
     damage: 28,
-    statusesApplied: [{ type: 'BURN', value: 8 }],
+    statusesApplied: [{ type: 'BURN', value: 11 }],
     keywords: ['PURGE'],
     flavorText: 'Una estrella miniatura que colapsa ante los ojos del enemigo.',
     costInShop: 140
@@ -644,8 +644,8 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'UNCOMMON',
     target: 'ENEMY',
-    damage: 6,
-    statusesApplied: [{ type: 'BURN', value: 3 }],
+    damage: 5,
+    statusesApplied: [{ type: 'BURN', value: 2 }],
     drawCards: 1,
     flavorText: 'Un filamento de plasma magnéticamente estabilizado.',
     costInShop: 50
@@ -659,7 +659,7 @@ const CARD_SPECS: CardSpec[] = [
     rarity: 'RARE',
     target: 'ENEMY',
     statusesApplied: [
-      { type: 'BURN', value: 7 },
+      { type: 'BURN', value: 10 },
       { type: 'VULNERABLE', value: 2 }
     ],
     flavorText: 'Funde cualquier compuesto químico a escala celular.',
@@ -686,8 +686,8 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'LEGENDARY',
     target: 'ALL_ENEMIES',
-    damage: 16,
-    statusesApplied: [{ type: 'BURN', value: 4 }],
+    damage: 20,
+    statusesApplied: [{ type: 'BURN', value: 6 }],
     keywords: ['PURGE'],
     flavorText: 'Una llamarada solar que engulle la cubierta completa.',
     costInShop: 130
@@ -700,8 +700,8 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'RARE',
     target: 'ENEMY',
-    damage: 14,
-    statusesApplied: [{ type: 'BURN', value: 4 }],
+    damage: 16,
+    statusesApplied: [{ type: 'BURN', value: 6 }],
     flavorText: 'El refrigerante hierve en las venas del cañón.',
     costInShop: 60
   },
@@ -714,7 +714,7 @@ const CARD_SPECS: CardSpec[] = [
     rarity: 'COMMON',
     target: 'SELF',
     shield: 8,
-    statusesApplied: [{ type: 'BURN', value: 3 }],
+    statusesApplied: [{ type: 'BURN', value: 4 }],
     flavorText: 'Expulsa vapor sobrecalentado contra los atacantes.',
     costInShop: 35
   },
@@ -726,7 +726,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'UNCOMMON',
     target: 'ENEMY',
-    damage: 10,
+    damage: 8,
     statusesApplied: [{ type: 'BURN', value: 2 }],
     flavorText: 'Aguja incandescente que funde aleaciones en milisegundos.',
     costInShop: 40
@@ -740,7 +740,7 @@ const CARD_SPECS: CardSpec[] = [
     rarity: 'RARE',
     target: 'ENEMY',
     damage: 16,
-    statusesApplied: [{ type: 'BURN', value: 5 }],
+    statusesApplied: [{ type: 'BURN', value: 6 }],
     keywords: ['PURGE'],
     flavorText: 'Un arco de plasma estelar extraído de una corona solar.',
     costInShop: 65
@@ -753,8 +753,8 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'UNCOMMON',
     target: 'ALL_ENEMIES',
-    damage: 10,
-    statusesApplied: [{ type: 'BURN', value: 2 }],
+    damage: 12,
+    statusesApplied: [{ type: 'BURN', value: 3 }],
     flavorText: 'Flujo ininterrumpido de combustible ionizado que barre en abanico.',
     costInShop: 55
   },
@@ -779,7 +779,7 @@ const CARD_SPECS: CardSpec[] = [
     rarity: 'LEGENDARY',
     target: 'ENEMY',
     damage: 28,
-    statusesApplied: [{ type: 'BURN', value: 6 }],
+    statusesApplied: [{ type: 'BURN', value: 9 }],
     keywords: ['PURGE'],
     flavorText: 'Una micro-estrella que colapsa en el pecho de tu rival.',
     costInShop: 115
@@ -806,7 +806,7 @@ const CARD_SPECS: CardSpec[] = [
     rarity: 'UNCOMMON',
     target: 'ENEMY',
     damage: 5,
-    statusesApplied: [{ type: 'BURN', value: 2 }],
+    statusesApplied: [{ type: 'BURN', value: 3 }],
     keywords: ['COMBO'],
     comboBonus: { damage: 4 },
     flavorText: 'La segunda chispa siempre prende mejor que la primera.',
@@ -837,12 +837,12 @@ const CARD_SPECS: CardSpec[] = [
     type: 'DEPLOYABLE',
     rarity: 'COMMON',
     target: 'SELF',
-    shield: 4,
+    shield: 3,
     deployable: {
       name: 'Dron Defensor',
       icon: 'Bot',
       turns: 3,
-      shieldPerTurn: 4
+      shieldPerTurn: 3
     },
     flavorText: 'Unidad autónoma clase Escarabajo que proyecta micro-barreras.',
     costInShop: 35
@@ -859,7 +859,7 @@ const CARD_SPECS: CardSpec[] = [
       name: 'Torreta de Nanitos',
       icon: 'Crosshair',
       turns: 3,
-      damagePerTurn: 5
+      damagePerTurn: 8
     },
     flavorText: 'Un trípode de nanitos que se ancla al suelo y elige blanco sola.',
     costInShop: 70
@@ -891,8 +891,8 @@ const CARD_SPECS: CardSpec[] = [
     rarity: 'COMMON',
     target: 'SELF',
     shield: 6,
-    heal: 5,
-    selfStatusesApplied: [{ type: 'REGENERATION', value: 2 }],
+    heal: 2,
+    selfStatusesApplied: [{ type: 'REGENERATION', value: 1 }],
     flavorText: 'El enjambre remienda tejido y blindaje con la misma indiferencia.',
     costInShop: 45
   },
@@ -918,7 +918,7 @@ const CARD_SPECS: CardSpec[] = [
     rarity: 'COMMON',
     target: 'ENEMY',
     damage: 4,
-    statusesApplied: [{ type: 'CORROSION', value: 5 }],
+    statusesApplied: [{ type: 'CORROSION', value: 4 }],
     flavorText: 'Micro-máquinas autorreplicantes que devoran la materia a nivel molecular.',
     costInShop: 35
   },
@@ -930,7 +930,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'UNCOMMON',
     target: 'ENEMY',
-    damage: 10,
+    damage: 13,
     drawCards: 2,
     flavorText: 'Inyección de troyano en el núcleo de procesamiento del rival.',
     costInShop: 65
@@ -970,7 +970,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'RARE',
     target: 'ENEMY',
-    damage: 14,
+    damage: 18,
     customEffectId: 'GLITCH_CASCADE',
     flavorText: 'Fallo en cascada del firmware del androide enemigo.',
     costInShop: 95
@@ -983,8 +983,8 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'UNCOMMON',
     target: 'ALL_ENEMIES',
-    damage: 8,
-    statusesApplied: [{ type: 'CORROSION', value: 3 }],
+    damage: 10,
+    statusesApplied: [{ type: 'CORROSION', value: 5 }],
     flavorText: 'Drones kamikaze que se reparten los blancos del pasillo.',
     costInShop: 70
   },
@@ -1012,7 +1012,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'PROTOCOL',
     rarity: 'COMMON',
     target: 'SELF',
-    shield: 9,
+    shield: 7,
     selfStatusesApplied: [{ type: 'FOCUS', value: 1 }],
     flavorText: 'Reasigna ciclos de GPU a modular la frecuencia del escudo.',
     costInShop: 45
@@ -1039,7 +1039,7 @@ const CARD_SPECS: CardSpec[] = [
     rarity: 'UNCOMMON',
     target: 'ENEMY',
     statusesApplied: [
-      { type: 'CORROSION', value: 3 },
+      { type: 'CORROSION', value: 5 },
       { type: 'SHOCK', value: 2 }
     ],
     flavorText: 'Millones de nodos secuestrados atacando simultáneamente.',
@@ -1053,7 +1053,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'PROTOCOL',
     rarity: 'COMMON',
     target: 'SELF',
-    shield: 9,
+    shield: 6,
     drawCards: 1,
     customEffectId: 'FIREWALL_BURST',
     flavorText: 'Cifra los canales de datos y bloquea ataques externos.',
@@ -1082,8 +1082,8 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'RARE',
     target: 'ENEMY',
-    damage: 13,
-    statusesApplied: [{ type: 'CORROSION', value: 3 }],
+    damage: 14,
+    statusesApplied: [{ type: 'CORROSION', value: 7 }],
     flavorText: 'Una paradoja computacional que congela la CPU enemiga.',
     costInShop: 55
   },
@@ -1113,7 +1113,7 @@ const CARD_SPECS: CardSpec[] = [
       name: 'Enjambre Replicante',
       icon: 'Bug',
       turns: 3,
-      targetStatusPerTurn: { type: 'CORROSION', value: 2 }
+      targetStatusPerTurn: { type: 'CORROSION', value: 3 }
     },
     flavorText: 'Los nanobots se multiplican utilizando chatarra ambiental.',
     costInShop: 65
@@ -1126,7 +1126,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'LEGENDARY',
     target: 'ENEMY',
-    damage: 20,
+    damage: 28,
     keywords: ['EXECUTE'],
     executeThreshold: 0.5,
     flavorText: 'Una brecha de seguridad nunca antes documentada.',
@@ -1140,7 +1140,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'RARE',
     target: 'ENEMY',
-    damage: 7,
+    damage: 10,
     statusesApplied: [{ type: 'STUN', value: 1 }],
     flavorText: 'Congela el bus de control durante un ciclo completo de combate.',
     costInShop: 85
@@ -1184,7 +1184,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'UNCOMMON',
     target: 'ENEMY',
-    damage: 12,
+    damage: 14,
     keywords: ['PIERCE'],
     flavorText: 'El espacio-tiempo se desgarra revelando el abismo subatómico.',
     costInShop: 65
@@ -1210,7 +1210,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'LEGENDARY',
     target: 'ENEMY',
-    damage: 24,
+    damage: 32,
     heal: 4,
     statusesApplied: [{ type: 'VULNERABLE', value: 2 }],
     keywords: ['SIPHON', 'PURGE'],
@@ -1239,7 +1239,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'UNCOMMON',
     target: 'ENEMY',
-    damage: 10,
+    damage: 13,
     healOnKill: 6,
     flavorText: 'Extracción de la firma electromagnética del enemigo moribundo.',
     costInShop: 70
@@ -1252,7 +1252,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'UNCOMMON',
     target: 'ENEMY',
-    damage: 14,
+    damage: 17,
     keywords: ['PIERCE'],
     flavorText: 'La gravedad local se multiplica por cien en el torso del objetivo.',
     costInShop: 70
@@ -1265,7 +1265,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'PROTOCOL',
     rarity: 'RARE',
     target: 'SELF',
-    shield: 16,
+    shield: 18,
     heal: 3,
     flavorText: 'Ni siquiera los fotones o el daño pueden escapar de este punto.',
     costInShop: 90
@@ -1307,7 +1307,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'RARE',
     target: 'ENEMY',
-    damage: 15,
+    damage: 19,
     keywords: ['SIPHON'],
     flavorText: 'Zarcillos de antimateria que devoran la masa biológica.',
     costInShop: 65
@@ -1320,7 +1320,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'LEGENDARY',
     target: 'ALL_ENEMIES',
-    damage: 16,
+    damage: 22,
     heal: -4,
     keywords: ['PIERCE', 'PURGE'],
     flavorText: 'La gravedad vence a todas las fuerzas fundamentales a la vez.',
@@ -1335,7 +1335,7 @@ const CARD_SPECS: CardSpec[] = [
     rarity: 'COMMON',
     target: 'ENEMY',
     statusesApplied: [
-      { type: 'CORROSION', value: 3 },
+      { type: 'CORROSION', value: 4 },
       { type: 'VULNERABLE', value: 2 }
     ],
     flavorText: 'Todo átomo avanza inexorablemente hacia el desorden.',
@@ -1349,7 +1349,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'PROTOCOL',
     rarity: 'UNCOMMON',
     target: 'ENEMY',
-    shield: 10,
+    shield: 7,
     damage: 5,
     flavorText: 'Dobla el espacio-tiempo para absorber proyectiles.',
     costInShop: 45
@@ -1362,7 +1362,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'UNCOMMON',
     target: 'ENEMY',
-    damage: 14,
+    damage: 16,
     statusesApplied: [{ type: 'WEAK', value: 2 }],
     flavorText: 'Radiación no bariónica que drena la vitalidad del blanco.',
     costInShop: 50
@@ -1389,8 +1389,8 @@ const CARD_SPECS: CardSpec[] = [
     type: 'PROTOCOL',
     rarity: 'COMMON',
     target: 'SELF',
-    shield: 9,
-    heal: 3,
+    shield: 7,
+    heal: 2,
     healOnlyWhenLowHp: true,
     flavorText: 'La oscuridad protege a quienes caminan en ella.',
     costInShop: 40
@@ -1537,8 +1537,8 @@ const CARD_SPECS: CardSpec[] = [
     type: 'ATTACK',
     rarity: 'COMMON',
     target: 'ALL_ENEMIES',
-    damage: 5,
-    statusesApplied: [{ type: 'CORROSION', value: 2 }],
+    damage: 4,
+    statusesApplied: [{ type: 'CORROSION', value: 3 }],
     flavorText: 'Carga explosiva con perlas de nanitos hambrientos.',
     costInShop: 45
   },
@@ -1648,7 +1648,7 @@ const CARD_SPECS: CardSpec[] = [
     type: 'MALWARE',
     rarity: 'COMMON',
     target: 'SELF',
-    heal: -2,
+    heal: -1,
     flavorText: 'Código corrupto infectando la RAM neuronal.'
   },
   {
@@ -1689,9 +1689,9 @@ export function reserveCardInstanceIds(cards: Card[]) {
 }
 
 /** Upgrade deltas per level (SPEC §5): strictly additive, never multiplicative. */
-const UPGRADE_DAMAGE = 3;   // per hit
-const UPGRADE_SHIELD = 3;
-const UPGRADE_HEAL = 2;
+const UPGRADE_DAMAGE = 2;   // per point of energy, shared between the card's hits
+const UPGRADE_SHIELD = 2;   // per point of energy
+const UPGRADE_HEAL = 1;
 const UPGRADE_STATUS = 1;
 const UPGRADE_DRAW_CAP = 3;
 
@@ -1715,6 +1715,10 @@ export function upgradeCard(card: Card): Card {
   if ((card.level || 0) >= 2) return card;
   const level = (card.level || 0) + 1;
 
+  // Scaled by cost: a flat bonus made an upgraded starter outclass every rare card.
+  const weight = Math.max(1, card.energyCost);
+  const hits = Math.max(1, card.hits ?? 1);
+
   const upgraded: Card = {
     ...card,
     level,
@@ -1722,8 +1726,8 @@ export function upgradeCard(card: Card): Card {
     name: `${card.name.replace(/ \+\d+$/, '')} +${level}`
   };
 
-  if (card.damage) upgraded.damage = card.damage + UPGRADE_DAMAGE;
-  if (card.shield) upgraded.shield = card.shield + UPGRADE_SHIELD;
+  if (card.damage) upgraded.damage = card.damage + Math.max(1, Math.round((UPGRADE_DAMAGE * weight) / hits));
+  if (card.shield) upgraded.shield = card.shield + UPGRADE_SHIELD * weight;
   if (card.heal && card.heal > 0) upgraded.heal = card.heal + UPGRADE_HEAL;
   if (card.heal && card.heal < 0) upgraded.heal = Math.min(-1, card.heal + UPGRADE_HEAL);
   if (card.healOnKill) upgraded.healOnKill = card.healOnKill + UPGRADE_HEAL;

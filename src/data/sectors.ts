@@ -13,6 +13,7 @@
 // (`hashSeed(seed, sectorId, floor)`), so a seed always rebuilds the same map.
 // ============================================================================
 
+import { CORRUPTION_EXTRA_FIGHT_LEVEL } from './corruption';
 import { EncounterDefinition, Sector, SectorNode, StoryFlags } from '../types/game';
 import { Rng } from '../engine/rng';
 import { getEncountersForSector, resolveEncounterVariant } from './encounters';
@@ -209,7 +210,6 @@ function drawBossEncounter(sectorId: number, rng: Rng, flags: StoryFlags): Encou
 
 const MERCHANT_ON_FLOOR_2_CHANCE = 0.3;
 const REST_ON_FLOOR_3_CHANCE = 0.25;
-const EXTRA_COMBAT_CORRUPTION_LEVEL = 2;
 
 export function generateFloorChoices(
   sectorId: number,
@@ -260,7 +260,7 @@ export function generateFloorChoices(
   }
 
   // Floor 1 — two (or three under corruption) different normal encounters.
-  const count = corruptionLevel >= EXTRA_COMBAT_CORRUPTION_LEVEL ? 3 : 2;
+  const count = corruptionLevel >= CORRUPTION_EXTRA_FIGHT_LEVEL ? 3 : 2;
   const encounters = drawNormalEncounters(sectorId, floor, count, rng);
   const slugs = ['combat_a', 'combat_b', 'combat_c'];
   return encounters.map((encounter, index) =>

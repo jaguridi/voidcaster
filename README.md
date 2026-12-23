@@ -26,6 +26,7 @@ Para producción: `npm run build` y `npm run preview`. No requiere backend ni cl
 
 ```sh
 npm test
+npm run sim:decks -- --bot casual --draft trial --runs 10
 npm run sim -- --runs 25 --seed 20260905 --corruption 0,2,5 --policy prudent,sweep --json docs/sim-without-pacts.json
 npm run sim -- --runs 25 --seed 20260905 --corruption 0,2,5 --policy prudent,sweep --pacts --pact-mode legacy --json docs/sim-with-pacts.json
 ```
@@ -36,6 +37,7 @@ Pruebas separadas: `test:engine`, `test:content`, `test:void2`, `test:controller
 
 ## Documentación
 
+- [Balance 3.1: mazos, dificultad y cómo se midió](docs/BALANCE-3.1.md)
 - [Rediseño 3.0: presentación, contenido, música y balance](docs/INFORME-3.0.md)
 - [Arte 3.0: cómo se hizo y cómo cambiar una imagen](docs/ARTE-3.0.md)
 - [Mejoras 2.2: arte, ergonomía táctica, audio y cadenas reactivas](docs/INFORME-2.2.md)

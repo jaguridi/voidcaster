@@ -111,7 +111,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'STATUS',
     tag: 'Daño Térmico',
     color: '#f59e0b',
-    description: 'Daño perforante igual a las acumulaciones al final de la fase enemiga (al inicio de tu turno si la sufres tú). Después pierde 1 acumulación.'
+    description: 'Daño perforante igual a las acumulaciones al final de la fase enemiga (al inicio de tu turno si la sufres tú). Después pierde la mitad de las acumulaciones (redondeando hacia abajo, mínimo 1).'
   },
   CORROSION: {
     id: 'CORROSION',
@@ -119,7 +119,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'STATUS',
     tag: 'Ácido Molecular',
     color: '#10b981',
-    description: 'Daño normal igual a las acumulaciones (impacta primero el Escudo) al final de la fase enemiga, o al inicio de tu turno si la sufres tú. Después pierde 1 acumulación.'
+    description: 'Daño normal igual a las acumulaciones (impacta primero el Escudo) al final de la fase enemiga, o al inicio de tu turno si la sufres tú. Después pierde la mitad de las acumulaciones (redondeando hacia abajo, mínimo 1).'
   },
   SHOCK: {
     id: 'SHOCK',
@@ -175,7 +175,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'STATUS',
     tag: 'Curación Automática',
     color: '#34d399',
-    description: 'Al inicio de tu turno recuperas HP igual a las acumulaciones y después pierdes 1 acumulación. Se agota sola.'
+    description: 'Al inicio de tu turno recuperas HP igual a las acumulaciones y después pierdes la mitad de ellas (redondeando hacia abajo, mínimo 1). Se agota sola.'
   },
   STUN: {
     id: 'STUN',

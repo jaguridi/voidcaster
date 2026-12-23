@@ -45,7 +45,7 @@ import { createCardInstance, upgradeCard, reserveCardInstanceIds } from '../data
 import { IMPLANTS_DATABASE } from '../data/implants';
 import { STORY_EVENTS } from '../data/events';
 import { SECTORS, generateFloorChoices } from '../data/sectors';
-import { CORRUPTION_LEVELS } from '../data/corruption';
+import { CORRUPTION_LEVELS, CORRUPTION_MALWARE_LEVEL } from '../data/corruption';
 import {
   getEncounter,
   instantiateEncounter,
@@ -860,9 +860,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setActiveNodeId(null);
     activeNodeIdRef.current = null;
 
-    // Starting deck (+ Malware if Corruption >= 2)
+    // Starting deck (+ Malware from CORRUPTION_MALWARE_LEVEL up)
     const initialDeck = chosenClass.startingDeck.map(baseId => createCardInstance(baseId));
-    if (level >= 2) {
+    if (level >= CORRUPTION_MALWARE_LEVEL) {
       initialDeck.push(createCardInstance('MALWARE_GLITCH'));
     }
     setDeck(initialDeck);

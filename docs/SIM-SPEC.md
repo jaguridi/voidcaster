@@ -60,6 +60,25 @@ Inputs: `state`, `engine.getIntentPreview(e)` for each enemy.
    playable card except HP-sacrifice cards when hp < 35% of max.
 5. Never keep a MALWARE_OVERHEAT in hand if energy allows purging it. End turn.
 
+## Decks and player skill (3.1)
+
+`node scripts/deck-matrix.cjs` (`npm run sim:decks --`) runs the simulator in several processes and prints the win
+rate per deck plan and difficulty level. Same seed, same result, whatever the number of processes.
+
+| Option | Values | Meaning |
+|---|---|---|
+| `--bot` | `casual`, `expert` | `casual` follows the fixed rules above. `expert` tries whole turns on copies of the fight, enemy phase included, and keeps the best (`scripts/planner.ts`). It reshuffles the draw pile of every copy, so it never sees the next card. |
+| `--draft` | `score`, `trial` | How cards are chosen. `score` is a formula. `trial` tests each option in practice fights before taking it. The expert always uses `trial`. |
+| `--decks` | `all` or ids | Deck plans from `scripts/archetypes.ts`: 3 per class, plus `balanced` and `thin` (8 cards at most). Controls: `random` (any offered card) and `none` (never adds a card). |
+| `--policy` | `adaptive`… | `adaptive` takes optional fights only while healthy. |
+| `--meta` | 0–1 | Share of the permanent Laboratory upgrades owned at the start. |
+| `--runs`, `--corruption`, `--seed`, `--workers`, `--out` | | Runs per cell, levels, base seed, processes, JSON file. |
+
+Deck plans must beat both controls. If `random` or `none` win as often, cards have stopped mattering.
+
+Until 3.1 the casual bot ended its turn after any card that left the hand the same size (play one, draw one). It
+under-rated every class with cheap draw, Nano-Mancer above all. Figures published before 3.1 carry that error.
+
 ## Output
 
 Console table + optional JSON: per class × corruption × policy → runs, wins, win rate with

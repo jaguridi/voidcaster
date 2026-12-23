@@ -23,6 +23,7 @@ import {
   Weapon
 } from '../types/game';
 import { Rng, createRng } from './rng';
+import { stackDecay } from './statusDecay';
 import { getPreferences } from './preferences';
 import { ENEMY_DATABASE, createEnemyInstance } from '../data/enemies';
 import { CARD_DATABASE, STATUS_LABEL, createCardInstance } from '../data/cards';
@@ -570,25 +571,26 @@ export class CombatEngine {
     const regenStacks = this.state.playerStatuses.REGENERATION || 0;
     if (regenStacks > 0) {
       const healed = this.healPlayer(regenStacks);
-      this.state.playerStatuses.REGENERATION = regenStacks - 1;
-      this.addLog(`[Regeneración]: recuperas ${healed} HP (quedan ${regenStacks - 1}).`);
+      const left = regenStacks - stackDecay(regenStacks);
+      this.state.playerStatuses.REGENERATION = left;
+      this.addLog(`[Regeneración]: recuperas ${healed} HP (quedan ${left}).`);
     }
 
     // 6. burn on the player (bypasses shield, no cloak consumption)
     const burnStacks = this.state.playerStatuses.BURN || 0;
     if (burnStacks > 0) {
-      this.addLog(`[Quemadura]: sufres ${burnStacks} de daño directo (quedan ${burnStacks - 1}).`);
+      this.addLog(`[Quemadura]: sufres ${burnStacks} de daño directo (quedan ${burnStacks - stackDecay(burnStacks)}).`);
       this.loseHpDirect(burnStacks, 'BURN');
-      this.state.playerStatuses.BURN = Math.max(0, burnStacks - 1);
+      this.state.playerStatuses.BURN = burnStacks - stackDecay(burnStacks);
       if (this.state.isCombatOver) return;
     }
 
     // 7. corrosion on the player (normal damage, shield first)
     const corrStacks = this.state.playerStatuses.CORROSION || 0;
     if (corrStacks > 0) {
-      this.addLog(`[Corrosión]: los nanitos te causan ${corrStacks} de daño (quedan ${corrStacks - 1}).`);
+      this.addLog(`[Corrosión]: los nanitos te causan ${corrStacks} de daño (quedan ${corrStacks - stackDecay(corrStacks)}).`);
       this.applyDamageToPlayer(corrStacks, { isHit: false, label: 'Corrosión' });
-      this.state.playerStatuses.CORROSION = Math.max(0, corrStacks - 1);
+      this.state.playerStatuses.CORROSION = corrStacks - stackDecay(corrStacks);
       if (this.state.isCombatOver) return;
     }
 
@@ -1790,7 +1792,7 @@ export class CombatEngine {
         this.addLog(`[Quemadura]: ${this.label(enemy)} arde por ${burn}.`);
         this.fx.addDamageText(this.enemyScreenX(enemy), 150, burn, 'BURN', this.enemyAnchor(enemy), -14);
         this.applyDamageToEnemy(enemy, burn, { pierce: true, isHit: false, source: 'DOT' });
-        enemy.statuses.BURN = Math.max(0, burn - 1);
+        enemy.statuses.BURN = burn - stackDecay(burn);
       }
       if (!this.isAlive(enemy)) continue;
 
@@ -1807,7 +1809,7 @@ export class CombatEngine {
           14
         );
         this.applyDamageToEnemy(enemy, corrosion, { pierce: false, isHit: false, source: 'DOT' });
-        enemy.statuses.CORROSION = Math.max(0, corrosion - 1);
+        enemy.statuses.CORROSION = corrosion - stackDecay(corrosion);
       }
       if (!this.isAlive(enemy)) continue;
 

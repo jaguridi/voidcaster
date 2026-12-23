@@ -7,6 +7,10 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
+import {
+  CORRUPTION_ATTACK, CORRUPTION_ELITE_HEALTH, CORRUPTION_EXTRA_FIGHT_LEVEL, CORRUPTION_FINAL_BOSS, CORRUPTION_HEALTH, CORRUPTION_LEVELS,
+  CORRUPTION_MALWARE_LEVEL
+} from '../src/data/corruption';
 import { CARD_DATABASE, createCardInstance, describeCard, upgradeCard } from '../src/data/cards';
 import { ENEMY_DATABASE, createEnemyInstance } from '../src/data/enemies';
 import {
@@ -17,7 +21,7 @@ import {
   instantiateEncounter,
   resolveEncounterVariant
 } from '../src/data/encounters';
-import { SECTORS, generateFloorChoices } from '../src/data/sectors';
+import { SECTORS, eventSlots, generateFloorChoices } from '../src/data/sectors';
 import { TALENTS, XP_THRESHOLDS, MAX_LEVEL, getLevelForXp, rollTalentChoices } from '../src/data/talents';
 import { generateCardRewards, generateImplantChoices, generateShopInventory } from '../src/data/rewards';
 import { CHARACTER_CLASSES } from '../src/data/classes';
@@ -154,6 +158,25 @@ check('every encounter enemy id exists', () => {
   return errors;
 });
 
+// The engine only ticks these on the player: on an enemy they would be a badge
+// that promises something and does nothing.
+check('no enemy carries a player-only status', () => {
+  const playerOnly = ['THORNS', 'REGENERATION', 'FOCUS'];
+  const errors: string[] = [];
+  for (const enemy of ALL_ENEMIES) {
+    const own = [
+      ...Object.keys(enemy.statuses),
+      ...(enemy.phases || []).flatMap(p => (p.onEnterStatuses || []).map(s => s.type as string)),
+      ...[enemy.intentSequence, ...(enemy.phases || []).map(p => p.intentSequence)]
+        .flat()
+        .filter(i => i.type === 'BUFF')
+        .map(i => String(i.statusType))
+    ];
+    for (const status of own) if (playerOnly.includes(status)) errors.push(`${enemy.id}: ${status}`);
+  }
+  return errors;
+});
+
 check('every SUMMON intent references a real enemy', () => {
   const errors: string[] = [];
   for (const enemy of ALL_ENEMIES) {
@@ -208,16 +231,16 @@ check('every card customEffectId is in the CustomEffectId union', () => {
 // 3. Encounter shape per sector
 // ----------------------------------------------------------------------------
 
-check('each sector has >= 6 NORMAL, >= 1 ELITE and exactly 1 BOSS encounter', () => {
+check('each sector has >= 6 NORMAL, >= 2 ELITE and 2 BOSS encounters, its canonical boss first', () => {
   const errors: string[] = [];
   for (const sector of SECTORS) {
     const normal = getEncountersForSector(sector.id, 'NORMAL').length;
     const elite = getEncountersForSector(sector.id, 'ELITE').length;
     const boss = getEncountersForSector(sector.id, 'BOSS');
     if (normal < 6) errors.push(`sector ${sector.id}: ${normal} encuentros NORMAL (mínimo 6)`);
-    if (elite < 1) errors.push(`sector ${sector.id}: ${elite} encuentros ELITE (mínimo 1)`);
-    if (boss.length !== 1) errors.push(`sector ${sector.id}: ${boss.length} encuentros BOSS (debe ser 1)`);
-    if (boss.length === 1 && boss[0].enemyIds.indexOf(sector.bossId) < 0) {
+    if (elite < 2) errors.push(`sector ${sector.id}: ${elite} encuentros ELITE (mínimo 2)`);
+    if (boss.length !== 2) errors.push(`sector ${sector.id}: ${boss.length} encuentros BOSS (deben ser 2)`);
+    if (boss.length > 0 && boss[0].enemyIds.indexOf(sector.bossId) < 0) {
       errors.push(`sector ${sector.id}: el encuentro BOSS no contiene ${sector.bossId}`);
     }
   }
@@ -306,6 +329,18 @@ check("every card's description equals describeCard(card)", () => {
   return errors;
 });
 
+/** Each level adds 2 damage and 2 shield per point of energy; several hits share the damage. */
+const upgradeDamage = (card: Card) => Math.max(1, Math.round((2 * Math.max(1, card.energyCost)) / Math.max(1, card.hits ?? 1)));
+const upgradeShield = (card: Card) => 2 * Math.max(1, card.energyCost);
+
+check('upgrades grow with the energy cost, so cheap cards never outclass rare ones', () => {
+  const errors: string[] = [];
+  const gain = (id: string) => (upgradeCard(createCardInstance(id)).damage ?? 0) - (CARD_DATABASE[id].damage ?? 0);
+  for (const [id, want] of [['KINETIC_STRIKE', 2], ['HEAVY_BASH', 4], ['SEISMIC_SLAM', 6], ['SHRAPNEL_BURST', 1]] as const)
+    if (gain(id) !== want) errors.push(`${id}: la mejora suma ${gain(id)}, esperado ${want}`);
+  return errors;
+});
+
 check('upgradeCard is additive, caps at level 2 and keeps the instance id', () => {
   const errors: string[] = [];
   for (const card of ALL_CARDS) {
@@ -319,11 +354,11 @@ check('upgradeCard is additive, caps at level 2 and keeps the instance id', () =
       errors.push(`${card.baseId}: upgradeCard cambió el id de instancia`);
     }
     if (plus2.level !== 2 || plus3.level !== 2) errors.push(`${card.baseId}: el nivel no se limita a 2`);
-    if (card.damage && plus2.damage !== card.damage + 6) {
-      errors.push(`${card.baseId}: daño +2 esperado ${card.damage + 6}, obtenido ${plus2.damage}`);
+    if (card.damage && plus2.damage !== card.damage + 2 * upgradeDamage(card)) {
+      errors.push(`${card.baseId}: daño +2 esperado ${card.damage + 2 * upgradeDamage(card)}, obtenido ${plus2.damage}`);
     }
-    if (card.shield && plus2.shield !== card.shield + 6) {
-      errors.push(`${card.baseId}: escudo +2 esperado ${card.shield + 6}, obtenido ${plus2.shield}`);
+    if (card.shield && plus2.shield !== card.shield + 2 * upgradeShield(card)) {
+      errors.push(`${card.baseId}: escudo +2 esperado ${card.shield + 2 * upgradeShield(card)}, obtenido ${plus2.shield}`);
     }
     if (plus2.description !== describeCard(plus2)) {
       errors.push(`${card.baseId}: la descripción de +2 no se regeneró`);
@@ -459,6 +494,48 @@ check('generateFloorChoices yields unique node ids and valid references', () => 
           }
         }
       }
+    }
+  }
+  return errors;
+});
+
+check('every ordinary event is reachable and its sectors match its slots', () => {
+  const errors: string[] = [];
+  const placed = new Set<string>();
+  for (const sector of SECTORS) {
+    for (const eventId of eventSlots(sector.id).flat()) {
+      placed.add(eventId);
+      const event = STORY_EVENTS[eventId];
+      if (!event) errors.push(`sector ${sector.id}: evento desconocido ${eventId}`);
+      else if (event.requires) errors.push(`${eventId}: es de cadena y está en el reparto ordinario`);
+      else if (event.sectorIds && !event.sectorIds.includes(sector.id)) {
+        errors.push(`${eventId}: no pertenece al sector ${sector.id}`);
+      }
+    }
+  }
+  for (const event of ALL_EVENTS) {
+    if (!event.requires && !placed.has(event.id)) errors.push(`${event.id}: no aparece en ningún sector`);
+  }
+  return errors;
+});
+
+check('every text that quotes the siphon rate matches the engine', () => {
+  const engine = fs.readFileSync(path.join(ROOT, 'src/engine/CombatEngine.ts'), 'utf8');
+  const rate = Math.round(Number(/BASE_SIPHON_RATE = ([\d.]+)/.exec(engine)?.[1]) * 100);
+  const texts = [ENCHANTMENTS.ENCH_SIPHON.description, ...ALL_CARDS.filter(c => c.keywords?.includes('SIPHON')).map(c => c.description)];
+  return texts.filter(text => !text.includes(`${rate}%`)).map(text => `esperado ${rate}%: "${text}"`);
+});
+
+check('event options never kill by surprise and one is always free', () => {
+  const errors: string[] = [];
+  for (const event of ALL_EVENTS) {
+    if (!event.options.some(o => !o.check && !o.requires)) errors.push(`${event.id}: ninguna opción sin requisitos`);
+    for (const option of event.options) {
+      const cost = Math.max(0, ...[option.successOutcome, option.failureOutcome].map(o => -(o?.hpDelta ?? 0)));
+      const price = Math.max(0, ...[option.successOutcome, option.failureOutcome].map(o => -(o?.creditsDelta ?? 0)));
+      const check = option.check;
+      if (cost > 0 && !(check?.type === 'HP_MIN' && check.value > cost)) errors.push(`${event.id}/${option.id}: puede costar ${cost} HP sin exigirlos`);
+      if (price > 0 && !(check?.type === 'CREDITS' && check.value >= price)) errors.push(`${event.id}/${option.id}: cobra ${price} créditos sin exigirlos`);
     }
   }
   return errors;
@@ -646,6 +723,19 @@ check('createEnemyInstance builds a clean, isolated instance', () => {
   return errors;
 });
 
+check('every difficulty level is strictly harder than the one before', () => {
+  const errors: string[] = [];
+  for (let level = 1; level < CORRUPTION_LEVELS.length; level++) {
+    if (CORRUPTION_ATTACK[level] <= CORRUPTION_ATTACK[level - 1]) errors.push(`nivel ${level}: no añade daño`);
+    if (CORRUPTION_HEALTH[level] < CORRUPTION_HEALTH[level - 1]) errors.push(`nivel ${level}: la salud baja`);
+    if (/malware/i.test(CORRUPTION_LEVELS[level].description) !== (level === CORRUPTION_MALWARE_LEVEL)) errors.push(`nivel ${level}: el texto no sitúa bien el malware`);
+    if (/tercer combate/.test(CORRUPTION_LEVELS[level].description) && level < CORRUPTION_EXTRA_FIGHT_LEVEL) errors.push(`nivel ${level}: anuncia un combate que no hay`);
+    const shown = `+${Math.round((CORRUPTION_ATTACK[level] - 1) * 100)}% de daño`;
+    if (!CORRUPTION_LEVELS[level].description.includes(shown)) errors.push(`nivel ${level}: el texto no dice ${shown}`);
+  }
+  return errors;
+});
+
 check('instantiateEncounter gives unique instance ids and applies corruption', () => {
   const errors: string[] = [];
   const rng = createRng(hashSeed('encounters'));
@@ -669,13 +759,13 @@ check('instantiateEncounter gives unique instance ids and applies corruption', (
     errors.push('s2_boss_malakor: los duplicados no reciben índices 1 y 2');
   }
 
-  // Corruption 1: attack values x1.15 in every phase.
+  // Corruption 1: attack values follow the shared table in every phase.
   const base = instantiateEncounter('s1_boss_nexus', 0, rng)[0];
   const scaled = instantiateEncounter('s1_boss_nexus', 1, rng)[0];
   const baseAttack = base.intentSequence.filter(i => i.type === 'ATTACK');
   const scaledAttack = scaled.intentSequence.filter(i => i.type === 'ATTACK');
   baseAttack.forEach((intent, index) => {
-    const want = Math.round((intent.value || 0) * 1.15);
+    const want = Math.round((intent.value || 0) * CORRUPTION_ATTACK[1]);
     if (scaledAttack[index].value !== want) {
       errors.push(`corrupción 1: ${intent.value} -> ${scaledAttack[index].value} (esperado ${want})`);
     }
@@ -685,20 +775,20 @@ check('instantiateEncounter gives unique instance ids and applies corruption', (
   if (basePhase2 && scaledPhase2) {
     basePhase2.intentSequence.forEach((intent, index) => {
       if (intent.type !== 'ATTACK') return;
-      const want = Math.round((intent.value || 0) * 1.15);
+      const want = Math.round((intent.value || 0) * CORRUPTION_ATTACK[1]);
       if (scaledPhase2.intentSequence[index].value !== want) {
         errors.push(`corrupción 1 (fase 2): esperado ${want}`);
       }
     });
   }
-  if (ENEMY_DATABASE.OVERSEER_NEXUS.intentSequence[1].value !== 13) {
+  if (ENEMY_DATABASE.OVERSEER_NEXUS.intentSequence[1].value !== base.intentSequence[1].value) {
     errors.push('la escala de corrupción mutó la plantilla compartida');
   }
 
-  // Corruption 4: elites +20% HP (v4 balance pass, was +25%). OVERCLOCK only
+  // Corruption 4: elites use their own health bonus. OVERCLOCK only
   // arrives at level 5.
   const elite = instantiateEncounter('s1_e_sentinel', 4, rng)[0];
-  if (elite.maxHp !== Math.round(ENEMY_DATABASE.SENTINEL_MECH.maxHp * 1.2)) {
+  if (elite.maxHp !== Math.round(ENEMY_DATABASE.SENTINEL_MECH.maxHp * CORRUPTION_ELITE_HEALTH)) {
     errors.push(`corrupción 4: HP de élite ${elite.maxHp}`);
   }
   if (elite.statuses.OVERCLOCK) errors.push('corrupción 4: la élite no debe tener Sobrecarga todavía');
@@ -707,10 +797,10 @@ check('instantiateEncounter gives unique instance ids and applies corruption', (
 
   // Corruption 5: final boss +50 HP, +25 shield.
   const finalBoss = instantiateEncounter('s3_boss_singularity', 5, rng)[0];
-  if (finalBoss.maxHp !== ENEMY_DATABASE.SINGULARITY_CORE.maxHp + 50) {
+  if (finalBoss.maxHp !== Math.round(ENEMY_DATABASE.SINGULARITY_CORE.maxHp * CORRUPTION_HEALTH[5]) + CORRUPTION_FINAL_BOSS.hp) {
     errors.push(`corrupción 5: HP del jefe final ${finalBoss.maxHp}`);
   }
-  if (finalBoss.shield !== ENEMY_DATABASE.SINGULARITY_CORE.shield + 25) {
+  if (finalBoss.shield !== ENEMY_DATABASE.SINGULARITY_CORE.shield + CORRUPTION_FINAL_BOSS.shield) {
     errors.push(`corrupción 5: escudo del jefe final ${finalBoss.shield}`);
   }
 
@@ -894,7 +984,7 @@ check('upgradeCard keeps the enchantment and regenerates the text on top of it',
     const upgraded = upgradeCard(enchanted);
     if (upgraded.enchantment !== id) errors.push(`${card.baseId}: la mejora perdió el encantamiento`);
     if (upgraded.description !== describeCard(upgraded)) errors.push(`${card.baseId}: descripción desincronizada tras mejorar`);
-    if (id === 'ENCH_DAMAGE' && upgraded.damage !== (card.damage || 0) + 3 + 3) {
+    if (id === 'ENCH_DAMAGE' && upgraded.damage !== (card.damage || 0) + 3 + upgradeDamage(card)) {
       errors.push(`${card.baseId}: la mejora no es aditiva sobre el encantamiento (${upgraded.damage})`);
     }
   }
@@ -1319,8 +1409,23 @@ check('resolveEncounterVariant swaps the boss only when the flags say so', () =>
     errors.push('un encuentro normal no debe cambiar con los flags');
   }
 
+  // Both bosses of a sector are reachable from the seed alone, and hosting
+  // Echo-4 pins the one her story is about.
+  for (const sector of SECTORS) {
+    const free = new Set<string>();
+    const hosted = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const draw = (flags: StoryFlags) =>
+        generateFloorChoices(sector.id, 6, createRng(hashSeed(seed, sector.id, 6)), 0, flags)[0].encounterId!;
+      free.add(draw({}));
+      hosted.add(draw({ echo: 'hosted' }));
+    }
+    if (free.size !== 2) errors.push(`sector ${sector.id}: 40 semillas sólo dan ${[...free].join(', ')}`);
+    if (sector.id > 1 && hosted.size !== 1) errors.push(`sector ${sector.id}: Echo-4 alojada no fija el jefe`);
+  }
+
   // The boss node of floor 6 uses the resolved variant.
-  const plain = generateFloorChoices(2, 6, createRng(hashSeed(8, 2, 6)), 0, {})[0];
+  const plain = generateFloorChoices(2, 6, createRng(hashSeed(8, 2, 6)), 0, { echo: 'hosted' })[0];
   const swapped = generateFloorChoices(2, 6, createRng(hashSeed(8, 2, 6)), 0, { malakorHacked: true })[0];
   if (plain.encounterId !== 's2_boss_malakor') errors.push('la planta 6 sin flags no usa el jefe base');
   if (swapped.encounterId !== 's2_boss_malakor_hacked') errors.push('la planta 6 no aplica la variante');
@@ -1335,6 +1440,7 @@ check('resolveEncounterVariant swaps the boss only when the flags say so', () =>
 check('instantiateEncounter scales attack and HP by 3% per alert level', () => {
   const errors: string[] = [];
   const rng = createRng(hashSeed('alert'));
+  const templateHp = ENEMY_DATABASE.OVERSEER_NEXUS.maxHp;
   const ids = ['s1_n_patrol', 's1_boss_nexus', 's2_boss_malakor', 's3_boss_singularity', 's1_e_sentinel'];
 
   for (const id of ids) {
@@ -1385,7 +1491,7 @@ check('instantiateEncounter scales attack and HP by 3% per alert level', () => {
   if (both.maxHp !== Math.round(corrupted.maxHp * 1.15)) {
     errors.push(`corrupción 3 + alerta 5: HP ${both.maxHp}, esperado ${Math.round(corrupted.maxHp * 1.15)}`);
   }
-  if (ENEMY_DATABASE.OVERSEER_NEXUS.maxHp !== 124) errors.push('la escala de alerta mutó la plantilla compartida');
+  if (ENEMY_DATABASE.OVERSEER_NEXUS.maxHp !== templateHp) errors.push('la escala de alerta mutó la plantilla compartida');
   return errors;
 });
 

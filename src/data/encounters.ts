@@ -11,6 +11,13 @@
 
 import { EncounterDefinition, EncounterTier, Enemy, EnemyIntent, StoryFlags } from '../types/game';
 import { Rng } from '../engine/rng';
+import {
+  CORRUPTION_ATTACK,
+  CORRUPTION_ELITE_HEALTH,
+  CORRUPTION_ELITE_OVERCLOCK,
+  CORRUPTION_FINAL_BOSS,
+  CORRUPTION_HEALTH
+} from './corruption';
 import { ENEMY_DATABASE, createEnemyInstance } from './enemies';
 import { flagConditionHolds } from './story';
 
@@ -462,28 +469,10 @@ export function getEncounterRewards(encounterId: string): { credits: number; xp:
 // Corruption scaling (SPEC §2.1)
 // ----------------------------------------------------------------------------
 
-/**
- * Attack multiplier per corruption level (index = level, clamped to 5):
- * levels 1–2 ×1.15, levels 3–4 ×1.25, level 5 ×1.32.
- */
-const CORRUPTION_ATTACK_MULTIPLIER = [1, 1.15, 1.15, 1.25, 1.25, 1.32];
-/** From level 3 on, every enemy carries +15% max HP. */
-const CORRUPTION_HP_LEVEL = 3;
-const CORRUPTION_HP_MULTIPLIER = 1.15;
-/**
- * From level 4 on, elites use this over the base HP instead of the global +15%.
- * v4 balance pass: 1.25 -> 1.20 (SPEC-v4 §7). Corruption 4/5 elites were the
- * single biggest wall for a sweeping run inside sector 1.
- */
-const CORRUPTION_ELITE_HP_MULTIPLIER = 1.2;
+/** Elite health changes at this level and their opening OVERCLOCK arrives at the next one. */
 const CORRUPTION_ELITE_HP_LEVEL = 4;
-/** Elites only open with OVERCLOCK at the very last corruption level. */
-const CORRUPTION_ELITE_OVERCLOCK = 5;
 const CORRUPTION_ELITE_OVERCLOCK_LEVEL = 5;
-/** Level 5: the final boss takes this flat bonus over its base HP/shield. */
 const FINAL_BOSS_IDS = ['SINGULARITY_CORE', 'SINGULARITY_CORE_MAPPED', 'CREW_CHOIR'];
-const CORRUPTION_FINAL_BOSS_HP = 50;
-const CORRUPTION_FINAL_BOSS_SHIELD = 25;
 
 function scaleAttackValues(intents: EnemyIntent[], factor: number): void {
   for (const intent of intents) {
@@ -547,7 +536,7 @@ export function instantiateEncounter(
     seenPerId[enemyId] = (seenPerId[enemyId] || 0) + 1;
     const enemy = createEnemyInstance(enemyId, seenPerId[enemyId]);
 
-    const attackFactor = CORRUPTION_ATTACK_MULTIPLIER[Math.min(corruptionLevel, 5)] ?? 1;
+    const attackFactor = CORRUPTION_ATTACK[Math.min(corruptionLevel, 5)] ?? 1;
     if (attackFactor > 1) {
       scaleAttackValues(enemy.intentSequence, attackFactor);
       if (enemy.phases) {
@@ -561,13 +550,14 @@ export function instantiateEncounter(
     // HP bonuses are computed from the template value, never stacked on top of
     // each other: the elite and final-boss rules replace the global one.
     const baseMaxHp = enemy.maxHp;
-    if (corruptionLevel >= CORRUPTION_HP_LEVEL) {
-      enemy.maxHp = Math.round(baseMaxHp * CORRUPTION_HP_MULTIPLIER);
+    const hpFactor = CORRUPTION_HEALTH[Math.min(corruptionLevel, 5)] ?? 1;
+    if (hpFactor > 1) {
+      enemy.maxHp = Math.round(baseMaxHp * hpFactor);
       enemy.hp = enemy.maxHp;
     }
 
     if (corruptionLevel >= CORRUPTION_ELITE_HP_LEVEL && enemy.isElite) {
-      enemy.maxHp = Math.round(baseMaxHp * CORRUPTION_ELITE_HP_MULTIPLIER);
+      enemy.maxHp = Math.round(baseMaxHp * CORRUPTION_ELITE_HEALTH);
       enemy.hp = enemy.maxHp;
     }
 
@@ -576,9 +566,9 @@ export function instantiateEncounter(
     }
 
     if (corruptionLevel >= 5 && FINAL_BOSS_IDS.includes(enemy.id)) {
-      enemy.maxHp = baseMaxHp + CORRUPTION_FINAL_BOSS_HP;
+      enemy.maxHp = Math.round(baseMaxHp * hpFactor) + CORRUPTION_FINAL_BOSS.hp;
       enemy.hp = enemy.maxHp;
-      enemy.shield += CORRUPTION_FINAL_BOSS_SHIELD;
+      enemy.shield += CORRUPTION_FINAL_BOSS.shield;
     }
 
     // Alert is applied last, on top of whatever corruption produced (SPEC-v4 §4).

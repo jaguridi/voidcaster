@@ -39,14 +39,19 @@ import * as path from 'node:path';
 
 import { CombatEngine, IntentPreview, type ResonanceStats } from '../src/engine/CombatEngine';
 import { Rng, createRng, hashSeed } from '../src/engine/rng';
+import { stackDecay } from '../src/engine/statusDecay';
 import { ParticleFX } from '../src/fx/ParticleSystem';
 import { pactOffers, cardTags, getExposure, analyzeResonance, type ResonanceLoadout } from '../src/data/resonances';
 import { buildAction, buildCardBonus, buildWeaponBonus } from './build-policy';
+import { ARCHETYPES, archetypeFactor, archetypesFor, type Archetype } from './archetypes';
+import { assertIsolated, expertTurn } from './planner';
 
 import { CHARACTER_CLASSES } from '../src/data/classes';
 import { createCardInstance, upgradeCard } from '../src/data/cards';
+import { CORRUPTION_MALWARE_LEVEL } from '../src/data/corruption';
 import { generateFloorChoices } from '../src/data/sectors';
 import {
+  getEncountersForSector,
   getEncounterRewards,
   instantiateEncounter,
   resolveEncounterVariant
@@ -90,6 +95,7 @@ import {
 
 const fx = ParticleFX as unknown as Record<string, unknown>;
 const noop = () => undefined;
+fx.cue = noop;
 fx.addDamageText = noop;
 fx.spawnImpactSparks = noop;
 fx.spawnShieldRipple = noop;
@@ -123,7 +129,9 @@ const TRANSFORM_BUDGET = 60;
 const TRANSFORM_UTILITY_RATIO = 0.6;
 const DEFAULT_WEAPON_COST = 90;
 
-type PolicyName = 'prudent' | 'sweep';
+/** `adaptive` takes the optional fights only while healthy, like most people do. */
+type PolicyName = 'prudent' | 'sweep' | 'adaptive';
+type BotName = 'casual' | 'expert';
 
 interface Options {
   pacts: boolean;
@@ -139,6 +147,13 @@ interface Options {
   selfCheck: boolean;
   maxRounds: number;
   trace: number;
+  /** Archetype ids to force (`--decks all`); [null] keeps the generic drafting. */
+  decks: (string | null)[];
+  bot: BotName;
+  /** Share (0–1) of the permanent Laboratory upgrades owned at the start. */
+  meta: number;
+  /** How cards are chosen: `score` = a fixed formula, `trial` = tries each option in practice fights. */
+  draft: 'score' | 'trial';
 }
 
 /** > 0 while `--trace N` still has fights left to dump (debugging aid). */
@@ -194,7 +209,7 @@ function parseArgs(argv: string[]): Options {
   const policies = str('policy', 'prudent,sweep')
     .split(',')
     .map(s => s.trim().toLowerCase())
-    .filter((s): s is PolicyName => s === 'prudent' || s === 'sweep');
+    .filter((s): s is PolicyName => s === 'prudent' || s === 'sweep' || s === 'adaptive');
 
   return {
     runs: Math.max(1, Math.round(num('runs', 100))),
@@ -209,7 +224,11 @@ function parseArgs(argv: string[]): Options {
     verbose: flag('verbose'),
     selfCheck: !flag('no-selfcheck'),
     maxRounds: Math.max(5, Math.round(num('max-rounds', DEFAULT_MAX_ROUNDS))),
-    trace: Math.max(0, Math.round(num('trace', 0)))
+    trace: Math.max(0, Math.round(num('trace', 0))),
+    decks: str('decks', '') === '' ? [null] : str('decks', '') === 'all' ? ARCHETYPES.map(a => a.id) : str('decks', '').split(',').map(d => d.trim()),
+    bot: str('bot', 'casual') === 'expert' ? 'expert' : 'casual',
+    meta: Math.max(0, Math.min(1, num('meta', 0))),
+    draft: str('draft', 'score') === 'trial' ? 'trial' : 'score'
   };
 }
 
@@ -269,6 +288,7 @@ const RETAIN_BONUS = 1.0;
 export interface CardUtilityContext {
   primaryEnergy?: EnergyType;
   loadout?: () => ResonanceLoadout;
+  archetype?: Archetype;
 }
 
 /**
@@ -377,6 +397,8 @@ export function cardUtility(card: Card, ctx: CardUtilityContext = {}): number {
     else if (card.energyType !== 'NEUTRAL') utility *= 0.9;
   }
 
+  if (ctx.archetype) utility *= archetypeFactor(ctx.archetype, card);
+
   return utility + (ctx.loadout ? buildCardBonus(card, ctx.loadout()) : 0);
 }
 
@@ -435,7 +457,8 @@ const CLASS_TALENT_SCORE: Record<string, Record<string, number>> = {
   }
 };
 
-function talentScore(talent: Talent, classId: string): number {
+function talentScore(talent: Talent, classId: string, archetype?: Archetype): number {
+  if (archetype?.wants.includes(talent.effectId)) return 95;
   const classTable = CLASS_TALENT_SCORE[classId] ?? {};
   return classTable[talent.effectId] ?? GENERIC_TALENT_SCORE[talent.effectId] ?? 30;
 }
@@ -460,7 +483,8 @@ const IMPLANT_CLASS_BONUS: Record<string, Record<string, number>> = {
   CYBER_OPERATIVE: { TACTICAL_AUTO_LOADER: 5 }
 };
 
-function implantScore(implant: CyberwareImplant, classId: string): number {
+function implantScore(implant: CyberwareImplant, classId: string, archetype?: Archetype): number {
+  if (archetype?.wants.includes(implant.effectId)) return 110;
   const base = IMPLANT_SCORE[implant.id] ?? 35;
   const bonus = (IMPLANT_CLASS_BONUS[classId] ?? {})[implant.id] ?? 0;
   return base + bonus;
@@ -626,12 +650,12 @@ function applyHitToProxy(proxy: EnemyProxy, amount: number, pierce: boolean): nu
 }
 
 /**
- * Damage a DoT stack will still deal before it decays away: v + (v-1) + ...,
+ * Damage a DoT stack will still deal before it decays away (half per tick),
  * capped at four ticks because most fights do not last longer than that.
  */
 function dotProjection(stacks: number): number {
   let total = 0;
-  for (let i = 0, v = stacks; i < 4 && v > 0; i++, v--) total += v;
+  for (let i = 0, v = stacks; i < 4 && v > 0; i++, v -= stackDecay(v)) total += v;
   return total;
 }
 
@@ -1040,11 +1064,12 @@ function executeAction(engine: CombatEngine, action: BotAction): boolean {
   }
   const card = before.hand.find(c => c.id === action.cardId);
   if (!card || !engine.canPlayCard(card)) return false;
-  const handBefore = before.hand.length;
+  const playedBefore = before.cardsPlayedThisTurn;
   engine.playCard(action.cardId, action.targetId);
   const after = engine.getState();
-  // Guards against a pathological "played but nothing happened" loop.
-  return after.hand.length !== handBefore || after.isCombatOver || !after.isPlayerTurn;
+  // Guards against a pathological "played but nothing happened" loop. Hand size is no proof:
+  // a card that draws one leaves it unchanged, and the bot used to end its turn there.
+  return after.cardsPlayedThisTurn !== playedBefore || after.isCombatOver || !after.isPlayerTurn;
 }
 
 // ============================================================================
@@ -1066,6 +1091,10 @@ interface FightRecord {
 }
 
 interface RunResult {
+  deckPlan?: string;
+  /** Share of the final non-malware deck that is the plan itself. */
+  planShare?: number;
+  deckIds?: string[];
   pactDecisions: { sector: number; offers: string[]; chosen: string | null; ready: boolean; reason: string }[];
   resonanceStats: Record<string, ResonanceStats>;
   cardsRemoved: number;
@@ -1120,6 +1149,7 @@ interface RunState {
   sectorId: number;
   floor: number;
   utilityCtx: CardUtilityContext;
+  draft: 'score' | 'trial';
   // --- v4 ---
   flags: StoryFlags;
   alert: number;
@@ -1169,6 +1199,10 @@ interface SimConfig {
   runIndex: number;
   baseSeed: number;
   maxRounds: number;
+  deck?: string | null;
+  bot?: BotName;
+  meta?: number;
+  draft?: 'score' | 'trial';
 }
 
 export function simulateRun(cfg: SimConfig): RunResult {
@@ -1176,13 +1210,23 @@ export function simulateRun(cfg: SimConfig): RunResult {
   const cls: CharacterClass = JSON.parse(JSON.stringify(template));
   const seed = hashSeed(cfg.baseSeed, cfg.classId, cfg.corruption, cfg.policy, cfg.runIndex) >>> 0;
 
+  const archetype = cfg.deck ? ARCHETYPES.find(a => a.id === cfg.deck) : undefined;
+  const meta = (max: number) => Math.round(max * (cfg.meta ?? 0));
+  if (cfg.meta) {
+    // Mirrors GameContext.startRun with the Laboratory upgrades.
+    cls.maxHp += meta(3) * 6;
+    cls.startingShield += meta(3) * 4;
+    if (cls.weapon.damage) cls.weapon.damage += meta(2) * 2;
+    if (cls.weapon.shield) cls.weapon.shield += meta(2) * 2;
+  }
+
   let serial = 0;
   const deck = cls.startingDeck.map(baseId => {
     serial += 1;
     const card = createCardInstance(baseId);
     return { ...card, id: `${card.baseId}#R${serial}` };
   });
-  if (cfg.corruption >= 2) {
+  if (cfg.corruption >= CORRUPTION_MALWARE_LEVEL) {
     serial += 1;
     const glitch = createCardInstance('MALWARE_GLITCH');
     deck.push({ ...glitch, id: `${glitch.baseId}#R${serial}` });
@@ -1194,16 +1238,17 @@ export function simulateRun(cfg: SimConfig): RunResult {
     deck,
     hp: cls.maxHp,
     maxHp: cls.maxHp,
-    credits: START_CREDITS,
+    credits: START_CREDITS + meta(3) * 25,
     xp: 0,
     level: 1,
-    implants: [],
+    implants: meta(2) ? [{ id: 'RESERVE_CELL', name: 'Célula de Reserva Cuántica', description: '', rarity: 'RARE', icon: 'Zap', trigger: 'TURN_START', effectId: 'STARTING_ENERGY', value: meta(2) }] : [],
     talents: [],
     corruption: cfg.corruption,
     seed,
     sectorId: 1,
     floor: 1,
-    utilityCtx: { primaryEnergy: cls.primaryEnergy },
+    utilityCtx: { primaryEnergy: cls.primaryEnergy, archetype },
+    draft: cfg.draft ?? 'score',
     flags: {},
     alert: 0,
     alertNodesThisFloor: 0,
@@ -1312,6 +1357,12 @@ export function simulateRun(cfg: SimConfig): RunResult {
   result.implants = state.implants.map(i => i.id).sort();
   result.talents = state.talents.map(t => t.id).sort();
   result.flags = { ...state.flags };
+  if (archetype) {
+    const own = state.deck.filter(c => c.type !== 'MALWARE');
+    result.deckPlan = archetype.id;
+    result.planShare = own.filter(c => archetype.fit(c) === 2).length / Math.max(1, own.length);
+    result.deckIds = state.deck.map(c => c.baseId);
+  }
   return result;
 }
 
@@ -1336,6 +1387,14 @@ function planFloor(choices: SectorNode[], floor: number, policy: PolicyName, sta
     // Exclusive group "F5": taking one locks the other.
     const pick = hurt ? rest ?? merchant : merchant ?? rest;
     return pick ? [pick] : [];
+  }
+
+  if (policy === 'adaptive') {
+    const health = state.hp / state.maxHp;
+    if (elite) return [event, merchant, rest, ...(health >= 0.6 ? [elite] : [])].filter((n): n is SectorNode => !!n);
+    // One fight always, the optional ones only in good shape; preparation in between.
+    const fights = floor === 1 ? combats.slice(0, health >= 0.75 ? 2 : 1) : health >= 0.55 ? combats : [];
+    return [...fights, event, merchant, rest].filter((n): n is SectorNode => !!n);
   }
 
   if (policy === 'sweep') {
@@ -1395,6 +1454,44 @@ function visitNode(state: RunState, node: SectorNode, result: RunResult, cfg: Si
 // 5a. Combat nodes
 // ----------------------------------------------------------------------------
 
+/**
+ * Average outcome of a deck in seeded practice fights against this sector (and the next one's
+ * regulars, which is what the card is for). Every option faces the same fights and shuffles.
+ */
+function trialScore(state: RunState, deck: Card[], label: string): number {
+  const at = getEncountersForSector;
+  const rng = createRng(hashSeed(state.seed, state.sectorId, state.floor, label, 'trial'));
+  const next = Math.min(SECTOR_COUNT, state.sectorId + (state.floor >= 4 ? 1 : 0));
+  const pool = [...rng.shuffle(at(next, 'NORMAL')).slice(0, 2), ...rng.shuffle(at(next, 'ELITE')).slice(0, 1), ...at(state.floor === 6 ? next : state.sectorId, 'BOSS')];
+  let score = 0, n = 0;
+  for (const encounter of pool) for (let k = 0; k < 3; k++) {
+    const engine = new CombatEngine({
+      characterClass: state.cls, deck, implants: state.implants, talents: state.talents, currentHp: state.maxHp, maxHp: state.maxHp,
+      enemies: instantiateEncounter(encounter.id, state.corruption, rng, 1), rng: createRng(hashSeed(state.seed, encounter.id, k, state.floor)), onStateChange: () => undefined
+    });
+    for (let r = 0; r < 25 && !engine.getState().isCombatOver; r++) { botTurn(engine); if (!engine.getState().isCombatOver) engine.endTurn(true); }
+    const s = engine.getState();
+    const left = s.enemies.reduce((t, e) => t + e.hp / e.maxHp, 0) / Math.max(1, s.enemies.length + s.defeatedEnemies.length);
+    score += s.result === 'VICTORY' ? 0.5 + s.playerHp / state.maxHp : -left; n++;
+  }
+  return score / n;
+}
+
+/** Best option by practice fights; `null` means the deck is better left as it is. */
+function trialPick(state: RunState, options: Card[], build: (c: Card) => Card[], label: string): Card | null {
+  const plan = state.utilityCtx.archetype;
+  const themed = plan && plan.classId ? options.filter(c => plan.fit(c) > 0) : options;
+  let best: Card | null = null, bestScore = trialScore(state, state.deck, label);
+  for (const card of themed) {
+    // A committed player gives the plan's own cards the benefit of the doubt.
+    const score = trialScore(state, build(card), label) + (plan?.classId && plan.fit(card) === 2 ? 0.04 : 0);
+    if (score > bestScore) { best = card; bestScore = score; }
+  }
+  return best;
+}
+
+let isolationChecked = false;
+
 function runCombatNode(state: RunState, node: SectorNode, result: RunResult, cfg: SimConfig): boolean {
   // v4: GameContext resolves the encounter through the story flags right before
   // the fight starts (`resolveEncounterForFlags`), so a boss becomes its variant
@@ -1421,6 +1518,10 @@ function runCombatNode(state: RunState, node: SectorNode, result: RunResult, cfg
     onStateChange: () => undefined
   });
 
+  // The planner's own dice, so thinking harder never changes what the game deals.
+  const botRng = createRng(hashSeed(state.seed, state.sectorId, state.floor, node.id, 'planner'));
+  if (cfg.bot === 'expert' && !isolationChecked) { isolationChecked = true; assertIsolated(engine); }
+
   const hpBefore = state.hp;
   let rounds = 0;
   let censored = false;
@@ -1430,7 +1531,8 @@ function runCombatNode(state: RunState, node: SectorNode, result: RunResult, cfg
       censored = true;
       break;
     }
-    botTurn(engine, cfg.buildAware);
+    if (cfg.bot === 'expert') expertTurn(engine, botRng);
+    else botTurn(engine, cfg.buildAware);
     rounds++;
     if (engine.getState().isCombatOver) break;
     result.unplayedCards += engine.getState().hand.filter(c => c.type !== 'MALWARE').length;
@@ -1514,14 +1616,22 @@ function awardVictory(
       state.implants.map(i => i.id)
     );
     if (choices.length > 0) {
-      const best = [...choices].sort((a, b) => implantScore(b, state.classId) - implantScore(a, state.classId))[0];
+      const best = [...choices].sort((a, b) => implantScore(b, state.classId, state.utilityCtx.archetype) - implantScore(a, state.classId, state.utilityCtx.archetype))[0];
       acquireImplant(state, best);
     }
   }
 
   // Card reward.
   const cards = generateCardRewards(nodeRng(state, node.id, 'cards'), state.classId, encounter.tier);
-  if (cards.length > 0 && state.deck.length < DECK_SIZE_CAP) {
+  const plan = state.utilityCtx.archetype;
+  if (plan?.mode === 'none') cards.length = 0;
+  if (plan?.mode === 'random' && cards.length > 0 && state.deck.length < DECK_SIZE_CAP) {
+    const card = nodeRng(state, node.id, 'random-pick').pick(cards);
+    state.deck.push(newDeckCard(state, card.baseId, card.level || 0));
+  } else if (state.draft === 'trial' && cards.length > 0 && state.deck.length < (plan?.maxDeck ?? DECK_SIZE_CAP)) {
+    const pick = trialPick(state, cards, c => [...state.deck, c], node.id);
+    if (pick) state.deck.push(newDeckCard(state, pick.baseId, pick.level || 0));
+  } else if (cards.length > 0 && state.deck.length < (plan?.maxDeck ?? DECK_SIZE_CAP)) {
     const avg = deckAverageUtility(state.deck, state.utilityCtx);
     const best = cards
       .map(c => ({ card: c, utility: cardUtility(c, state.utilityCtx) }))
@@ -1540,7 +1650,7 @@ function awardVictory(
       state.talents.map(t => t.id)
     );
     if (choices.length === 0) continue;
-    const pick = [...choices].sort((a, b) => talentScore(b, state.classId) - talentScore(a, state.classId))[0];
+    const pick = [...choices].sort((a, b) => talentScore(b, state.classId, state.utilityCtx.archetype) - talentScore(a, state.classId, state.utilityCtx.archetype))[0];
     state.talents.push(pick);
     if (pick.effectId === 'MAX_HP_UP') {
       const bonus = pick.value ?? 10;
@@ -1606,6 +1716,33 @@ function chooseEventOption(state: RunState, eventId: string): StoryEventOption |
     }
     case 'QUANTUM_ANOMALY':
       return fallback(byId('opt_void_shield'));
+
+    // 3.0 events: heal when hurt, otherwise take the lasting reward if the HP
+    // price leaves a healthy run, otherwise the credits.
+    case 'HYDROPONIC_GARDEN':
+      if (state.hp < state.maxHp * 0.6) return fallback(byId('opt_garden_eat'));
+      if (state.cls.id === 'NANO_MANCER') return fallback(byId('opt_garden_nano'));
+      return fallback(state.credits >= 20 ? byId('opt_garden_water') : byId('opt_garden_loot'));
+    case 'CRYO_SLEEPERS':
+      return fallback(state.hp < state.maxHp * 0.7 ? byId('opt_sleepers_drain') : byId('opt_sleepers_open'));
+    case 'SEALED_CONTAINER':
+      return fallback(state.hp >= state.maxHp * 0.6 ? byId('opt_container_cut') : byId('opt_container_listen'));
+    case 'FIGHT_PIT':
+      if (state.cls.id === 'EXO_DREADNOUGHT') return fallback(byId('opt_pit_exo'));
+      return fallback(state.hp >= state.maxHp * 0.75 ? byId('opt_pit_fight') : byId('opt_pit_leave'));
+    case 'GHOST_TRAIN':
+      return fallback(state.hp < state.maxHp * 0.6 ? byId('opt_train_sleep') : byId('opt_train_search'));
+    case 'CABLE_SHRINE':
+      if (state.credits >= 40) return fallback(byId('opt_shrine_offer'));
+      if (state.cls.id === 'CYBER_OPERATIVE') return fallback(byId('opt_shrine_cyber'));
+      return fallback(state.hp >= state.maxHp * 0.6 ? byId('opt_shrine_connect') : byId('opt_shrine_burn'));
+    case 'MIRROR_SHIP':
+      if (state.cls.id === 'VOID_STALKER') return fallback(byId('opt_mirror_void'));
+      return fallback(state.hp >= state.maxHp * 0.6 ? byId('opt_mirror_strip') : byId('opt_mirror_close'));
+    case 'BLIND_OBSERVATORY':
+      return fallback(state.hp < state.maxHp * 0.75 ? byId('opt_obs_paint') : byId('opt_obs_look'));
+    case 'TIME_WELL':
+      return fallback(state.hp < state.maxHp * 0.7 && state.credits >= 30 ? byId('opt_well_rewind') : byId('opt_well_drop'));
     default:
       return options[0] ?? null;
   }
@@ -1663,6 +1800,11 @@ function runEventNode(state: RunState, node: SectorNode): void {
 function bestUpgradeTarget(state: RunState): Card | null {
   const candidates = state.deck.filter(c => (c.level || 0) < 2 && c.type !== 'MALWARE');
   if (candidates.length === 0) return null;
+  if (state.draft === 'trial') {
+    const distinct = candidates.filter((c, i) => candidates.findIndex(o => o.baseId === c.baseId && o.level === c.level) === i)
+      .sort((a, b) => cardUtility(b, state.utilityCtx) - cardUtility(a, state.utilityCtx)).slice(0, 5);
+    return trialPick(state, distinct, c => state.deck.map(o => (o.id === c.id ? upgradeCard(o) : o)), 'upgrade') ?? distinct[0];
+  }
   return candidates
     .map(c => ({ card: c, utility: cardUtility(c, state.utilityCtx) }))
     .sort((a, b) => b.utility - a.utility)[0].card;
@@ -1694,11 +1836,18 @@ function runMerchantNode(state: RunState, node: SectorNode, result: RunResult): 
     state.cls.weapon.id
   );
 
-  if (state.utilityCtx.loadout && state.deck.length > 5) {
+  const plan = state.utilityCtx.archetype;
+  if ((state.utilityCtx.loadout || plan) && state.deck.length > 5) {
     const cost = priceOf(45, state.corruption);
     const avg = deckAverageUtility(state.deck, state.utilityCtx);
+    const dropped = state.draft === 'trial' && state.credits >= cost ? trialPick({ ...state, utilityCtx: {} }, state.deck.filter((c, i) => state.deck.findIndex(o => o.baseId === c.baseId) === i).sort((a, b) => cardUtility(a, state.utilityCtx) - cardUtility(b, state.utilityCtx)).slice(0, 4), c => state.deck.filter(o => o.id !== c.id), 'remove') : null;
+    if (dropped) {
+      state.deck = state.deck.filter(c => c.id !== dropped.id);
+      state.credits -= cost;
+      result.cardsRemoved++;
+    }
     const worst = [...state.deck].sort((a, b) => cardUtility(a, state.utilityCtx) - cardUtility(b, state.utilityCtx))[0];
-    if (state.credits >= cost && (worst.type === 'MALWARE' || cardUtility(worst, state.utilityCtx) < avg * .5)) {
+    if (state.draft === 'score' && state.credits >= cost && (worst.type === 'MALWARE' || cardUtility(worst, state.utilityCtx) < avg * (plan ? .75 : .5))) {
       state.deck = state.deck.filter(c => c.id !== worst.id);
       state.credits -= cost;
       result.cardsRemoved++;
@@ -1718,7 +1867,7 @@ function runMerchantNode(state: RunState, node: SectorNode, result: RunResult): 
   // 2. Best affordable implant.
   const implants = [...inventory.implants]
     .filter(i => !state.implants.some(owned => owned.id === i.id))
-    .sort((a, b) => implantScore(b, state.classId) - implantScore(a, state.classId));
+    .sort((a, b) => implantScore(b, state.classId, state.utilityCtx.archetype) - implantScore(a, state.classId, state.utilityCtx.archetype));
   for (const implant of implants) {
     const cost = priceOf(implant.costInShop ?? 75, state.corruption);
     if (state.credits >= cost) {
@@ -1729,9 +1878,15 @@ function runMerchantNode(state: RunState, node: SectorNode, result: RunResult): 
   }
 
   // 3. A card clearly better than what the deck already holds.
-  if (state.deck.length < DECK_SIZE_CAP) {
+  if (state.deck.length < (plan?.maxDeck ?? DECK_SIZE_CAP) && !plan?.mode) {
     const avg = deckAverageUtility(state.deck, state.utilityCtx);
-    const ranked = inventory.cards
+    const affordable = inventory.cards.filter(c => state.credits >= priceOf(c.costInShop ?? 40, state.corruption));
+    const tried = state.draft === 'trial' ? trialPick(state, affordable, c => [...state.deck, c], 'shop') : null;
+    if (tried) {
+      state.credits -= priceOf(tried.costInShop ?? 40, state.corruption);
+      state.deck.push(newDeckCard(state, tried.baseId, tried.level || 0));
+    }
+    const ranked = state.draft === 'trial' ? [] : inventory.cards
       .map(c => ({ card: c, utility: cardUtility(c, state.utilityCtx), cost: priceOf(c.costInShop ?? 40, state.corruption) }))
       .sort((a, b) => b.utility - a.utility);
     for (const entry of ranked) {
@@ -1819,7 +1974,8 @@ function runForge(state: RunState, node: SectorNode, weaponOffer: Weapon | null,
   if (weaponOffer) {
     const cost = priceOf(weaponOffer.costInShop ?? DEFAULT_WEAPON_COST, state.corruption);
     const loadout = state.utilityCtx.loadout?.();
-    const weaponValue = (w: Weapon) => damagePerEnergy(w) + (loadout ? buildWeaponBonus(w, loadout) + (w.shield ?? 0) * .4 : 0);
+    const wanted = state.utilityCtx.archetype?.weapons ?? [];
+    const weaponValue = (w: Weapon) => (wanted.includes(w.id) ? 6 : 0) + damagePerEnergy(w) + (loadout ? buildWeaponBonus(w, loadout) + (w.shield ?? 0) * .4 : 0);
     if (state.credits >= cost && weaponValue(weaponOffer) > weaponValue(state.cls.weapon)) {
       state.credits -= cost;
       state.cls = { ...state.cls, weapon: { ...weaponOffer, currentCooldown: 0 } };
@@ -2041,10 +2197,13 @@ function printBossLethality(all: RunResult[]): void {
   console.log(pad('ENCOUNTER', 34) + padL('FIGHTS', 8) + padL('DEATHS', 8) + padL('LETHAL%', 9) + padL('AVG TURNS', 12) + padL('AVG HP%', 10));
   const order = [
     's1_boss_nexus',
+    's1_boss_matriarch',
     's2_boss_malakor',
     's2_boss_malakor_hacked',
+    's2_boss_vesper',
     's3_boss_singularity',
-    's3_boss_singularity_mapped'
+    's3_boss_singularity_mapped',
+    's3_boss_choir'
   ];
   const ids = [...bosses.keys()].sort((a, b) => {
     const ia = order.indexOf(a);
@@ -2323,7 +2482,8 @@ function main(): void {
 
   for (const classId of opts.classes) {
     for (const corruption of opts.corruptions) {
-      for (const policy of opts.policies) {
+      for (const policy of opts.policies) for (const deck of opts.decks) {
+        if (deck && !archetypesFor(classId).some(a => a.id === deck)) continue;
         const runs: RunResult[] = [];
         for (let runIndex = 0; runIndex < opts.runs; runIndex++) {
           const r = simulateRun({
@@ -2335,7 +2495,11 @@ function main(): void {
             policy,
             runIndex,
             baseSeed: opts.seed,
-            maxRounds: opts.maxRounds
+            maxRounds: opts.maxRounds,
+            deck,
+            bot: opts.bot,
+            meta: opts.meta,
+            draft: opts.draft
           });
           runs.push(r);
           if (opts.verbose) console.log(verboseLine(r));
@@ -2383,7 +2547,7 @@ function main(): void {
     };
     const target = path.resolve(opts.json);
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, JSON.stringify(payload, null, 2), 'utf8');
+    fs.writeFileSync(target, JSON.stringify(payload, null, opts.decks[0] ? 0 : 2), 'utf8');
     console.log(`JSON written to ${target}`);
   }
 }
