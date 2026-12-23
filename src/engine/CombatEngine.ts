@@ -713,6 +713,15 @@ export class CombatEngine {
     const affected: Enemy[] =
       card.target === 'ALL_ENEMIES' ? [...this.state.enemies] : primary ? [primary] : [];
 
+    this.fx.cue({
+      kind: 'card',
+      energy: card.energyType,
+      target: card.target,
+      targetIds: affected.map(e => e.instanceId),
+      damaging: (card.damage ?? 0) > 0,
+      hits: Math.max(1, card.hits ?? 1)
+    });
+
     // Snapshot for GLITCH_CASCADE: the values *before* this card's hits.
     const preHit = primary
       ? { corrosion: primary.statuses.CORROSION || 0, shock: primary.statuses.SHOCK || 0 }
@@ -1049,6 +1058,7 @@ export class CombatEngine {
     this.state.deployables.push(unit);
     this.addLog(`Despliegas [${spec.name}] (${spec.turns} turnos).`);
     this.sound.deploy();
+    this.fx.cue({ kind: 'deploy' });
   }
 
   /**
@@ -1152,6 +1162,12 @@ export class CombatEngine {
     this.sound.critHit();
 
     const target = this.resolveTarget(targetId);
+    this.fx.cue({
+      kind: 'weapon',
+      energy: weapon.energyType,
+      targetIds: target ? [target.instanceId] : [],
+      damaging: !!weapon.damage
+    });
     let hpDamage = 0;
 
     if (weapon.damage && target && this.isAlive(target)) {
@@ -1236,14 +1252,17 @@ export class CombatEngine {
     if (hpDamage > 0) {
       enemy.hp -= hpDamage;
       this.totalDamageDealt += hpDamage;
-      this.fx.addDamageText(
-        this.enemyScreenX(enemy),
-        170,
-        hpDamage,
-        hpDamage > 14 ? 'CRIT' : 'DAMAGE',
-        this.enemyAnchor(enemy),
-        10
-      );
+      // Burn / corrosion ticks already drew their own labelled number.
+      if (opts.source !== 'DOT') {
+        this.fx.addDamageText(
+          this.enemyScreenX(enemy),
+          170,
+          hpDamage,
+          hpDamage > 14 ? 'CRIT' : 'DAMAGE',
+          this.enemyAnchor(enemy),
+          10
+        );
+      }
       if (opts.pierce && isHit && this.hasPassive('PIERCE_APPLY_WEAK')) {
         const value = Math.max(1, this.passiveValue('PIERCE_APPLY_WEAK'));
         this.applyStatusToEnemy(enemy, 'WEAK', value, 'PASSIVE');
@@ -1335,6 +1354,7 @@ export class CombatEngine {
           enemy.statuses[st.type] = (enemy.statuses[st.type] || 0) + st.value;
         }
       }
+      this.fx.cue({ kind: 'enemy-phase', instanceId: enemy.instanceId, name: phase.name, isBoss: !!enemy.isBoss });
       this.addLog(`### ${this.label(enemy)} entra en fase: ${phase.name} ###`);
       if (phase.onEnterLog) this.addLog(phase.onEnterLog);
       this.sound.shock();
@@ -1415,7 +1435,7 @@ export class CombatEngine {
 
     if (hpDamage > 0) {
       this.state.playerHp = Math.max(0, this.state.playerHp - hpDamage);
-      this.fx.addDamageText(200, 520, hpDamage, 'DAMAGE', PLAYER_ANCHOR, 10);
+      this.fx.addDamageText(200, 520, hpDamage, hpDamage > 14 ? 'CRIT' : 'DAMAGE', PLAYER_ANCHOR, 10);
       this.sound.plasmaBlast();
     }
     if (absorbed > 0 && hpDamage === 0) {
@@ -1486,7 +1506,7 @@ export class CombatEngine {
     this.addLog(
       `Implante [${this.passiveName('EMERGENCY_CLOAK')}]: sobrevives con ${this.state.playerHp} HP, +1 Camuflaje y +${EMERGENCY_CLOAK_SHIELD} de Escudo.`
     );
-    this.fx.addDamageText(200, 520, 'EMERGENCIA', 'HEAL', PLAYER_ANCHOR);
+    this.fx.addDamageText(200, 520, '¡Emergencia!', 'HEAL', PLAYER_ANCHOR);
     this.sound.shield();
   }
 
@@ -1514,7 +1534,7 @@ export class CombatEngine {
   private gainShield(amount: number, reason: string) {
     if (amount <= 0) return;
     this.state.playerShield += amount;
-    this.fx.spawnShieldRipple(200, 480, '#00f0ff', PLAYER_ANCHOR);
+    this.fx.spawnShieldRipple(200, 480, '#92d8ec', PLAYER_ANCHOR);
     this.addLog(`${reason}: +${amount} de Escudo (total ${this.state.playerShield}).`);
   }
 
@@ -1629,21 +1649,19 @@ export class CombatEngine {
     // c. resolve intent
     const intent = enemy.currentIntent;
     this.addLog(`${this.label(enemy)}: ${intent.description}`);
+    this.fx.cue({
+      kind: 'enemy-act',
+      instanceId: enemy.instanceId,
+      intent: intent.type,
+      hits: Math.max(1, intent.hits ?? 1),
+      status: intent.statusType
+    });
     this.resolveIntent(enemy, intent);
   }
 
   private resolveIntent(enemy: Enemy, intent: EnemyIntent) {
     switch (intent.type) {
       case 'ATTACK': {
-        this.fx.spawnLaserBeam(
-          this.enemyScreenX(enemy),
-          160,
-          200,
-          500,
-          intent.color || '#ef4444',
-          this.enemyAnchor(enemy),
-          PLAYER_ANCHOR
-        );
         const hits = Math.max(1, intent.hits ?? 1);
         const base = intent.value ?? 0;
         const overclock = enemy.statuses.OVERCLOCK || 0;
@@ -1684,7 +1702,7 @@ export class CombatEngine {
           t.shield += value;
           this.addLog(`${this.label(t)}: +${value} de Escudo (total ${t.shield}).`);
         }
-        this.fx.spawnShieldRipple(this.enemyScreenX(enemy), 160, '#00f0ff', this.enemyAnchor(enemy));
+        this.fx.spawnShieldRipple(this.enemyScreenX(enemy), 160, '#92d8ec', this.enemyAnchor(enemy));
         this.sound.shield();
         break;
       }

@@ -19,7 +19,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   // ==========================================================================
   PIERCE: {
     id: 'PIERCE',
-    name: 'Perforante (PIERCE)',
+    name: 'Perforante',
     category: 'KEYWORD',
     tag: 'Perforación',
     color: '#ef4444',
@@ -27,7 +27,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   },
   SIPHON: {
     id: 'SIPHON',
-    name: 'Sifón Vital (SIPHON)',
+    name: 'Sifón Vital',
     category: 'KEYWORD',
     tag: 'Vampirismo',
     color: '#a855f7',
@@ -35,7 +35,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   },
   EXECUTE: {
     id: 'EXECUTE',
-    name: 'Ejecutar (EXECUTE)',
+    name: 'Ejecutar',
     category: 'KEYWORD',
     tag: 'Letalidad',
     color: '#f59e0b',
@@ -43,7 +43,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   },
   COMBO: {
     id: 'COMBO',
-    name: 'Combo (COMBO)',
+    name: 'Combo',
     category: 'KEYWORD',
     tag: 'Encadenado',
     color: '#22d3ee',
@@ -51,15 +51,15 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   },
   PURGE: {
     id: 'PURGE',
-    name: 'Purga (PURGE)',
+    name: 'Purga',
     category: 'KEYWORD',
-    tag: 'Agotar',
+    tag: 'Purga',
     color: '#ec4899',
     description: 'Al jugarse, la carta se retira del combate: no vuelve al descarte ni se robará de nuevo en esta pelea.'
   },
   RETAIN: {
     id: 'RETAIN',
-    name: 'Retener (RETAIN)',
+    name: 'Retener',
     category: 'KEYWORD',
     tag: 'Persistencia',
     color: '#38bdf8',
@@ -71,7 +71,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   // ==========================================================================
   AREA: {
     id: 'AREA',
-    name: 'Área (ÁREA)',
+    name: 'Área',
     category: 'MECHANIC',
     tag: 'Multi-objetivo',
     color: '#f97316',
@@ -79,7 +79,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   },
   DEPLOYABLE: {
     id: 'DEPLOYABLE',
-    name: 'Desplegable (DESPLEGABLE)',
+    name: 'Desplegable',
     category: 'MECHANIC',
     tag: 'Unidad Persistente',
     color: '#06b6d4',
@@ -87,7 +87,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   },
   ENCHANTMENT: {
     id: 'ENCHANTMENT',
-    name: 'Encantamiento (ENCANTAMIENTO)',
+    name: 'Encantamiento',
     category: 'MECHANIC',
     tag: 'Mejora de Forja',
     color: '#a855f7',
@@ -95,7 +95,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   },
   ALERT: {
     id: 'ALERT',
-    name: 'Alerta (ALERTA)',
+    name: 'Alerta',
     category: 'MECHANIC',
     tag: 'Coste de Explorar',
     color: '#ef4444',
@@ -123,7 +123,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   },
   SHOCK: {
     id: 'SHOCK',
-    name: 'Sobrecarga Iónica / EMP',
+    name: 'Sobrecarga iónica',
     category: 'STATUS',
     tag: 'Disrupción Eléctrica',
     color: '#eab308',
@@ -187,7 +187,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   },
   THORNS: {
     id: 'THORNS',
-    name: 'Espinas / Represalia',
+    name: 'Espinas',
     category: 'STATUS',
     tag: 'Daño Reflejado',
     color: '#fb7185',

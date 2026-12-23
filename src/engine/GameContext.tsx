@@ -40,6 +40,7 @@ import {
   Weapon
 } from '../types/game';
 import { CHARACTER_CLASSES } from '../data/classes';
+import { blockedReason, visibleOptions } from '../data/eventText';
 import { createCardInstance, upgradeCard, reserveCardInstanceIds } from '../data/cards';
 import { IMPLANTS_DATABASE } from '../data/implants';
 import { STORY_EVENTS } from '../data/events';
@@ -68,6 +69,7 @@ import { CombatEngine, CombatState, CombatSnapshot } from './CombatEngine';
 import { Rng, createRng, hashSeed, randomRunSeed } from './rng';
 import { SoundFX } from '../audio/SoundFX';
 import { getExposure, pactOffers as rollPacts, Resonance } from '../data/resonances';
+import { setPreferences } from './preferences';
 import { recordRun } from './runHistory';
 import { parseRunSave } from './saveValidation';
 import { META_UPGRADES_DATABASE } from '../data/metaUpgrades';
@@ -277,7 +279,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isQuantumModalOpen, setIsQuantumModalOpen] = useState<boolean>(false);
   const [inspectedCard, setInspectedCard] = useState<Card | null>(null);
   const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
-  const [isMuted, setIsMuted] = useState<boolean>(false);
+  const [isMuted, setIsMuted] = useState<boolean>(() => SoundFX.getMuted());
 
   // Meta-Progression
   const [metaState, setMetaState] = useState<MetaProgressionState>(() => {
@@ -381,6 +383,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const toggleMute = () => {
     const muted = SoundFX.toggleMute();
+    setPreferences({ muted });
     setIsMuted(muted);
   };
 
@@ -440,8 +443,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
    * one the player sees are the same. Never returns an event with no options.
    */
   const withAvailableOptions = (event: StoryEvent): StoryEvent => {
-    if (!event.options.some(o => o.requires)) return event;
-    const options = event.options.filter(o => flagConditionHolds(storyFlagsRef.current, o.requires));
+    const options = visibleOptions(event, storyFlagsRef.current, selectedClassRef.current?.id);
     return options.length > 0 ? { ...event, options } : event;
   };
 
@@ -715,7 +717,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     hasRestActionTakenRef.current = data.restActionTaken ?? false;
 
     SoundFX.click();
-    SoundFX.startAmbientDrone(data.sectorId, getExposure(loadedFlags));
 
     // Mid-combat saves restart the fight with the very same encounter roll.
     // The persisted id is already flag-resolved; resolving again is a no-op.
@@ -880,7 +881,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     victoryProcessedRef.current = false;
 
     SoundFX.click();
-    SoundFX.startAmbientDrone(1, 0);
     setScreen('SECTOR_MAP');
     screenRef.current = 'SECTOR_MAP';
 
@@ -1404,7 +1404,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       playerHpRef.current = healedHp;
       setCurrentSectorId(nextSector);
       sectorIdRef.current = nextSector;
-      SoundFX.setAmbientSector(nextSector, getExposure(storyFlagsRef.current));
       setCurrentFloor(1);
       floorRef.current = 1;
       // v4 SPEC §4: a new sector means a fresh security grid.
@@ -1474,9 +1473,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const actual = currentEventRef.current?.options.find(o => o.id === option.id);
     if (!actual || (actual.requires && !flagConditionHolds(storyFlagsRef.current, actual.requires))) return;
     option = actual;
-    if (option.check?.type === 'CREDITS' && creditsRef.current < option.check.value) return;
-    if (option.check?.type === 'HP_MIN' && playerHpRef.current < option.check.value) return;
-    if (option.check?.type === 'CLASS' && selectedClassRef.current?.id !== option.check.value) return;
+    const run = { hp: playerHpRef.current, credits: creditsRef.current, classId: selectedClassRef.current?.id };
+    if (blockedReason(option, run)) return;
     SoundFX.click();
     const eventRng = nodeRng(activeNodeIdRef.current ?? 'event', `event:${option.id}`);
     const isSuccess = eventRng.next() <= (option.successRate ?? 1.0);
@@ -1954,7 +1952,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setImplants(implantsRef.current);
       statsRef.current = { ...statsRef.current, implantsCollected: statsRef.current.implantsCollected + 1 };
       setStats(statsRef.current);
-      SoundFX.setAmbientSector(sectorIdRef.current, nextExposure);
       SoundFX.shock();
     } else SoundFX.click();
     persistActiveRun('SECTOR_MAP');

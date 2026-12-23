@@ -1,6 +1,6 @@
 import React from 'react';
 import { GameProvider, useGame } from './engine/GameContext';
-import { ClassSelectModal } from './components/meta/ClassSelectModal';
+import { TitleScreen } from './components/meta/TitleScreen';
 import { SectorMapView } from './components/exploration/SectorMapView';
 import { RestStationModal } from './components/exploration/RestStationModal';
 import { RewardModal } from './components/exploration/RewardModal';
@@ -11,6 +11,9 @@ import { ImplantsModal } from './components/meta/ImplantsModal';
 import { QuantumTerminalModal } from './components/meta/QuantumTerminalModal';
 import { CardInspectorModal } from './components/meta/CardInspectorModal';
 import { Settings } from './components/common/Settings';
+import { Music, type Mood } from './audio/Music';
+import { getExposure } from './data/resonances';
+import { TipLayer } from './components/common/TipLayer';
 
 const StoryEventModal = React.lazy(() => import('./components/exploration/StoryEventModal').then(m => ({ default: m.StoryEventModal })));
 const CombatScreen = React.lazy(() => import('./components/combat/CombatScreen').then(m => ({ default: m.CombatScreen })));
@@ -21,19 +24,31 @@ class SignalBoundary extends React.Component<{ children: React.ReactNode }, { fa
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   render() {
-    if (this.state.failed) return <main className="bridge-shell"><div className="signal-label">Interrupción de señal</div><h1 className="text-3xl my-5">La interfaz necesita reconectarse.</h1><p className="muted-copy">El último guardado permanece en este navegador. Recarga para intentar continuar la incursión.</p><button className="signal-button mt-5" onClick={() => window.location.reload()}>Reconectar</button></main>;
-    return this.props.children;
+    if (!this.state.failed) return this.props.children;
+    return <main className="screen crash"><h1>Algo ha fallado</h1><p>Tu incursión sigue guardada en este navegador. Recarga para continuarla.</p><button className="btn" onClick={() => window.location.reload()}>Recargar</button></main>;
   }
+}
+
+/** Picks the score from what is on screen. It only listens: nothing here feeds the rules. */
+function useScore() {
+  const { screen, currentSectorId, currentEncounter, combatState, storyFlags } = useGame();
+  const exposure = getExposure(storyFlags);
+  const tier = currentEncounter?.tier;
+  const mood: Mood = screen === 'CLASS_SELECT' ? 'title' : screen === 'COMBAT' ? (tier === 'BOSS' ? 'boss' : tier === 'ELITE' ? 'elite' : 'combat')
+    : screen === 'REST' || screen === 'MERCHANT' ? 'rest' : screen === 'GAME_OVER' ? 'defeat' : screen === 'VICTORY' ? 'victory' : 'explore';
+  const sector = screen === 'CLASS_SELECT' ? 1 : currentSectorId;
+  const fight = screen === 'COMBAT' ? combatState : null;
+  const desperate = !!fight && fight.playerHp > 0 && fight.playerHp <= fight.playerMaxHp * .3;
+  React.useEffect(() => { Music.play(mood, sector, mood === 'title' ? 0 : exposure); }, [mood, sector, exposure]);
+  React.useEffect(() => { Music.setTension(desperate ? .3 : 0); }, [desperate, mood]);
 }
 
 const MainView: React.FC = () => {
   const { screen, saveWarning } = useGame();
-
+  useScore();
   return (
-    <div className="min-h-screen bg-[#04060a] text-slate-100 font-cyber selection:bg-cyan-500 selection:text-black">
-      {/* Active Screen */}
-      {saveWarning && <p role="alert" className="save-warning">{saveWarning}</p>}
-      {screen === 'CLASS_SELECT' && <ClassSelectModal />}
+    <>
+      {screen === 'CLASS_SELECT' && <TitleScreen />}
       {screen === 'SECTOR_MAP' && <SectorMapView />}
       {screen === 'COMBAT' && <CombatScreen />}
       {screen === 'EVENT' && <StoryEventModal />}
@@ -43,23 +58,21 @@ const MainView: React.FC = () => {
       {screen === 'LEVEL_UP' && <LevelUpModal />}
       {screen === 'GAME_OVER' && <GameOverModal />}
       {screen === 'VICTORY' && <VictoryModal />}
-
-      {/* Global Inspector Modals */}
-      <Settings hideTrigger={screen === 'COMBAT' || screen === 'CLASS_SELECT' || screen === 'SECTOR_MAP'} />
       <DeckInspectorModal />
       <ImplantsModal />
       <QuantumTerminalModal />
       <CardInspectorModal />
-    </div>
+      <Settings />
+      <TipLayer />
+      {saveWarning && <p role="alert" className="save-warning">{saveWarning}</p>}
+    </>
   );
 };
 
-export const App: React.FC = () => {
-  return (
-    <SignalBoundary><GameProvider>
-      <React.Suspense fallback={<main className="bridge-shell"><p className="signal-label">Restableciendo enlace…</p></main>}><MainView /></React.Suspense>
-    </GameProvider></SignalBoundary>
-  );
-};
+export const App: React.FC = () => (
+  <SignalBoundary><GameProvider>
+    <React.Suspense fallback={<main className="screen crash" aria-busy="true" />}><MainView /></React.Suspense>
+  </GameProvider></SignalBoundary>
+);
 
 export default App;

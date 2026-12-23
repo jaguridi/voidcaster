@@ -1,164 +1,61 @@
 import React from 'react';
 import { useGame } from '../../engine/GameContext';
-import { StoryEventOption } from '../../types/game';
-import { NpcAvatar } from './NpcAvatar';
+import { eventScene, npcArt } from '../../art/artPaths';
+import { blockedReason, describeOutcome, visibleOptions, type OutcomePart } from '../../data/eventText';
 import { ArtImage } from '../common/ArtImage';
-import { eventScene } from '../../art/artPaths';
-import { flagConditionHolds } from '../../data/story';
-import { Terminal, CheckCircle2, ChevronRight, MessageSquareQuote } from 'lucide-react';
+import { Scene } from '../common/Scene';
+import { RunBar } from './RunBar';
 
+const Parts: React.FC<{ parts: OutcomePart[] }> = ({ parts }) => (
+  <>{parts.map(p => <em key={p.text} className={p.tone} data-tip={p.tip}>{p.text}</em>)}</>
+);
+
+/** Narrative encounter: full painted scene, prose on one side, consequences stated up front. */
 export const StoryEventModal: React.FC = () => {
-  const {
-    currentEvent,
-    eventOutcome,
-    resolveEventChoice,
-    closeEventModal,
-    credits,
-    playerHp,
-    storyFlags
-  } = useGame();
-
-  if (!currentEvent) return null;
-
-  const canAffordOption = (opt: StoryEventOption): boolean => {
-    if (!opt.check) return true;
-    if (opt.check.type === 'CREDITS') return credits >= opt.check.value;
-    if (opt.check.type === 'HP_MIN') return playerHp > opt.check.value;
-    return true;
-  };
-
-  // v4: options gated by story flags are hidden, not disabled — the player
-  // never sees a branch that belongs to a different Echo-4 path.
-  const visibleOptions = currentEvent.options.filter((opt) =>
-    flagConditionHolds(storyFlags, opt.requires)
-  );
-
+  const { currentEvent: event, eventOutcome, resolveEventChoice, closeEventModal, credits, playerHp, storyFlags, currentSectorId, selectedClass } = useGame();
+  if (!event) return null;
+  const run = { hp: playerHp, credits, classId: selectedClass?.id };
+  const options = visibleOptions(event, storyFlags, selectedClass?.id);
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={currentEvent.title}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-3 sm:p-4 animate-in fade-in duration-200"
-    >
-      <div className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-gradient-to-b from-[#0e1424] via-slate-950 to-black border-2 border-cyan-500/60 rounded-2xl shadow-[0_0_50px_rgba(0,240,255,0.25)] flex flex-col">
-        {/* Terminal Header Bar */}
-        <div className="flex items-center justify-between px-5 py-2.5 bg-slate-900 border-b border-cyan-500/30 font-mono text-xs text-slate-300">
-          <div className="flex items-center gap-2">
-            <Terminal className="w-4 h-4 text-cyan-400" />
-            <span className="font-bold text-cyan-300 uppercase tracking-wider">
-              Enlace de Comunicación #EV-804
-            </span>
+    <main className="screen event" aria-label={event.title}>
+      <Scene sources={eventScene(event.image)} sector={currentSectorId} shade="right" />
+      <RunBar title={event.location} />
+      <article className="event-text frame">
+        <h1>{event.title}</h1>
+        {event.speakerName && (
+          <header className="speaker" style={{ '--c': event.speakerColor ?? 'var(--bone-2)' } as React.CSSProperties}>
+            <div><ArtImage sources={npcArt(event.speakerAvatarId ?? 'ai_core')} alt="" lazy={false} /></div>
+            <p><b>{event.speakerName}</b><span>{event.speakerTitle}</span></p>
+          </header>
+        )}
+        {eventOutcome ? (
+          <div className="event-outcome" key="out" aria-live="polite">
+            <p className="prose">{eventOutcome}</p>
+            <button className="btn" autoFocus onClick={closeEventModal}>Seguir adelante</button>
           </div>
-          <span className="text-[11px] text-slate-400 truncate max-w-[220px]">
-            {currentEvent.location}
-          </span>
-        </div>
-
-        {/* v4: painted scene banner when the art exists; nothing (the modal
-            gradient) otherwise, so the v3 look is preserved. */}
-        <ArtImage
-          sources={eventScene(currentEvent.image)}
-          alt={currentEvent.title}
-          className="w-full h-28 sm:h-40 object-cover border-b border-cyan-500/30"
-        />
-
-        {/* Narrative Content Area */}
-        <div className="p-6">
-          {/* NPC Header & Holo-Avatar Banner */}
-          {currentEvent.speakerName && (
-            <div className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 mb-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 shadow-inner">
-              <NpcAvatar
-                avatarId={currentEvent.speakerAvatarId}
-                color={currentEvent.speakerColor}
-                name={currentEvent.speakerName}
-              />
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono font-bold tracking-widest uppercase text-cyan-400">
-                    Transmisión Entrante
-                  </span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                </div>
-                <h3 className="text-base font-bold font-cyber text-slate-100">
-                  {currentEvent.speakerName}
-                </h3>
-                <p className="text-xs font-mono text-slate-400 mb-2">
-                  {currentEvent.speakerTitle}
-                </p>
-
-                {currentEvent.speakerQuote && (
-                  <div className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60 text-xs font-mono italic text-slate-200 flex items-start gap-2">
-                    <MessageSquareQuote className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
-                    <span>"{currentEvent.speakerQuote}"</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Event Lore Description */}
-          <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 text-xs sm:text-sm font-mono text-slate-300 leading-relaxed mb-6">
-            <h4 className="text-sm font-bold font-cyber text-cyan-300 mb-1">
-              {currentEvent.title}
-            </h4>
-            <p>{currentEvent.description}</p>
+        ) : (
+          <div key="ask">
+            <p className="prose">{event.description}</p>
+            {event.speakerQuote && <p className="prose quote">«{event.speakerQuote.replace(/^["«]|["»]$/g, '')}»</p>}
+            <div className="choices">{options.map((o, i) => {
+              const blocked = blockedReason(o, run);
+              const chance = o.successRate !== undefined && o.successRate < 1 ? Math.round(o.successRate * 100) : null;
+              const won = describeOutcome(o.successOutcome);
+              return (
+                <button key={o.id} className="choice rise" style={{ '--i': i + 1 } as React.CSSProperties} disabled={!!blocked} onClick={() => resolveEventChoice(o)}>
+                  <span>{o.check?.type === 'CLASS' && <b className="only">{selectedClass?.name}</b>}{o.text.replace(/^\[([^\]]+)\]\s*/, '$1: ')}</span>
+                  <small>
+                    {blocked && <em className="no">{blocked}</em>}
+                    {chance !== null && <i>{chance} %</i>}
+                    {won.length > 0 ? <Parts parts={won} /> : chance === null && <em className="flat">Sin efecto</em>}
+                    {chance !== null && o.failureOutcome && <><i>{100 - chance} %</i><Parts parts={describeOutcome(o.failureOutcome)} /></>}
+                  </small>
+                </button>
+              );
+            })}</div>
           </div>
-
-          {/* If outcome is already generated */}
-          {eventOutcome ? (
-            <div className="p-4 rounded-xl bg-cyan-950/40 border border-cyan-500/60 text-slate-200 mb-6 animate-in fade-in">
-              <div className="flex items-center gap-2 font-mono text-xs font-bold text-cyan-300 mb-2">
-                <CheckCircle2 className="w-4 h-4 text-cyan-400" />
-                <span>RESOLUCIÓN DE LA TRANSMISIÓN:</span>
-              </div>
-              <p className="text-sm font-mono leading-relaxed">{eventOutcome}</p>
-
-              <button
-                onClick={closeEventModal}
-                className="w-full mt-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-mono font-bold text-xs tracking-wider shadow transition cursor-pointer active:scale-95 flex items-center justify-center gap-2"
-              >
-                <span>CONTINUAR INCURSIÓN</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          ) : (
-            /* Story Choices */
-            <div className="flex flex-col gap-2.5">
-              <span className="text-[11px] font-mono uppercase tracking-widest text-slate-400 mb-1">
-                ¿Qué protocolo deseas responder?
-              </span>
-
-              {visibleOptions.map((opt) => {
-                const affordable = canAffordOption(opt);
-
-                return (
-                  <button
-                    key={opt.id}
-                    disabled={!affordable}
-                    onClick={() => resolveEventChoice(opt)}
-                    className={`w-full p-3.5 rounded-xl border text-left font-mono text-xs transition flex flex-col gap-1 ${
-                      affordable
-                        ? 'bg-slate-900/90 hover:bg-cyan-950/50 border-slate-700 hover:border-cyan-400 text-slate-200 shadow cursor-pointer active:scale-[0.99]'
-                        : 'bg-slate-950 border-slate-800 text-slate-600 cursor-not-allowed opacity-50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold">{opt.text}</span>
-                      {opt.requirementText && (
-                        <span className={`text-[10px] px-2 py-0.5 rounded ${
-                          affordable ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/40' : 'bg-rose-950 text-rose-400 border border-rose-500/40'
-                        }`}>
-                          {opt.requirementText}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+        )}
+      </article>
+    </main>
   );
 };

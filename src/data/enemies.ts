@@ -363,7 +363,7 @@ const SECTOR_1: EnemyTemplate[] = [
       {
         name: 'Fase II: Protocolo Enjambre',
         hpThreshold: 0.6,
-        onEnterLog: 'NEXUS-9 ABRE SUS BAHÍAS DE DRONES: "SI CAE EL NÚCLEO, QUE CAIGA CONTIGO".',
+        onEnterLog: 'NEXUS-9 ABRE SUS BAHÍAS DE DRONES: «SI CAE EL NÚCLEO, QUE CAIGA CONTIGO».',
         onEnterShield: 12,
         intentSequence: [
           summon('Libera un centinela de bahía', 'NEXUS_SENTRY'),
@@ -373,6 +373,80 @@ const SECTOR_1: EnemyTemplate[] = [
           charge('Sobrecarga el reactor central', 8),
           attack('PURGA TERMONUCLEAR', 15, { statusType: 'BURN', statusValue: 2, icon: 'Flame' })
         ]
+      }
+    ]
+  },
+  // --- 3.0: second elite and second boss of the sector ---
+  {
+    id: 'BOSUN_GOLEM',
+    name: 'Gólem del Contramaestre',
+    title: 'ÉLITE I — Exotraje de Carga Sellado',
+    maxHp: 96,
+    shield: 0,
+    statuses: {},
+    isElite: true,
+    portrait: 'golem',
+    sectorTier: 1,
+    tags: ['striker', 'elite'],
+    rewards: { credits: 60, xp: 70 },
+    quote: 'EL PILOTO LLEVA NUEVE AÑOS MUERTO. EL TURNO NO HA TERMINADO.',
+    intentSequence: [charge('Presuriza las pinzas', 4), attack('Pinza hidráulica', 13, { statusType: 'VULNERABLE', statusValue: 1, icon: 'Sword' }), attack('Estiba por aplastamiento', 6, { hits: 2 })],
+    phases: [
+      {
+        name: 'Turno de Carga',
+        hpThreshold: 1,
+        intentSequence: [charge('Presuriza las pinzas', 4), attack('Pinza hidráulica', 13, { statusType: 'VULNERABLE', statusValue: 1, icon: 'Sword' }), attack('Estiba por aplastamiento', 6, { hits: 2 })]
+      },
+      {
+        name: 'Horas Extra',
+        hpThreshold: 0.5,
+        onEnterLog: 'LA CABINA SE AGRIETA Y EL GÓLEM SUELTA LOS FRENOS. NADIE LE HA DICHO QUE PARE.',
+        onEnterStatuses: [{ type: 'OVERCLOCK', value: 2 }],
+        intentSequence: [attack('Contenedor lanzado', 14, { icon: 'Sword' }), attack('Pisotón de bodega', 6, { hits: 2, statusType: 'WEAK', statusValue: 1 }), defend('Se atrinchera tras la carga', 12), attack('Descarga total', 17)]
+      }
+    ]
+  },
+  {
+    id: 'HULL_HATCHLING',
+    name: 'Cría del Casco',
+    title: 'Enjambre — Recién Eclosionada',
+    maxHp: 14,
+    shield: 0,
+    statuses: {},
+    portrait: 'phantom',
+    sectorTier: 1,
+    isSummon: true,
+    tags: ['swarm'],
+    rewards: { credits: 2, xp: 4 },
+    quote: '*Un chirrido agudo que pide comida.*',
+    intentSequence: [attack('Mordisco de rebaba', 4), attack('Mordisco de rebaba', 5)]
+  },
+  {
+    id: 'HULL_MATRIARCH',
+    name: 'Matriarca del Casco',
+    title: 'JEFA DE SECTOR I — Reina de Chatarra Viva',
+    maxHp: 118,
+    shield: 10,
+    statuses: {},
+    isBoss: true,
+    portrait: 'boss_matriarch',
+    sectorTier: 1,
+    tags: ['boss', 'summoner'],
+    rewards: { credits: 130, xp: 150 },
+    quote: '*Cien ojos blancos se encienden a la vez. Todos miran a la misma presa.*',
+    intentSequence: [summon('Rompe un huevo', 'HULL_HATCHLING'), attack('Patas cuchilla', 7, { hits: 2 }), attack('Baba de soldadura', 12, { statusType: 'CORROSION', statusValue: 2 }), defend('Envuelve a su camada', 9, true)],
+    phases: [
+      {
+        name: 'Fase I: La Puesta',
+        hpThreshold: 1,
+        intentSequence: [summon('Rompe un huevo', 'HULL_HATCHLING'), attack('Patas cuchilla', 7, { hits: 2 }), attack('Baba de soldadura', 12, { statusType: 'CORROSION', statusValue: 2 }), defend('Envuelve a su camada', 9, true)]
+      },
+      {
+        name: 'Fase II: Hambre',
+        hpThreshold: 0.55,
+        onEnterLog: 'LA MATRIARCA SE ARRANCA EL ABDOMEN. LAS CRÍAS QUE QUEDAN DENTRO DESPIERTAN CON HAMBRE.',
+        onEnterShield: 10,
+        intentSequence: [charge('Chillido de la colmena', 3, true), attack('Tijera de compuerta', 15, { statusType: 'VULNERABLE', statusValue: 1, icon: 'Sword' }), summon('Rompe un huevo', 'HULL_HATCHLING'), attack('Tormenta de patas', 5, { hits: 3 }), attack('Aplasta contra el mamparo', 17)]
       }
     ]
   }
@@ -588,7 +662,7 @@ const SECTOR_2: EnemyTemplate[] = [
       {
         name: 'Fase II: Furia de Neón',
         hpThreshold: 0.5,
-        onEnterLog: 'MALAKOR ARRANCA SU PLACA PECTORAL: "¡ENTONCES MORIREMOS LOS DOS!"',
+        onEnterLog: 'MALAKOR ARRANCA SU PLACA PECTORAL: «¡ENTONCES MORIREMOS LOS DOS!»',
         onEnterShield: 15,
         intentSequence: [
           charge('Inyección de adrenalina de combate', 8),
@@ -598,6 +672,66 @@ const SECTOR_2: EnemyTemplate[] = [
           charge('Sobrecarga el reactor dorsal', 8),
           attack('EJECUCIÓN DEL TIRANO', 18, { statusType: 'BURN', statusValue: 4, icon: 'Flame' })
         ]
+      }
+    ]
+  },
+  // --- 3.0: second elite and second boss of the sector ---
+  {
+    id: 'NEON_RONIN',
+    name: 'Ronin de Neón',
+    title: 'ÉLITE II — Espada sin Contrato',
+    maxHp: 138,
+    shield: 6,
+    statuses: { CLOAK: 2 },
+    isElite: true,
+    portrait: 'ronin',
+    sectorTier: 2,
+    tags: ['elite', 'controller'],
+    rewards: { credits: 85, xp: 100 },
+    quote: 'Desenfunda tú primero. Es la única ventaja que doy.',
+    intentSequence: [attack('Corte de iai', 17, { pierce: true, icon: 'Sword' }), buff('Se funde con la lluvia', 'CLOAK', 2, false, 'EyeOff'), attack('Tres pétalos', 6, { hits: 3 })],
+    phases: [
+      {
+        name: 'La Vaina',
+        hpThreshold: 1,
+        intentSequence: [attack('Corte de iai', 17, { pierce: true, icon: 'Sword' }), buff('Se funde con la lluvia', 'CLOAK', 2, false, 'EyeOff'), attack('Tres pétalos', 6, { hits: 3 })]
+      },
+      {
+        name: 'La Hoja Desnuda',
+        hpThreshold: 0.5,
+        onEnterLog: 'EL RONIN TIRA LA VAINA AL AGUA. YA NO PIENSA GUARDAR LA ESPADA.',
+        onEnterStatuses: [{ type: 'CLOAK', value: 2 }],
+        intentSequence: [attack('Tajo de medianoche', 19, { statusType: 'VULNERABLE', statusValue: 1, icon: 'Sword' }), attack('Lluvia de acero', 7, { hits: 3 }), charge('Respira una sola vez', 7), attack('Último verso', 18, { pierce: true, icon: 'Skull' })]
+      }
+    ]
+  },
+  {
+    id: 'MADAME_VESPER',
+    name: 'Madame Vesper',
+    title: 'JEFA DE SECTOR II — Cirujana del Sub-Nivel',
+    maxHp: 198,
+    shield: 14,
+    statuses: {},
+    isBoss: true,
+    portrait: 'boss_vesper',
+    sectorTier: 2,
+    tags: ['boss', 'controller'],
+    rewards: { credits: 200, xp: 220 },
+    quote: 'No grites, querido. Aún no he decidido qué partes me quedo.',
+    intentSequence: [debuff('Marca las líneas de corte', 'VULNERABLE', 2), attack('Ocho bisturíes', 5, { hits: 4 }), malware('Te cose algo dentro', 1), attack('Incisión profunda', 17, { pierce: true, icon: 'Sword' }), healIntent('Se remienda la cara', 12)],
+    phases: [
+      {
+        name: 'Fase I: La Consulta',
+        hpThreshold: 1,
+        intentSequence: [debuff('Marca las líneas de corte', 'VULNERABLE', 2), attack('Ocho bisturíes', 5, { hits: 4 }), malware('Te cose algo dentro', 1), attack('Incisión profunda', 17, { pierce: true, icon: 'Sword' }), healIntent('Se remienda la cara', 12)]
+      },
+      {
+        name: 'Fase II: La Autopsia',
+        hpThreshold: 0.5,
+        onEnterLog: 'LA PORCELANA SE PARTE Y DEBAJO NO HAY CARA. «QUÉ GROSERÍA», DICE ALGO.',
+        onEnterShield: 14,
+        onEnterStatuses: [{ type: 'OVERCLOCK', value: 5 }],
+        intentSequence: [attack('Sierra de hueso', 19, { statusType: 'CORROSION', statusValue: 3, icon: 'Sword' }), attack('Vals de agujas', 5, { hits: 5 }), debuff('Anestesia', 'WEAK', 2), charge('Se limpia las manos', 7), attack('EXTRACCIÓN', 18, { pierce: true, icon: 'Skull' })]
       }
     ]
   }
@@ -817,6 +951,87 @@ const SECTOR_3: EnemyTemplate[] = [
         ]
       }
     ]
+  },
+  // --- 3.0: second elite and second boss of the sector ---
+  {
+    id: 'ECLIPSE_SERAPH',
+    name: 'Serafín del Eclipse',
+    title: 'ÉLITE III — Ángel de Mantenimiento',
+    maxHp: 238,
+    shield: 18,
+    statuses: {},
+    isElite: true,
+    portrait: 'seraph',
+    sectorTier: 3,
+    tags: ['elite', 'striker'],
+    rewards: { credits: 110, xp: 130 },
+    quote: 'NO TEMAS. ESTO TAMBIÉN ESTABA PREVISTO.',
+    intentSequence: [debuff('Anuncia tu nombre', 'VULNERABLE', 2), attack('Seis alas de cristal', 5, { hits: 6 }), attack('Lanza de luz blanca', 25, { statusType: 'BURN', statusValue: 3, icon: 'Flame' }), defend('Pliega los espejos', 18)],
+    phases: [
+      {
+        name: 'Anunciación',
+        hpThreshold: 1,
+        intentSequence: [debuff('Anuncia tu nombre', 'VULNERABLE', 2), attack('Seis alas de cristal', 5, { hits: 6 }), attack('Lanza de luz blanca', 25, { statusType: 'BURN', statusValue: 3, icon: 'Flame' }), defend('Pliega los espejos', 18)]
+      },
+      {
+        name: 'Eclipse Total',
+        hpThreshold: 0.5,
+        onEnterLog: 'EL ANILLO SE CIERRA TRAS SU CABEZA. YA NO QUEDA LUZ QUE NO SEA SUYA.',
+        onEnterShield: 16,
+        intentSequence: [attack('Plumas de espejo negro', 6, { hits: 5 }), charge('Contiene el sol', 9), attack('Juicio', 27, { icon: 'Skull' }), attack('Mirada sin rostro', 20, { statusType: 'SHOCK', statusValue: 2, icon: 'Zap' })]
+      }
+    ]
+  },
+  {
+    id: 'CHOIR_VOICE',
+    name: 'Voz Desprendida',
+    title: 'Coro — Solista',
+    maxHp: 30,
+    shield: 0,
+    statuses: { CLOAK: 1 },
+    portrait: 'spectre',
+    sectorTier: 3,
+    isSummon: true,
+    tags: ['swarm'],
+    rewards: { credits: 2, xp: 4 },
+    quote: '...¿SIGUES AHÍ?...',
+    intentSequence: [attack('Nota sostenida', 8), attack('Falsete', 5, { hits: 2 })]
+  },
+  {
+    id: 'CREW_CHOIR',
+    name: 'El Coro',
+    title: 'JEFE FINAL — La Tripulación al Completo',
+    maxHp: 372,
+    shield: 24,
+    statuses: {},
+    isBoss: true,
+    portrait: 'boss_choir',
+    sectorTier: 3,
+    tags: ['boss', 'summoner'],
+    rewards: { credits: 400, xp: 300 },
+    quote: 'FALTABAS TÚ. TE HEMOS GUARDADO EL SITIO.',
+    intentSequence: [malware('Te enseñan la letra', 1), attack('Primer estribillo', 10, { hits: 3 }), attack('Mil manos', 24, { statusType: 'WEAK', statusValue: 2 }), defend('Cierran las filas', 22)],
+    phases: [
+      {
+        name: 'Fase I: Ensayo',
+        hpThreshold: 1,
+        intentSequence: [malware('Te enseñan la letra', 1), attack('Primer estribillo', 10, { hits: 3 }), attack('Mil manos', 24, { statusType: 'WEAK', statusValue: 2 }), defend('Cierran las filas', 22)]
+      },
+      {
+        name: 'Fase II: Polifonía',
+        hpThreshold: 0.66,
+        onEnterLog: 'LOS CASCOS SE ABREN UNO A UNO. CADA BOCA CANTA UNA NOTA DISTINTA DE LA MISMA PALABRA.',
+        onEnterShield: 16,
+        intentSequence: [summon('Una voz se separa del grupo', 'CHOIR_VOICE'), attack('Canon a cuatro voces', 9, { hits: 4 }), debuff('Te llaman por tu nombre', 'VULNERABLE', 2), attack('Mil manos', 27, { statusType: 'SHOCK', statusValue: 1, icon: 'Zap' })]
+      },
+      {
+        name: 'Fase III: Final',
+        hpThreshold: 0.33,
+        onEnterLog: 'EL CORO TOMA AIRE. NUEVE AÑOS DE SILENCIO CABEN EN ESA PAUSA.',
+        onEnterShield: 14,
+        intentSequence: [charge('Crescendo', 6, true), attack('Segundo estribillo', 10, { hits: 4 }), charge('Crescendo', 6, true), attack('LA ÚLTIMA NOTA', 34, { icon: 'Skull' }), attack('Eco', 14, { statusType: 'CORROSION', statusValue: 4 })]
+      }
+    ]
   }
 ];
 
@@ -874,7 +1089,7 @@ function buildMappedSingularity(): EnemyTemplate {
   const phases = variant.phases || [];
   const collapse = phases[phases.length - 1];
   collapse.onEnterLog =
-    'EL OJO SE ABRE POR COMPLETO. ECHO-4: "TRES CARGAS. TE AVISO EN LA TERCERA."';
+    'EL OJO SE ABRE POR COMPLETO. ECHO-4: «TRES CARGAS. TE AVISO EN LA TERCERA.»';
   collapse.intentSequence = [
     charge('Alinea los ejes de gravedad — carga 1 de 3', 3),
     charge('Comprime la singularidad — carga 2 de 3', 3),

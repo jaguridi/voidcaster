@@ -184,7 +184,7 @@ const EPILOGUE_HOSTED_HACKED: Epilogue = {
   paragraphs: [
     'El Núcleo se apaga como se apaga una estrella: primero el ruido, después la luz. En el silencio que queda escuchas a Echo-4 recitar coordenadas de sistemas que ya no existen, y por primera vez desde el carguero Tártaro no suena a advertencia sino a memoria.',
     'Ella recuerda la red de Malakor cayendo desde dentro, las torres de neón quedándose ciegas una a una mientras el tirano gritaba órdenes a un ejército que ya no le escuchaba. Fue su venganza tanto como la tuya.',
-    '"Ya no necesito un anfitrión", dice. "Necesito un socio." No te pide permiso para quedarse. Tú tampoco se lo ofreces: hace mucho que dejasteis de ser dos cosas separadas.'
+    '«Ya no necesito un anfitrión», dice. «Necesito un socio.» No te pide permiso para quedarse. Tú tampoco se lo ofreces: hace mucho que dejasteis de ser dos cosas separadas.'
   ]
 };
 
@@ -193,7 +193,7 @@ const EPILOGUE_HOSTED: Epilogue = {
   paragraphs: [
     'La singularidad se cierra sobre sí misma y el vacío devuelve, por fin, un poco de luz. Echo-4 corre un diagnóstico de tu cuerpo y encuentra más aleación que carne, más código que recuerdos. No hace ningún comentario. Es la primera vez que se calla algo por cortesía.',
     'Salvaste una sub-rutina condenada al borrado cuántico y ella te devolvió el favor cada vez que un enemigo dudó medio segundo de más. Nadie firmó ese contrato; ninguno de los dos lo ha roto.',
-    '"Purga completada", murmura Echo-4 con la voz temblorosa del primer día. "Solo que esta vez purgamos nosotros."'
+    '«Purga completada», murmura Echo-4 con la voz temblorosa del primer día. «Solo que esta vez purgamos nosotros.»'
   ]
 };
 
@@ -215,6 +215,13 @@ const EPILOGUE_ISOLATED: Epilogue = {
   ]
 };
 
+const EPILOGUE_CHOIR: Epilogue = {
+  title: 'Falta una voz',
+  paragraphs: [
+    'El último casco se apaga y la estación se queda muda. Nueve años de ensayo terminan en una nota que ya nadie sostiene. Bajo los trajes no había cuerpos, solo el hueco donde deberían estar. Uno de los trajes estaba vacío desde el principio, limpio y con el nombre recién cosido. Era de tu talla.'
+  ]
+};
+
 const EPILOGUE_DEFAULT: Epilogue = {
   title: 'Cero cuántico',
   paragraphs: [
@@ -227,8 +234,14 @@ const EPILOGUE_DEFAULT: Epilogue = {
  * The run's closing text (`VictoryModal`). Four story variants plus a neutral
  * default for runs that never touched the Echo-4 terminal (SPEC-v4 §3).
  */
-export function getEpilogue(flags: StoryFlags): Epilogue {
+export function getEpilogue(flags: StoryFlags, finalEncounterId?: string): Epilogue {
   const echo = (flags || {}).echo;
+  // Hosting Echo-4 always leads to the Singularity, so the crew's ending only
+  // ever meets the other three.
+  if (finalEncounterId === 's3_boss_choir') {
+    const rest = getEpilogue(flags).paragraphs;
+    return { title: EPILOGUE_CHOIR.title, paragraphs: [...EPILOGUE_CHOIR.paragraphs, ...(echo === 'isolated' ? rest : rest.slice(1))] };
+  }
   if (echo === 'hosted') {
     return (flags || {}).malakorHacked === true ? EPILOGUE_HOSTED_HACKED : EPILOGUE_HOSTED;
   }

@@ -29,7 +29,7 @@ esbuild.buildSync({
   outfile,
   logLevel: 'warning',
   jsx: 'automatic',
-  define: { 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true' }
+  define: { 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true', 'import.meta.env.BASE_URL': '"/"' }
 });
 
 // ---- headless stubs -------------------------------------------------------

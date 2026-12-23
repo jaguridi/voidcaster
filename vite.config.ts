@@ -6,5 +6,7 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true
-  }
+  },
+  // React changes far less often than the game: its own file stays cached between releases.
+  build: { rollupOptions: { output: { manualChunks: { react: ['react', 'react-dom'] } } } }
 });

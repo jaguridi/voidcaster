@@ -98,7 +98,7 @@ export const ENCHANTMENTS: Record<EnchantmentId, EnchantmentDefinition> = {
   ENCH_SIPHON: {
     id: 'ENCH_SIPHON',
     name: ENCHANTMENT_LABEL.ENCH_SIPHON,
-    description: 'Gana Sifón: te cura el 40% del daño causado a la salud.',
+    description: 'Gana Sifón: te cura el 30% del daño causado a la salud.',
     icon: 'Droplets'
   }
 };

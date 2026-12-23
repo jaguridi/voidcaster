@@ -7,16 +7,9 @@ class SoundFXEngine {
   private master: GainNode | null = null;
   private volume = getPreferences().volume;
   private ctx: AudioContext | null = null;
-  private isMuted: boolean = false;
-  private ambientOsc: OscillatorNode | null = null;
-  private ambientHarmonic: OscillatorNode | null = null;
-  private ambientLfo: OscillatorNode | null = null;
-  private ambientBreathLfo: OscillatorNode | null = null;
-  private ambientFilter: BiquadFilterNode | null = null;
-  private ambientGain: GainNode | null = null;
-  private ambientSector: number = 1;
-  private ambientExposure: number = 0;
-  private isAmbientPlaying: boolean = false;
+  private isMuted: boolean = getPreferences().muted;
+  private music: GainNode | null = null;
+  private musicVolume = getPreferences().music;
   private visibilityBound: boolean = false;
 
   private init() {
@@ -27,7 +20,14 @@ class SoundFXEngine {
         this.ctx = new AudioCtx();
         this.master = this.ctx!.createGain();
         this.master.gain.value = this.isMuted ? 0 : this.volume;
-        this.master.connect(this.ctx!.destination);
+        // A soft ceiling: overlapping hits over the score must not clip.
+        const limiter = this.ctx!.createDynamicsCompressor();
+        limiter.threshold.value = -10; limiter.knee.value = 8; limiter.ratio.value = 8; limiter.attack.value = .003; limiter.release.value = .2;
+        this.master.connect(limiter);
+        limiter.connect(this.ctx!.destination);
+        this.music = this.ctx!.createGain();
+        this.music.gain.value = this.musicVolume;
+        this.music.connect(this.master);
       }
     }
     if (!this.visibilityBound && typeof document !== 'undefined') {
@@ -46,13 +46,22 @@ class SoundFXEngine {
     }
   }
 
+  /** Create or resume the context; call it from inside a user gesture. */
+  public unlock() { this.init(); }
+
+  /** Where the score plays, or null until the first gesture creates the context. */
+  public musicOutput(): { ctx: AudioContext; out: GainNode } | null {
+    return this.ctx && this.music ? { ctx: this.ctx, out: this.music } : null;
+  }
+
+  public setMusicVolume(volume: number) {
+    this.musicVolume = Math.min(1, Math.max(0, volume));
+    if (this.music && this.ctx) this.music.gain.setTargetAtTime(this.musicVolume, this.ctx.currentTime, 0.05);
+  }
+
   public setMuted(muted: boolean) {
     this.isMuted = muted;
-    if (muted && this.ambientGain && this.ctx) {
-      this.ambientGain.gain.setValueAtTime(0, this.ctx.currentTime);
-    } else if (!muted && this.ambientGain && this.ctx) {
-      this.ambientGain.gain.setValueAtTime(0.04, this.ctx.currentTime);
-    }
+    this.setVolume(this.volume);
   }
 
   public getMuted(): boolean {
@@ -66,7 +75,6 @@ class SoundFXEngine {
 
   public toggleMute(): boolean {
     this.setMuted(!this.isMuted);
-    this.setVolume(this.volume);
     return this.isMuted;
   }
 
@@ -383,128 +391,6 @@ class SoundFXEngine {
       osc.start(t);
       osc.stop(t + 0.38);
     });
-  }
-
-  /**
-   * Sector-adaptive cosmic-horror ambient drone with gentle breathing pauses.
-   * Sector 1 (Tartarus): hollow A1/E2 derelict hull resonance.
-   * Sector 2 (Sub-Level Zero): tense F#1/C#2 neon undercity sub-hum.
-   * Sector 3 (Dyson Singularity): ominous D1/Eb2 gravitational beating chord.
-   * Higher voidExposure subtly deepens harmonic detune.
-   */
-  public setAmbientSector(sectorId: number, exposure: number = 0) {
-    this.ambientSector = Math.max(1, Math.min(3, Math.floor(sectorId) || 1));
-    this.ambientExposure = Math.max(0, Math.min(3, Math.floor(exposure) || 0));
-    if (!this.isAmbientPlaying || !this.ctx || !this.ambientOsc || !this.ambientHarmonic || !this.ambientFilter) return;
-
-    const profile = this.getAmbientProfile();
-    const t = this.ctx.currentTime;
-    this.ambientOsc.frequency.setTargetAtTime(profile.root, t, 0.8);
-    this.ambientHarmonic.frequency.setTargetAtTime(profile.harmonic, t, 0.8);
-    this.ambientFilter.frequency.setTargetAtTime(profile.cutoff, t, 0.8);
-  }
-
-  private getAmbientProfile() {
-    const detuneShift = this.ambientExposure * 1.15;
-    if (this.ambientSector === 2) {
-      return { root: 46.25, harmonic: 69.3 + detuneShift, cutoff: 260, wave: 'triangle' as OscillatorType };
-    }
-    if (this.ambientSector === 3) {
-      return { root: 36.71, harmonic: 51.91 + detuneShift * 1.4, cutoff: 210, wave: 'sawtooth' as OscillatorType };
-    }
-    return { root: 55.0, harmonic: 82.41 + detuneShift, cutoff: 230, wave: 'sine' as OscillatorType };
-  }
-
-  /** Start sector-adaptive atmospheric ambient soundscape */
-  public startAmbientDrone(sectorId?: number, exposure?: number) {
-    if (sectorId !== undefined) this.ambientSector = Math.max(1, Math.min(3, Math.floor(sectorId) || 1));
-    if (exposure !== undefined) this.ambientExposure = Math.max(0, Math.min(3, Math.floor(exposure) || 0));
-    if (this.isAmbientPlaying) {
-      this.setAmbientSector(this.ambientSector, this.ambientExposure);
-      return;
-    }
-    if (this.isMuted) return;
-    this.init();
-    if (!this.ctx) return;
-
-    try {
-      const profile = this.getAmbientProfile();
-      const t = this.ctx.currentTime;
-
-      const rootOsc = this.ctx.createOscillator();
-      const harmonicOsc = this.ctx.createOscillator();
-      const filter = this.ctx.createBiquadFilter();
-      const gain = this.ctx.createGain();
-
-      rootOsc.type = 'sine';
-      rootOsc.frequency.setValueAtTime(profile.root, t);
-
-      harmonicOsc.type = profile.wave;
-      harmonicOsc.frequency.setValueAtTime(profile.harmonic, t);
-
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(profile.cutoff, t);
-      filter.Q.value = 1.4;
-
-      // Subtle pitch drift LFO (properly routed through lfoGain)
-      const lfo = this.ctx.createOscillator();
-      const lfoGain = this.ctx.createGain();
-      lfo.frequency.setValueAtTime(0.08, t);
-      lfoGain.gain.setValueAtTime(1.4, t);
-      lfo.connect(lfoGain);
-      lfoGain.connect(harmonicOsc.frequency);
-      lfo.start(t);
-
-      // Slow breathing amplitude envelope so the drone fades into quiet pauses rather than fatiguing
-      const breathLfo = this.ctx.createOscillator();
-      const breathGain = this.ctx.createGain();
-      breathLfo.frequency.setValueAtTime(0.045, t); // ~22s cycle
-      breathGain.gain.setValueAtTime(0.014, t);
-      breathLfo.connect(breathGain);
-      breathGain.connect(gain.gain);
-      breathLfo.start(t);
-
-      gain.gain.setValueAtTime(0.022, t);
-
-      rootOsc.connect(filter);
-      harmonicOsc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.master ?? this.ctx.destination);
-
-      rootOsc.start(t);
-      harmonicOsc.start(t);
-
-      this.ambientOsc = rootOsc;
-      this.ambientHarmonic = harmonicOsc;
-      this.ambientLfo = lfo;
-      this.ambientBreathLfo = breathLfo;
-      this.ambientFilter = filter;
-      this.ambientGain = gain;
-      this.isAmbientPlaying = true;
-    } catch (e) {
-      console.warn('Could not start ambient drone:', e);
-    }
-  }
-
-  public stopAmbientDrone() {
-    if (!this.isAmbientPlaying) return;
-    for (const node of [this.ambientOsc, this.ambientHarmonic, this.ambientLfo, this.ambientBreathLfo]) {
-      if (node) {
-        try {
-          node.stop();
-          node.disconnect();
-        } catch { /* ignore already stopped */ }
-      }
-    }
-    try { this.ambientFilter?.disconnect(); } catch {}
-    try { this.ambientGain?.disconnect(); } catch {}
-    this.ambientOsc = null;
-    this.ambientHarmonic = null;
-    this.ambientLfo = null;
-    this.ambientBreathLfo = null;
-    this.ambientFilter = null;
-    this.ambientGain = null;
-    this.isAmbientPlaying = false;
   }
 
   /** Void Resonance activation chime: eerie dual-oscillator harmonic shimmer. */

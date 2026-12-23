@@ -11,15 +11,16 @@ npm install
 npm run dev
 ```
 
-Para producción: `npm run build` y `npm run preview`. No requiere backend ni claves. El arte vectorial y el audio se generan localmente; no hay solicitudes de fuentes ni imágenes remotas.
+Para producción: `npm run build` y `npm run preview`. No requiere backend ni claves. El arte, las fuentes y los sonidos van incluidos o se sintetizan en el navegador: el juego no hace ninguna petición externa.
 
 ## Jugar
 
 - Selecciona operador, hostilidad inicial y una semilla opcional. «Coordenadas del día» usa la fecha UTC.
-- Selecciona enemigo y carta; comprueba el resultado y pulsa **Ejecutar carta**. Las afinidades y los estados siguen el texto de las cartas.
+- Toca una carta para ver su resultado sobre el enemigo y tócala otra vez, o toca al enemigo, para jugarla. En **Ajustes** puedes jugar cartas con un solo toque.
+- Cada sector tiene dos jefes posibles y lo decide la semilla. Los enemigos que encuentras quedan en el **Códice**.
 - En las plantas 3–5 de cada sector aparece una transmisión opcional. Instalar un dispositivo concede una resonancia y aumenta el contacto con el Vacío. Puedes rechazarla.
 - **Mazo** muestra etiquetas y conexiones. Las recompensas indican dispositivos compatibles.
-- **Ajustes** conserva volumen, movimiento y velocidad. Tab/Enter funcionan en cartas, mapa y controles; Esc cierra los ajustes. La bitácora conserva las doce últimas incursiones terminadas.
+- **Ajustes** conserva el volumen general y el de la música, las animaciones y la velocidad. Tab/Enter funcionan en cartas, mapa y controles; Esc cierra los ajustes. La bitácora conserva las doce últimas incursiones terminadas.
 
 ## Verificar y simular
 
@@ -31,10 +32,12 @@ npm run sim -- --runs 25 --seed 20260905 --corruption 0,2,5 --policy prudent,swe
 
 `--pacts` acepta un dispositivo por sector y escoge el que conecta con más cartas actuales. Es una política de prueba; el jugador puede rechazar ofertas. El bot usa el motor real, pero su controlador de ruta y su política de compras son aproximaciones. No simula percepción humana, aprendizaje o satisfacción.
 
-Pruebas separadas: `test:engine`, `test:content`, `test:void2`, `test:controller`. El controlador usa un arnés de hooks deterministas; complementa, sin sustituir, las comprobaciones en navegador. `--trace N` y `--verbose` muestran combates del simulador. `CombatEngine.getSnapshot()` y `ParticleFX.getDiagnostics()` facilitan diagnósticos en código de desarrollo; no hay menú de trampas en la interfaz.
+Pruebas separadas: `test:engine`, `test:content`, `test:void2`, `test:controller`. `validate:art` compara el arte del disco con su índice. El controlador usa un arnés de hooks deterministas; complementa, sin sustituir, las comprobaciones en navegador. `--trace N` y `--verbose` muestran combates del simulador. `CombatEngine.getSnapshot()` y `ParticleFX.getDiagnostics()` facilitan diagnósticos en código de desarrollo; no hay menú de trampas en la interfaz.
 
 ## Documentación
 
+- [Rediseño 3.0: presentación, contenido, música y balance](docs/INFORME-3.0.md)
+- [Arte 3.0: cómo se hizo y cómo cambiar una imagen](docs/ARTE-3.0.md)
 - [Mejoras 2.2: arte, ergonomía táctica, audio y cadenas reactivas](docs/INFORME-2.2.md)
 - [Mejoras 2.1: pactos, lectura táctica y arte](docs/INFORME-2.1.md)
 - [Experimento de 3.000 partidas de 2.1](docs/PACT-EXPERIMENT-2.1.md)

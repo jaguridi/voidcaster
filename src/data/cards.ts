@@ -210,7 +210,7 @@ export function describeCard(card: Card): string {
     parts.push(CUSTOM_EFFECT_LABEL[card.customEffectId]);
   }
 
-  if (hasKeyword(card, 'PURGE')) parts.push('Agotar (Purga)');
+  if (hasKeyword(card, 'PURGE')) parts.push('Purga: un solo uso por combate');
   if (hasKeyword(card, 'RETAIN')) parts.push('Retener: permanece en tu mano');
 
   // v4 — the enchantment is always the closing sentence (SPEC-v4 §1).

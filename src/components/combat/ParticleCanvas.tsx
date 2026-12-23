@@ -2,34 +2,20 @@ import React, { useEffect, useRef } from 'react';
 import { ParticleFX } from '../../fx/ParticleSystem';
 
 export const ParticleCanvas: React.FC = () => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
+  const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const canvas = ref.current;
     if (!canvas) return;
-
-    // Handle canvas sizing
-    const updateSize = () => {
-      if (canvas.parentElement) {
-        canvas.width = canvas.parentElement.clientWidth;
-        canvas.height = canvas.parentElement.clientHeight;
-      }
+    const fit = () => {
+      const k = Math.min(1.5, window.devicePixelRatio || 1);
+      canvas.width = Math.round(canvas.clientWidth * k);
+      canvas.height = Math.round(canvas.clientHeight * k);
     };
-
-    updateSize();
-    window.addEventListener('resize', updateSize);
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(canvas);
     ParticleFX.setCanvas(canvas);
-
-    return () => {
-      window.removeEventListener('resize', updateSize);
-      ParticleFX.setCanvas(null);
-    };
+    return () => { observer.disconnect(); ParticleFX.setCanvas(null); };
   }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      className="absolute inset-0 pointer-events-none z-30"
-    />
-  );
+  return <canvas ref={ref} className="fx-canvas" aria-hidden="true" />;
 };

@@ -19,7 +19,7 @@ export type CardKeyword =
   | 'COMBO'       // Bonus (comboBonus) if another card was played earlier this turn
   | 'SURGE'       // (declared, unused)
   | 'EXECUTE'     // Double damage if target HP below executeThreshold (default 30%)
-  | 'SIPHON'      // Heals 40% of HP damage dealt
+  | 'SIPHON'      // Heals 30% of HP damage dealt
   | 'PIERCE';     // Ignores shield
 
 export type StatusEffectType =
@@ -385,7 +385,6 @@ export interface StoryOutcome {
 export interface StoryEventOption {
   id: string;
   text: string;
-  requirementText?: string;
   check?: {
     type: 'CREDITS' | 'HP_MIN' | 'CLASS';
     value: any;

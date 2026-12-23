@@ -1,10 +1,12 @@
-export interface Preferences { volume: number; motion: boolean; speed: number; tutorialSeen: boolean; quickPlay: boolean }
+export interface Preferences { volume: number; music: number; muted: boolean; motion: boolean; speed: number; tutorialSeen: boolean; quickPlay: boolean }
 const KEY = 'voidcaster_preferences_v1';
 let cached: Preferences | undefined;
 export function getPreferences(): Preferences {
   if (cached) return cached;
   const defaults: Preferences = {
     volume: 0.45,
+    music: 0.7,
+    muted: false,
     motion: typeof matchMedia === 'undefined' || !matchMedia('(prefers-reduced-motion: reduce)').matches,
     speed: 1,
     tutorialSeen: false,
@@ -14,6 +16,8 @@ export function getPreferences(): Preferences {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     cached = {
       volume: Number.isFinite(raw.volume) ? Math.min(1, Math.max(0, raw.volume)) : defaults.volume,
+      music: Number.isFinite(raw.music) ? Math.min(1, Math.max(0, raw.music)) : defaults.music,
+      muted: raw.muted === true,
       motion: typeof raw.motion === 'boolean' ? raw.motion : defaults.motion,
       speed: [1, 2, 3].includes(raw.speed) ? raw.speed : 1,
       tutorialSeen: raw.tutorialSeen === true,

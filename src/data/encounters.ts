@@ -86,8 +86,8 @@ const ENCOUNTERS: EncounterDefinition[] = [
     sectorId: 1,
     tier: 'NORMAL',
     name: 'Brecha de Seguridad',
-    description: 'La alarma ha atraído todo lo que aún funciona en esta cubierta.',
-    enemyIds: ['SECURITY_DRONE', 'VENT_CRAWLER', 'MAINTENANCE_BOT'],
+    description: 'La alarma ha atraído a un dron de patrulla. Algo más bajaba ya por la rejilla.',
+    enemyIds: ['VENT_CRAWLER', 'SECURITY_DRONE'],
     minFloor: 3
   },
   {
@@ -109,12 +109,28 @@ const ENCOUNTERS: EncounterDefinition[] = [
     enemyIds: ['SENTINEL_MECH_ESCORT', 'MAINTENANCE_BOT']
   },
   {
+    id: 's1_e_bosun',
+    sectorId: 1,
+    tier: 'ELITE',
+    name: 'Alerta Roja: Gólem del Contramaestre',
+    description: 'Un exotraje de carga sigue moviendo contenedores con su piloto muerto dentro. Tú estás en medio.',
+    enemyIds: ['BOSUN_GOLEM']
+  },
+  {
     id: 's1_boss_nexus',
     sectorId: 1,
     tier: 'BOSS',
     name: 'NEXUS-9: Núcleo de Control',
     description: 'La conciencia corrupta del carguero. Cuando se vea perdida, abrirá sus bahías de drones.',
     enemyIds: ['OVERSEER_NEXUS']
+  },
+  {
+    id: 's1_boss_matriarch',
+    sectorId: 1,
+    tier: 'BOSS',
+    name: 'El Nido: Matriarca del Casco',
+    description: 'Se ha comido media cubierta para construir a sus hijas. Cuando tenga hambre, saldrán todas.',
+    enemyIds: ['HULL_MATRIARCH']
   },
 
   // ==========================================================================
@@ -214,8 +230,16 @@ const ENCOUNTERS: EncounterDefinition[] = [
     sectorId: 2,
     tier: 'ELITE',
     name: 'Alerta Roja: Quimera y Vigilante',
-    description: 'La quimera caza acompañada por un dron Mk.II que marca los blancos.',
-    enemyIds: ['WAR_CHIMERA', 'SECURITY_DRONE_MK2']
+    description: 'La quimera caza acompañada por un dron de patrulla que le marca los blancos.',
+    enemyIds: ['WAR_CHIMERA', 'SECURITY_DRONE']
+  },
+  {
+    id: 's2_e_ronin',
+    sectorId: 2,
+    tier: 'ELITE',
+    name: 'Alerta Roja: Ronin de Neón',
+    description: 'Espera bajo la lluvia con la espada envainada. Al 50% deja de guardarla.',
+    enemyIds: ['NEON_RONIN']
   },
   {
     id: 's2_boss_malakor',
@@ -224,6 +248,14 @@ const ENCOUNTERS: EncounterDefinition[] = [
     name: 'Trono de Neón: Señor de la Guerra Malakor',
     description: 'El tirano del sub-nivel te recibe con dos guardias de trono y una furia que crece al herirle.',
     enemyIds: ['WARLORD_MALAKOR', 'MALAKOR_GUARD', 'MALAKOR_GUARD']
+  },
+  {
+    id: 's2_boss_vesper',
+    sectorId: 2,
+    tier: 'BOSS',
+    name: 'El Quirófano: Madame Vesper',
+    description: 'La cirujana que fabricó al tirano ha decidido que tú le sirves más. Corta, cose y se remienda.',
+    enemyIds: ['MADAME_VESPER']
   },
 
   // ==========================================================================
@@ -318,12 +350,28 @@ const ENCOUNTERS: EncounterDefinition[] = [
     enemyIds: ['STELLAR_COLOSSUS', 'STELLAR_DRONE']
   },
   {
+    id: 's3_e_seraph',
+    sectorId: 3,
+    tier: 'ELITE',
+    name: 'Alerta Roja: Serafín del Eclipse',
+    description: 'La máquina que limpiaba los espejos de la esfera cree que es un ángel. Nadie la ha corregido.',
+    enemyIds: ['ECLIPSE_SERAPH']
+  },
+  {
     id: 's3_boss_singularity',
     sectorId: 3,
     tier: 'BOSS',
     name: 'El Ojo del Vacío Absoluto',
     description: 'El Núcleo de la Singularidad. Tres fases; la última telegrafía un colapso de 35 perforante.',
     enemyIds: ['SINGULARITY_CORE']
+  },
+  {
+    id: 's3_boss_choir',
+    sectorId: 3,
+    tier: 'BOSS',
+    name: 'El Último Ensayo: El Coro',
+    description: 'La tripulación nunca se fue. Se juntó. Lleva nueve años ensayando y le falta una voz.',
+    enemyIds: ['CREW_CHOIR']
   },
 
   // ==========================================================================
@@ -433,6 +481,7 @@ const CORRUPTION_ELITE_HP_LEVEL = 4;
 const CORRUPTION_ELITE_OVERCLOCK = 5;
 const CORRUPTION_ELITE_OVERCLOCK_LEVEL = 5;
 /** Level 5: the final boss takes this flat bonus over its base HP/shield. */
+const FINAL_BOSS_IDS = ['SINGULARITY_CORE', 'SINGULARITY_CORE_MAPPED', 'CREW_CHOIR'];
 const CORRUPTION_FINAL_BOSS_HP = 50;
 const CORRUPTION_FINAL_BOSS_SHIELD = 25;
 
@@ -526,7 +575,7 @@ export function instantiateEncounter(
       enemy.statuses = { ...enemy.statuses, OVERCLOCK: CORRUPTION_ELITE_OVERCLOCK };
     }
 
-    if (corruptionLevel >= 5 && (enemy.id === 'SINGULARITY_CORE' || enemy.id === 'SINGULARITY_CORE_MAPPED')) {
+    if (corruptionLevel >= 5 && FINAL_BOSS_IDS.includes(enemy.id)) {
       enemy.maxHp = baseMaxHp + CORRUPTION_FINAL_BOSS_HP;
       enemy.hp = enemy.maxHp;
       enemy.shield += CORRUPTION_FINAL_BOSS_SHIELD;

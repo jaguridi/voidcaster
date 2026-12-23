@@ -1,8 +1,10 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
-import './index.css';
-import './signal.css';
+import './styles/base.css';
+import './styles/cards.css';
+import './styles/combat.css';
+import './styles/screens.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

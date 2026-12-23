@@ -54,44 +54,37 @@ export const SECTORS: Sector[] = [
 // ----------------------------------------------------------------------------
 
 /**
- * Sector-flavoured ordering of the story events. Floors 2, 3 and 4 each draw
- * from a disjoint slice of this list (index % 3), so a sector can never show
- * the same event twice in one run while the seed still varies which one lands.
- * `DERELICT_AI_CORE` is sector 1 only (v4): the Echo-4 decision opens the chain
- * and must not be offered again once the run has already made it.
+ * Ordinary events per sector and floor slot (floors 2, 3 and 4). The slots are
+ * disjoint, so a sector never repeats a scene within a run while the seed still
+ * decides which one lands. `DERELICT_AI_CORE` opens the Echo-4 chain and only
+ * exists in sector 1: it must not be offered again once the choice is made.
  */
-const SECTOR_EVENT_ORDER: Record<number, string[]> = {
-  1: ['DERELICT_AI_CORE', 'ABANDONED_MED_BAY', 'CYBER_BLACK_MARKET', 'CYBER_DOC', 'QUANTUM_ANOMALY'],
-  2: ['CYBER_DOC', 'CYBER_BLACK_MARKET', 'ABANDONED_MED_BAY', 'QUANTUM_ANOMALY'],
-  3: ['QUANTUM_ANOMALY', 'ABANDONED_MED_BAY', 'CYBER_DOC', 'CYBER_BLACK_MARKET']
+const SECTOR_EVENT_SLOTS: Record<number, [string[], string[], string[]]> = {
+  1: [
+    ['DERELICT_AI_CORE', 'HYDROPONIC_GARDEN'],
+    ['CRYO_SLEEPERS', 'ABANDONED_MED_BAY', 'QUANTUM_ANOMALY'],
+    ['SEALED_CONTAINER', 'CYBER_BLACK_MARKET', 'CYBER_DOC']
+  ],
+  2: [
+    ['FIGHT_PIT', 'CYBER_DOC'],
+    ['GHOST_TRAIN', 'CYBER_BLACK_MARKET'],
+    ['CABLE_SHRINE', 'ABANDONED_MED_BAY']
+  ],
+  3: [
+    ['MIRROR_SHIP', 'QUANTUM_ANOMALY'],
+    ['BLIND_OBSERVATORY', 'ABANDONED_MED_BAY'],
+    ['TIME_WELL', 'CYBER_BLACK_MARKET']
+  ]
 };
 
-/**
- * Chain events (those with `requires`) are placed by `story.ts`, never drawn at
- * random, and an event with `sectorIds` only shows up in those sectors.
- */
-function isRegularEvent(eventId: string, sectorId: number): boolean {
-  const event = STORY_EVENTS[eventId];
-  if (!event) return false;
-  if (event.requires) return false;
-  if (event.sectorIds && event.sectorIds.indexOf(sectorId) < 0) return false;
-  return true;
-}
-
-function eventPool(sectorId: number): string[] {
-  const ordered = SECTOR_EVENT_ORDER[sectorId] || SECTOR_EVENT_ORDER[1];
-  const known = ordered.filter(id => isRegularEvent(id, sectorId));
-  const extras = Object.keys(STORY_EVENTS).filter(
-    id => isRegularEvent(id, sectorId) && known.indexOf(id) < 0
-  );
-  return [...known, ...extras];
+/** Every ordinary event of a sector, in slot order (used by the validator). */
+export function eventSlots(sectorId: number): string[][] {
+  return (SECTOR_EVENT_SLOTS[sectorId] ?? SECTOR_EVENT_SLOTS[1]).map(slot => [...slot]);
 }
 
 function pickEventId(sectorId: number, floor: number, rng: Rng): string {
-  const pool = eventPool(sectorId);
-  const slot = Math.max(0, floor - 2) % 3;
-  const bucket = pool.filter((_, index) => index % 3 === slot);
-  return rng.pick(bucket.length > 0 ? bucket : pool);
+  const slots = SECTOR_EVENT_SLOTS[sectorId] ?? SECTOR_EVENT_SLOTS[1];
+  return rng.pick(slots[Math.max(0, floor - 2) % 3]);
 }
 
 /**
@@ -198,10 +191,15 @@ function drawEliteEncounter(sectorId: number, rng: Rng): EncounterDefinition {
   return pool.length > 0 ? rng.pick(pool) : getEncountersForSector(1, 'ELITE')[0];
 }
 
-/** The sector boss, swapped for its story variant when the flags call for it. */
-function drawBossEncounter(sectorId: number, flags: StoryFlags): EncounterDefinition {
+/**
+ * The sector boss: seeded between the alternatives, then swapped for its story
+ * variant when the flags call for it. While Echo-4 is hosted, sectors 2 and 3
+ * always keep the boss her story is about, so the choice she offers can matter.
+ */
+function drawBossEncounter(sectorId: number, rng: Rng, flags: StoryFlags): EncounterDefinition {
   const pool = getEncountersForSector(sectorId, 'BOSS');
-  const base = pool.length > 0 ? pool[0] : getEncountersForSector(1, 'BOSS')[0];
+  const story = sectorId > 1 && (flags.echo === 'hosted' || flags.malakorHacked === true || flags.singularityMapped === true);
+  const base = story || pool.length < 2 ? pool[0] : rng.pick(pool);
   return resolveEncounterVariant(base.id, flags);
 }
 
@@ -221,7 +219,7 @@ export function generateFloorChoices(
   flags: StoryFlags = {}
 ): SectorNode[] {
   if (floor >= 6) {
-    return [combatNode(sectorId, floor, 'boss', drawBossEncounter(sectorId, flags), 'BOSS')];
+    return [combatNode(sectorId, floor, 'boss', drawBossEncounter(sectorId, rng, flags), 'BOSS')];
   }
 
   if (floor === 5) {
