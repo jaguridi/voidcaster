@@ -177,7 +177,7 @@ export const DOCK_GUIDE: GuideStep[] = [
 ];
 
 export const LOCK_GUIDE: GuideStep[] = [
-  { id: 'target', voice: 'Al del traje no lo mires mucho. Empieza por el otro.', turn: 1, at: '[data-foe^="DOCK_WELDER"]', title: 'Son dos', when: v => v.state.enemies.length > 1, text: 'Un enemigo menos es un golpe menos cada turno. El soldador pega más y aguanta menos: tócalo para apuntarle.', goal: { done: (v, from) => v.state.selectedTargetId !== from.target || v.state.attacksPlayedThisTurn > from.attacks, possible: v => v.state.enemies.length > 1 } },
+  { id: 'target', voice: 'Al del traje no lo mires mucho. Empieza por el otro.', turn: 1, at: '[data-foe^="DOCK_WELDER"] .foe-fig', title: 'Son dos', when: v => v.state.enemies.length > 1, text: 'Un enemigo menos es un golpe menos cada turno. El soldador pega más y aguanta menos: tócalo para apuntarle.', goal: { done: (v, from) => v.state.selectedTargetId !== from.target || v.state.attacksPlayedThisTurn > from.attacks, possible: v => v.state.enemies.length > 1 } },
   { id: 'loan', voice: 'Eso es del armario. Yo elegí lo mismo.', turn: 1, at: v => `[data-card="${loanedCard(v.state.characterClass.id, v.state.hand)?.id}"]`, title: 'Tu carta nueva', when: v => !!loanedCard(v.state.characterClass.id, v.state.hand), text: v => { const c = loanedCard(v.state.characterClass.id, v.state.hand)!; return `${c.name} ya está en tu mazo. ${c.description} Las cartas que juegas van al descarte y vuelven cuando el mazo se agota.`; } },
   { id: 'class', voice: 'Sé lo que eres. Lo pone en tu ficha.', turn: 1, at: 'hero', title: v => v.state.characterClass.passiveName, text: v => `Es lo que te distingue. ${v.state.characterClass.passiveDescription}` },
   COVER,

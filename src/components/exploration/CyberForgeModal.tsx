@@ -12,6 +12,7 @@ import { Scene } from '../common/Scene';
 import { STATUS_VISUALS } from '../common/statusVisuals';
 import { CardView } from '../combat/CardView';
 import { RunBar } from './RunBar';
+import { BenchSide } from './BenchSide';
 
 type Tab = 'buy' | 'upgrade' | 'enchant' | 'transform' | 'purge';
 const PRICE = { upgrade: 35, purge: 45, enchant: 50, transform: 30, weapon: 90 };
@@ -92,8 +93,8 @@ export const CyberForgeModal: React.FC = () => {
         </div>
       ) : (
         <div className="bench">
-          <div className="bench-deck card-grid">{deck.map(c => { const why = can[tab](c); return <div key={c.id} data-tip={why ? `${c.name}|${why}.` : undefined}><CardView card={c} dimmed={!!why} selected={c.id === cardId} onClick={() => { if (!why) { setCardId(c.id); setResult(null); } }} /></div>; })}</div>
-          <aside className="bench-side frame">
+          <div className="bench-deck card-grid">{deck.map(c => { const why = can[tab](c); return <div key={c.id} data-tip={why ? `${c.name}|${why}.` : undefined}><CardView card={c} dimmed={!!why} selected={c.id === cardId} onClick={why ? undefined : () => { setCardId(c.id); setResult(null); }} /></div>; })}</div>
+          <BenchSide picked={result?.id ?? cardId}>
             {result ? <><h2>La fundición te devuelve</h2><CardView card={result} /><p className="soft">Ya está en tu mazo.</p></>
               : !card ? <p className="soft">{intro[tab]}</p>
               : tab === 'upgrade' ? <><div className="versus"><CardView card={card} /><ArrowRight /><CardView card={upgradeCard({ ...card })} /></div><button className="btn" disabled={credits < cost(PRICE.upgrade)} onClick={() => game.upgradeCardInDeck(card.id)}>Mejorar <Price value={cost(PRICE.upgrade)} ok /></button></>
@@ -101,7 +102,7 @@ export const CyberForgeModal: React.FC = () => {
               : tab === 'transform' ? <><div className="versus"><CardView card={card} /><ArrowRight /><div className="mystery" style={{ '--rar': RARITY_COLOR[card.rarity] } as React.CSSProperties}><HelpCircle /><span>{RARITY_LABEL[card.rarity]}</span></div></div><p className="soft">El resultado es aleatorio y no se puede deshacer.</p><button className="btn" disabled={credits < cost(PRICE.transform)} onClick={() => { waiting.current = new Set(deck.map(c => c.id)); if (!game.transformCardInDeck(card.id)) waiting.current = null; }}>Fundir <Price value={cost(PRICE.transform)} ok /></button></>
               : <><CardView card={card} />{offers.length ? offers.map(o => <button key={o.id} className="enchant" disabled={credits < cost(PRICE.enchant)} onClick={() => { if (game.enchantCardInDeck(card.id, o.id)) setCardId(null); }}><LucideIcon name={o.icon} /><span><b>{o.name}</b>{o.description}</span></button>) : <p className="soft">Ningún encantamiento del taller sirve para esta carta.</p>}</>}
             {card && credits < cost(PRICE[tab]) && <p className="no-credits">Te faltan {cost(PRICE[tab]) - credits} créditos.</p>}
-          </aside>
+          </BenchSide>
         </div>
       )}
     </main>

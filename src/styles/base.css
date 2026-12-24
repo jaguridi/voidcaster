@@ -23,7 +23,7 @@ html, body, #root { height: 100%; }
 html:has(.combat), html:has(.combat) body { overflow: hidden; }
 img, svg, canvas { display: block; }
 ol, ul { padding-left: 1.2em; margin: 0; }
-body { margin: 0; font-family: var(--body); background: var(--ink); color: var(--bone); font-size: 16px; line-height: 1.45; overflow-x: hidden; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; font-family: var(--body); background: var(--ink); color: var(--bone); font-size: 1rem; line-height: 1.45; overflow-x: hidden; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 button { padding: 0; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
@@ -61,7 +61,7 @@ p { margin: 0; }
 .btn-ghost:disabled { opacity: .45; }
 .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; height: 40px; padding: 0 9px; color: var(--bone-2); border: 1px solid transparent; font-family: var(--display); font-weight: 600; transition: color .15s, background .15s, border-color .15s; }
 .icon-btn:hover { color: var(--bone); background: rgba(31, 41, 53, .8); border-color: var(--line); }
-.icon-btn svg { width: 19px; height: 19px; }
+.icon-btn svg { width: 19px; height: 19px; flex: none; }
 .link-btn { min-height: 40px; padding: 0 6px; color: var(--bone-2); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
 .link-btn:hover { color: var(--bone); text-decoration-color: currentColor; }
 
@@ -103,3 +103,6 @@ p { margin: 0; }
 
 /* Reduced motion: from the OS or from Ajustes. */
 [data-motion='reduced'] *, [data-motion='reduced'] *::before, [data-motion='reduced'] *::after { animation-duration: .001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+
+/* Big monitors: everything measured in rem grows with the window. */
+@media (min-width: 1800px) and (min-height: 1000px) { html { font-size: clamp(17px, 1.5dvh, 22px); } }

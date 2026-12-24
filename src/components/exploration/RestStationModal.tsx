@@ -5,6 +5,7 @@ import { upgradeCard } from '../../data/cards';
 import { CardView } from '../combat/CardView';
 import { Scene } from '../common/Scene';
 import { RunBar } from './RunBar';
+import { BenchSide } from './BenchSide';
 import { isPrologue } from '../../data/prologue';
 
 const REST_HEAL = 0.3; // same fraction GameContext.restHeal applies
@@ -35,10 +36,10 @@ export const RestStationModal: React.FC = () => {
           <header><button className="btn-ghost" onClick={() => { setUpgrading(false); setCardId(null); }}><ArrowLeft size={18} />Volver</button><h1>Elige la carta que quieres calibrar</h1></header>
           <div className="bench">
             <div className="bench-deck card-grid">{options.map(c => <CardView key={c.id} card={c} selected={c.id === cardId} onClick={() => setCardId(c.id)} />)}</div>
-            <aside className="bench-side frame">{card ? <>
+            <BenchSide picked={cardId}>{card ? <>
               <div className="versus"><CardView card={card} /><ArrowRight /><CardView card={upgradeCard({ ...card })} /></div>
               <button className="btn" onClick={() => { if (upgradeCardInDeck(card.id, true)) leaveRestOrShop(); }}>Calibrar {card.name}</button>
-            </> : <p className="soft">Aquí verás la carta antes y después de la mejora.</p>}</aside>
+            </> : <p className="soft">Aquí verás la carta antes y después de la mejora.</p>}</BenchSide>
           </div>
         </section>
       )}

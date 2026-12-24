@@ -1,12 +1,12 @@
 /* Playing card: every inner size is relative to the card width, so one component serves hand, rewards, forge and codex. */
-.card { --w: 176px; --trim: #6d7a88; position: relative; width: var(--w); aspect-ratio: 5 / 7.1; container-type: inline-size; flex: none; color: var(--bone); filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .55)); touch-action: none; }
+.card { --w: 176px; --trim: #6d7a88; position: relative; width: var(--w); aspect-ratio: 5 / 7.1; container-type: inline-size; flex: none; color: var(--bone); filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .55)); touch-action: manipulation; }
 .card.is-button { cursor: pointer; }
 .card.r-uncommon { --trim: #6fb6cf; } .card.r-rare { --trim: #e2ae55; } .card.r-legendary { --trim: #ff8a5c; } .card.t-malware { --trim: #b94a6a; }
 .card-in { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--trim) 92%, #fff), color-mix(in srgb, var(--trim) 45%, #0a0d12) 40%, color-mix(in srgb, var(--trim) 70%, #0a0d12)); clip-path: polygon(7cqw 0, 100% 0, 100% calc(100% - 7cqw), calc(100% - 7cqw) 100%, 0 100%, 0 7cqw); }
 .card-in::before { content: ''; position: absolute; inset: 1.3cqw; background: linear-gradient(180deg, #10161e 0 50%, color-mix(in srgb, var(--e) 13%, #0d1219) 62%, #0a0e14); clip-path: polygon(6.6cqw 0, 100% 0, 100% calc(100% - 6.6cqw), calc(100% - 6.6cqw) 100%, 0 100%, 0 6.6cqw); }
 .r-legendary .card-in { background: linear-gradient(115deg, #ffd58a, #ff6240 30%, #ffe2ad 50%, #ff6240 70%, #ffd58a); background-size: 260% 100%; animation: foil 5s linear infinite; }
 @keyframes foil { to { background-position: -260% 0; } }
-.card-art { position: absolute; inset: 1.3cqw 1.3cqw auto; height: 76cqw; clip-path: polygon(6.6cqw 0, 100% 0, 100% 100%, 0 100%, 0 6.6cqw); -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+.card-art { position: absolute; inset: 1.3cqw 1.3cqw auto; height: calc(76cqw - var(--up, 0cqw)); clip-path: polygon(6.6cqw 0, 100% 0, 100% 100%, 0 100%, 0 6.6cqw); -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
 .card-img { width: 100%; height: 100%; object-fit: cover; }
 .card-img.blank { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--e) 50%, #10161e), #10161e 70%); }
 .card-cost { position: absolute; left: 3.4cqw; top: 3.4cqw; width: 21cqw; height: 21cqw; display: grid; place-items: center; font: 800 13.5cqw/1 var(--display); color: #0a0d12; background: linear-gradient(160deg, color-mix(in srgb, var(--e) 62%, #fff), var(--e) 45%, color-mix(in srgb, var(--e) 58%, #000)); clip-path: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%); }
@@ -16,12 +16,13 @@
 .card-stats svg { width: 8cqw; height: 8cqw; } .card-stats i { font-style: normal; font-size: .82em; opacity: .85; }
 .card-stats .shd { color: #b2e6f6; } .card-stats .hea { color: #b0ebc2; } .card-stats .area { color: #ffd596; padding: 0 2.4cqw; }
 .card-stats .up { color: #06180c; background: #8fe9ab; } .card-stats .down { color: #fff; background: #97321e; }
-.card-name { position: absolute; left: 5cqw; right: 5cqw; top: 66cqw; min-height: 17cqw; display: flex; align-items: flex-end; justify-content: center; gap: 1.6cqw; text-align: center; font: 700 8.7cqw/1.06 var(--display); text-shadow: 0 0 3cqw #000, 0 1px 2px #000, 0 0 1cqw #000; }
+.card-name { position: absolute; left: 5cqw; right: 5cqw; top: calc(66cqw - var(--up, 0cqw)); min-height: 17cqw; display: flex; align-items: flex-end; justify-content: center; gap: 1.6cqw; text-align: center; font: 700 8.7cqw/1.06 var(--display); text-shadow: 0 0 3cqw #000, 0 1px 2px #000, 0 0 1cqw #000; }
 .card-name em { font-style: normal; color: var(--gold); }
-.card-type { position: absolute; left: 5cqw; right: 5cqw; top: 84.4cqw; text-align: center; font-size: 6.1cqw; font-weight: 600; line-height: 1.1; color: color-mix(in srgb, var(--e) 65%, var(--bone)); }
-.card-text { position: absolute; left: 6cqw; right: 6cqw; top: 92.5cqw; bottom: 13cqw; display: grid; place-items: center; text-align: center; font-size: 7.7cqw; line-height: 1.2; font-weight: 450; color: #d9d5ca; }
+.card-type { position: absolute; left: 5cqw; right: 5cqw; top: calc(84.4cqw - var(--up, 0cqw)); text-align: center; font-size: 6.1cqw; font-weight: 600; line-height: 1.1; color: color-mix(in srgb, var(--e) 65%, var(--bone)); }
+.card-text { position: absolute; left: 6cqw; right: 6cqw; top: calc(92.5cqw - var(--up, 0cqw)); bottom: 13cqw; display: grid; place-items: center; text-align: center; font-size: var(--fs, 7.7cqw); line-height: 1.17; font-weight: 450; color: #d9d5ca; }
 .card-text b { color: #fff8ea; font-weight: 700; }
-.card-text.long { font-size: 6.9cqw; line-height: 1.16; } .card-text.xlong { font-size: 6.1cqw; line-height: 1.14; }
+/* The more a card says, the more room its words take from the picture. */
+.text-s { --up: 5cqw; } .text-m { --up: 12cqw; --fs: 7.2cqw; } .text-l { --up: 21cqw; --fs: 7cqw; } .text-m .card-stats, .text-l .card-stats { flex-direction: row; }
 .card-tags { position: absolute; left: 4cqw; right: 8cqw; bottom: 3.4cqw; display: flex; justify-content: center; gap: 1.4cqw; flex-wrap: nowrap; overflow: hidden; }
 .tag { display: inline-flex; align-items: center; gap: 1cqw; height: 8.4cqw; padding: 0 2.4cqw; white-space: nowrap; font: 650 5.7cqw/1 var(--display); color: var(--bone); background: rgba(170, 190, 210, .17); }
 .tag svg { width: 5.6cqw; height: 5.6cqw; } .tag.ench { color: #dccdff; background: rgba(140, 105, 235, .38); } .tag.eco { color: #1a0d36; background: #c7b0ff; } .tag.bad { color: #fff; background: #b5301a; }
@@ -30,7 +31,6 @@
 .card.selected::after { content: ''; position: absolute; inset: -8px; z-index: -1; background: var(--gold); opacity: .85; filter: blur(11px); }
 .card.dim .card-in { filter: saturate(.45) brightness(.62); }
 .card-grid { display: flex; flex-wrap: wrap; gap: 18px 16px; justify-content: center; }
-.card-grid .card { touch-action: auto; }
 .card-grid .card.is-button { transition: transform .16s; } .card-grid .card.is-button:hover { transform: translateY(-6px); }
 @media (max-width: 640px) { .card { --w: 154px; } .card-key { display: none; } .card-grid { gap: 12px; } }
 

@@ -138,6 +138,7 @@ export const CombatScreen: React.FC = () => {
     if (quickPlay || armedId === cardId) attempt(cardId); else setArmedId(cardId);
   }, [armedId, attempt, quickPlay]);
 
+  const release = React.useCallback(() => setArmedId(null), []);
   const refuse = React.useCallback((cardId: string) => {
     if (!state || !engine) return;
     const card = state.hand.find(c => c.id === cardId);
@@ -260,7 +261,7 @@ export const CombatScreen: React.FC = () => {
           <button className="pile draw" onClick={openDeckModal} data-tip={`Mazo de robo|Quedan ${state.drawPile.length} cartas por robar.`}><i /><span className="num">{state.drawPile.length}</span></button>
         </div>
         <HandView hand={hand} armedId={armed?.id ?? null} live={previews.live} interactive={interactive} canPlay={c => engine.canPlayCard(c)} costOf={c => engine.getCardEffectiveCost(c)}
-          onTap={tap} onDrop={attempt} onRefuse={refuse} onFocusCard={setFocusId} onAim={setFoeId} onDragState={setDragId} />
+          onTap={tap} onDrop={attempt} onRefuse={refuse} onRelease={release} onFocusCard={setFocusId} onAim={setFoeId} onDragState={setDragId} />
         <div className="hud-right">
           <button className={`end-turn ${interactive && !canAct ? 'done' : ''}`} onClick={finish} disabled={!interactive} data-coach="end">
             {isPlayerTurn || isCombatOver ? 'Terminar turno' : 'Turno enemigo'}<kbd>E</kbd>

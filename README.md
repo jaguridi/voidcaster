@@ -34,10 +34,11 @@ npm run sim -- --runs 25 --seed 20260905 --corruption 0,2,5 --policy prudent,swe
 
 `--pacts` acepta un dispositivo por sector y escoge el que conecta con más cartas actuales. Es una política de prueba; el jugador puede rechazar ofertas. El bot usa el motor real, pero su controlador de ruta y su política de compras son aproximaciones. No simula percepción humana, aprendizaje o satisfacción.
 
-Pruebas separadas: `test:engine`, `test:content`, `test:void2`, `test:controller`, `test:prologue`. `validate:art` compara el arte del disco con su índice. El controlador usa un arnés de hooks deterministas; complementa, sin sustituir, las comprobaciones en navegador. `--trace N` y `--verbose` muestran combates del simulador. `CombatEngine.getSnapshot()` y `ParticleFX.getDiagnostics()` facilitan diagnósticos en código de desarrollo; no hay menú de trampas en la interfaz.
+Pruebas separadas: `test:engine`, `test:content`, `test:void2`, `test:controller`, `test:prologue`. `test:layout` abre el juego compilado en 24 tamaños de pantalla y busca textos cortados y gestos que no responden. `validate:art` compara el arte del disco con su índice. El controlador usa un arnés de hooks deterministas; complementa, sin sustituir, las comprobaciones en navegador. `--trace N` y `--verbose` muestran combates del simulador. `CombatEngine.getSnapshot()` y `ParticleFX.getDiagnostics()` facilitan diagnósticos en código de desarrollo; no hay menú de trampas en la interfaz.
 
 ## Documentación
 
+- [Pantallas 3.3: teléfono, tableta y computador](docs/PANTALLAS-3.3.md)
 - [Prólogo 3.2: las tres etapas que enseñan a jugar](docs/PROLOGO-3.2.md)
 - [Balance 3.1: mazos, dificultad y cómo se midió](docs/BALANCE-3.1.md)
 - [Rediseño 3.0: presentación, contenido, música y balance](docs/INFORME-3.0.md)

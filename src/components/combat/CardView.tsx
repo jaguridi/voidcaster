@@ -50,32 +50,43 @@ export const CardView: React.FC<CardViewProps> = ({
   const enchantment = card.enchantment ? ENCHANTMENTS[card.enchantment] : undefined;
   const tone = (now: number | null, was: number) => (now === null ? '' : now > was ? 'up' : 'down');
 
-  const press = React.useRef<{ timer: number; fired: boolean }>({ timer: 0, fired: false });
+  const press = React.useRef<{ timer: number; frame: number; fired: boolean }>({ timer: 0, frame: 0, fired: false });
   const startPress = (e: React.PointerEvent) => {
     if (!inspectable || e.button > 0) return;
     press.current.fired = false;
     const { clientX, clientY } = e;
     const cancel = (ev?: PointerEvent) => {
       if (ev && ev.type === 'pointermove' && Math.hypot(ev.clientX - clientX, ev.clientY - clientY) < 9) return;
-      clearTimeout(press.current.timer);
+      clearTimeout(press.current.timer); cancelAnimationFrame(press.current.frame);
       removeEventListener('pointermove', cancel); removeEventListener('pointerup', cancel); removeEventListener('pointercancel', cancel);
     };
-    press.current.timer = window.setTimeout(() => { press.current.fired = true; cancel(); openCardInspector(card); }, 520);
+    // On a busy phone the news that the finger is sliding arrives late. A hold only counts
+    // once the screen is answering again, or a swipe would open the card instead of scrolling.
+    const confirm = (last: number, smooth: number) => {
+      press.current.frame = requestAnimationFrame(now => {
+        if (smooth < 4) { confirm(now, now - last < 45 ? smooth + 1 : 0); return; }
+        press.current.fired = true; cancel(); openCardInspector(card);
+      });
+    };
+    press.current.timer = window.setTimeout(() => confirm(performance.now(), 0), 460);
     addEventListener('pointermove', cancel); addEventListener('pointerup', cancel); addEventListener('pointercancel', cancel);
   };
-  React.useEffect(() => () => clearTimeout(press.current.timer), []);
-  const click = () => { if (press.current.fired) { press.current.fired = false; return; } onClick?.(); };
+  React.useEffect(() => () => { clearTimeout(press.current.timer); cancelAnimationFrame(press.current.frame); }, []);
+  // A card that does nothing else opens its details, so no text is ever out of reach.
+  const act = onClick ?? (inspectable ? () => openCardInspector(card) : undefined);
+  const click = () => { if (press.current.fired) { press.current.fired = false; return; } act?.(); };
+  const size = card.description.length;
 
   return (
     <div
-      className={`card r-${card.rarity.toLowerCase()} t-${card.type.toLowerCase()} ${onClick ? 'is-button' : ''} ${isPlayable ? 'playable' : ''} ${dimmed ? 'dim' : ''} ${selected ? 'selected' : ''} ${className}`}
+      className={`card r-${card.rarity.toLowerCase()} t-${card.type.toLowerCase()} ${act ? 'is-button' : ''} ${isPlayable ? 'playable' : ''} ${dimmed ? 'dim' : ''} ${selected ? 'selected' : ''} ${size > 136 ? 'text-l' : size > 100 ? 'text-m' : size > 72 ? 'text-s' : ''} ${className}`}
       style={{ '--e': ENERGY_COLOR[card.energyType], ...style } as React.CSSProperties}
-      role={onClick ? 'button' : undefined}
-      tabIndex={onClick ? 0 : undefined}
+      role={act ? 'button' : undefined}
+      tabIndex={act ? 0 : undefined}
       aria-label={`${card.name}. Coste ${cost}. ${card.description}`}
       aria-pressed={onClick ? selected : undefined}
-      onClick={onClick ? click : undefined}
-      onKeyDown={onClick ? e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onClick(); } } : undefined}
+      onClick={act ? click : undefined}
+      onKeyDown={act ? e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(); } } : undefined}
       onContextMenu={inspectable ? e => { e.preventDefault(); openCardInspector(card); } : undefined}
       onPointerDown={startPress}
     >
@@ -92,7 +103,7 @@ export const CardView: React.FC<CardViewProps> = ({
         </div>
         <div className="card-name"><span>{card.name.replace(/ \+\d+$/, '')}{card.level > 0 && <em> +{card.level}</em>}</span></div>
         <div className="card-type">{CARD_TYPE_LABEL[card.type]} · {RARITY_LABEL[card.rarity]}</div>
-        <div className={`card-text ${card.description.length > 92 ? 'long' : ''} ${card.description.length > 138 ? 'xlong' : ''}`}>
+        <div className="card-text">
           <p>{richText(card.description)}</p>
         </div>
         <div className="card-tags">

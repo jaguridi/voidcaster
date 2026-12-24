@@ -47,14 +47,14 @@ export const RewardModal: React.FC = () => {
             </div>))}</div>
           <p className="reward-note" aria-live="polite">{chosen
             ? <>{links.length ? <b>Activa {links.map(r => r.name).join(' y ')}. </b> : null}{cardTags(chosen).map(t => TAG_LABELS[t]).join(', ')}.{copies ? ` Ya tienes ${copies} en el mazo.` : ' Aún no la tienes.'}</>
-            : 'Toca una carta para elegirla. Un mazo pequeño roba antes sus mejores cartas: también puedes no llevarte ninguna.'}</p>
-          <div className="row center">
-            <button className="btn-ghost" onClick={skipReward}>No añadir carta</button>
-            <button className="btn" disabled={!chosen} onClick={() => chosen && claimCardReward(chosen)}>{chosen ? `Añadir ${chosen.name}` : 'Elige una carta'}</button>
-          </div>
+            : 'Toca una carta para elegirla, o mantenla pulsada para ver su detalle. Un mazo pequeño roba antes sus mejores cartas: también puedes no llevarte ninguna.'}</p>
           {pendingLevelUps > 0 && <p className="reward-level"><Star />Has subido de nivel. Después eliges un talento.</p>}
         </section>
       )}
+      {!implantStep && <footer className="foot-bar">
+        <button className="btn-ghost" onClick={skipReward}>No añadir carta</button>
+        <button className="btn" disabled={!chosen} onClick={() => chosen && claimCardReward(chosen)}>{chosen ? `Añadir ${chosen.name}` : 'Elige una carta'}</button>
+      </footer>}
     </main>
   );
 };
