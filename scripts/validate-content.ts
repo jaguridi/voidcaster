@@ -21,7 +21,11 @@ import {
   instantiateEncounter,
   resolveEncounterVariant
 } from '../src/data/encounters';
-import { SECTORS, eventSlots, generateFloorChoices } from '../src/data/sectors';
+import { EXPANSION_SECTORS, SECTORS, eventSlots, generateFloorChoices } from '../src/data/sectors';
+import { STORIES, inPool, isFinalEncounter, nextSectorId, storyOfSector } from '../src/data/stories';
+import { SUBCLASSES, resolveClass, subclassesOf } from '../src/data/subclasses';
+import { META_UPGRADES_DATABASE, labBonuses, labProgress, upgradeCost } from '../src/data/metaUpgrades';
+import { hostilityOf, standardHealth } from '../src/data/hostility';
 import { PROLOGUE_SECTOR_ID } from '../src/data/prologue';
 import { TALENTS, XP_THRESHOLDS, MAX_LEVEL, getLevelForXp, rollTalentChoices } from '../src/data/talents';
 import { generateCardRewards, generateImplantChoices, generateShopInventory } from '../src/data/rewards';
@@ -86,7 +90,11 @@ const TALENT_EFFECT_IDS = [
   'SIPHON_AMPLIFY',
   'SACRIFICE_OVERCLOCK',
   'LOW_HP_ENERGY',
-  'SACRIFICE_DISCOUNT'
+  'SACRIFICE_DISCOUNT',
+  'PRESSURE_AMPLIFY',
+  'IMPLOSION_AREA',
+  'ECHO_DRAW',
+  'ECHO_POWER'
 ];
 
 const CUSTOM_EFFECT_IDS = [
@@ -94,7 +102,11 @@ const CUSTOM_EFFECT_IDS = [
   'SYSTEM_PURGE',
   'FIREWALL',
   'SCRAP_MAGNET',
-  'FIREWALL_BURST'
+  'FIREWALL_BURST',
+  'IMPLODE',
+  'TRANSFER_PRESSURE',
+  'REWIND',
+  'RECALL'
 ];
 
 const CLASS_IDS = CHARACTER_CLASSES.map(c => c.id);
@@ -139,6 +151,7 @@ const ALL_ENEMIES: EnemyTemplate[] = Object.keys(ENEMY_DATABASE).map(id => ENEMY
 const ALL_ENCOUNTERS = Object.keys(ENCOUNTER_DATABASE).map(id => ENCOUNTER_DATABASE[id]);
 const ALL_EVENTS: StoryEvent[] = Object.keys(STORY_EVENTS).map(id => STORY_EVENTS[id]);
 const ALL_IMPLANTS = Object.keys(IMPLANTS_DATABASE).map(id => IMPLANTS_DATABASE[id]);
+const ALL_SECTORS = [...SECTORS, ...EXPANSION_SECTORS];
 
 console.log('VOIDCASTER v4 — validación de contenido\n');
 
@@ -232,15 +245,16 @@ check('every card customEffectId is in the CustomEffectId union', () => {
 // 3. Encounter shape per sector
 // ----------------------------------------------------------------------------
 
-check('each sector has >= 6 NORMAL, >= 2 ELITE and 2 BOSS encounters, its canonical boss first', () => {
+check('each sector has >= 6 NORMAL, >= 2 ELITE and its bosses (2 in the original run, 1 in an expansion), the canonical one first', () => {
   const errors: string[] = [];
-  for (const sector of SECTORS) {
+  for (const sector of ALL_SECTORS) {
     const normal = getEncountersForSector(sector.id, 'NORMAL').length;
     const elite = getEncountersForSector(sector.id, 'ELITE').length;
     const boss = getEncountersForSector(sector.id, 'BOSS');
     if (normal < 6) errors.push(`sector ${sector.id}: ${normal} encuentros NORMAL (mínimo 6)`);
     if (elite < 2) errors.push(`sector ${sector.id}: ${elite} encuentros ELITE (mínimo 2)`);
-    if (boss.length !== 2) errors.push(`sector ${sector.id}: ${boss.length} encuentros BOSS (deben ser 2)`);
+    const wanted = SECTORS.includes(sector) ? 2 : 1;
+    if (boss.length !== wanted) errors.push(`sector ${sector.id}: ${boss.length} encuentros BOSS (deben ser ${wanted})`);
     if (boss.length > 0 && boss[0].enemyIds.indexOf(sector.bossId) < 0) {
       errors.push(`sector ${sector.id}: el encuentro BOSS no contiene ${sector.bossId}`);
     }
@@ -250,7 +264,7 @@ check('each sector has >= 6 NORMAL, >= 2 ELITE and 2 BOSS encounters, its canoni
 
 check('every sector has at least 4 enemies of its own tier', () => {
   const errors: string[] = [];
-  for (const sector of SECTORS) {
+  for (const sector of ALL_SECTORS) {
     const count = ALL_ENEMIES.filter(e => e.sectorTier === sector.id).length;
     if (count < 4) errors.push(`sector ${sector.id}: sólo ${count} enemigos con sectorTier ${sector.id}`);
   }
@@ -298,7 +312,7 @@ check('every enemy has quote, portrait, rewards and a non-empty intent sequence'
     if (!enemy.intentSequence || enemy.intentSequence.length === 0) {
       errors.push(`${enemy.id}: intentSequence vacío`);
     }
-    if (enemy.sectorTier < PROLOGUE_SECTOR_ID || enemy.sectorTier > 3) errors.push(`${enemy.id}: sectorTier inválido`);
+    if (enemy.sectorTier !== PROLOGUE_SECTOR_ID && !ALL_SECTORS.some(x => x.id === enemy.sectorTier)) errors.push(`${enemy.id}: sectorTier inválido`);
   }
   return errors;
 });
@@ -401,6 +415,109 @@ check('starting decks reference existing cards', () => {
 });
 
 // ----------------------------------------------------------------------------
+// 7b. Expansions, specializations and the laboratory
+// ----------------------------------------------------------------------------
+
+check('stories chain real sectors and end in a real boss of their last one', () => {
+  const errors: string[] = [];
+  const seen = new Set<number>();
+  for (const story of STORIES) {
+    for (const [i, id] of story.sectors.entries()) {
+      if (seen.has(id)) errors.push(`${story.id}: el sector ${id} está en dos historias`);
+      seen.add(id);
+      if (!ALL_SECTORS.some(x => x.id === id)) errors.push(`${story.id}: sector desconocido ${id}`);
+      if (storyOfSector(id) !== story) errors.push(`${story.id}: storyOfSector(${id}) no coincide`);
+      if (nextSectorId(id) !== (story.sectors[i + 1] ?? null)) errors.push(`${story.id}: nextSectorId(${id})`);
+    }
+    const last = story.sectors[story.sectors.length - 1];
+    for (const boss of getEncountersForSector(last, 'BOSS')) if (!isFinalEncounter(boss.id)) errors.push(`${boss.id}: jefe del último sector que no termina la historia`);
+    for (const id of story.finals) if (ENCOUNTER_DATABASE[id]?.sectorId !== last || ENCOUNTER_DATABASE[id]?.tier !== 'BOSS') errors.push(`${story.id}: final inválido ${id}`);
+  }
+  for (const x of ALL_SECTORS) if (!seen.has(x.id)) errors.push(`sector ${x.id}: sin historia`);
+  return errors;
+});
+
+check('every class has two complete specializations, one per expansion, that keep its identity', () => {
+  const errors: string[] = [];
+  for (const base of CHARACTER_CLASSES) {
+    const subs = subclassesOf(base.id);
+    if (subs.length !== 2 || new Set(subs.map(x => x.expansion)).size !== 2) errors.push(`${base.id}: ${subs.length} subclases`);
+  }
+  for (const sub of SUBCLASSES) {
+    const cls = resolveClass(sub.classId, sub.id);
+    if (cls.id !== sub.classId || cls.subclass !== sub.id) errors.push(`${sub.id}: resolveClass pierde la clase o la subclase`);
+    if (sub.startingDeck.length !== 7) errors.push(`${sub.id}: ${sub.startingDeck.length} cartas iniciales`);
+    for (const id of sub.startingDeck) if (!CARD_DATABASE[id]) errors.push(`${sub.id}: carta desconocida ${id}`);
+    if (!sub.startingDeck.some(id => CARD_DATABASE[id]?.expansion === sub.expansion)) errors.push(`${sub.id}: sin cartas propias`);
+    if (!sub.weapon || sub.weapon.expansion !== sub.expansion) errors.push(`${sub.id}: arma de otra expansión`);
+    if (sub.maxHp < 68 || sub.maxHp > 92) errors.push(`${sub.id}: ${sub.maxHp} HP`);
+  }
+  if (resolveClass('CYBER_OPERATIVE', 'DROWNED').subclass) errors.push('una clase acepta la subclase de otra');
+  return errors;
+});
+
+check('expansion content never leaks into a run that does not carry it, and does appear in one that does', () => {
+  const errors: string[] = [];
+  const seen = { FOSA: 0, BUCLE: 0 };
+  for (let seed = 1; seed <= 150; seed++) {
+    for (const only of [[], ['FOSA'], ['BUCLE']] as Array<Array<'FOSA' | 'BUCLE'>>) {
+      const rng = createRng(seed);
+      const shop = generateShopInventory(rng.fork('shop'), 'NANO_MANCER', [], undefined, only);
+      const found = [
+        ...generateCardRewards(rng.fork('cards'), 'NANO_MANCER', 'ELITE', 3, only), ...shop.cards, ...shop.implants,
+        ...(shop.weapon ? [shop.weapon] : []), ...generateImplantChoices(rng.fork('implants'), [], 3, only),
+        ...rollTalentChoices(rng.fork('talents'), 'NANO_MANCER', 9, [], 3, only),
+        transformCard(rng.fork('transform'), createCardInstance('KINETIC_STRIKE'), 'NANO_MANCER', only)
+      ];
+      for (const item of found) {
+        if (!inPool(item, only)) errors.push(`${item.name} aparece en una partida [${only.join()}]`);
+        if (item.expansion) seen[item.expansion]++;
+      }
+    }
+  }
+  for (const id of ['FOSA', 'BUCLE'] as const) if (!seen[id]) errors.push(`${id}: su contenido no aparece nunca`);
+  return errors;
+});
+
+check('attacks that copy the player say so, with their number', () => {
+  const errors: string[] = [];
+  for (const enemy of ALL_ENEMIES) for (const intent of [enemy.intentSequence, ...(enemy.phases ?? []).map(p => p.intentSequence)].flat()) {
+    if (!intent.perCard) continue;
+    if (intent.type !== 'ATTACK' || !intent.description.includes(`+${intent.perCard} por cada carta`) || !intent.description.includes(`(${intent.value}`)) errors.push(`${enemy.id}: ${intent.description}`);
+  }
+  return errors;
+});
+
+check('every laboratory level is worth more than the one before and says its number', () => {
+  const errors: string[] = [];
+  for (const up of META_UPGRADES_DATABASE) {
+    let previous = 0;
+    for (let level = 1; level <= up.maxLevel; level++) {
+      const value = labBonuses({ [up.id]: level })[up.id];
+      if (!(value > previous)) errors.push(`${up.id}: el nivel ${level} vale ${value}`);
+      if (level > 1 && upgradeCost(up, level - 1) <= upgradeCost(up, level - 2)) errors.push(`${up.id}: el nivel ${level} no cuesta más`);
+      previous = value;
+    }
+    if (new Set(up.levels).size !== up.maxLevel) errors.push(`${up.id}: dos niveles dicen lo mismo`);
+    if (labBonuses({ [up.id]: 99 })[up.id] !== previous) errors.push(`${up.id}: un nivel fuera de rango no se limita`);
+  }
+  if (Object.values(labBonuses()).some(v => v !== 0)) errors.push('un laboratorio vacío da algo');
+  const full = Object.fromEntries(META_UPGRADES_DATABASE.map(u => [u.id, u.maxLevel]));
+  if (labProgress() !== 0 || Math.abs(labProgress(full) - 1) > 1e-9) errors.push('labProgress no va de 0 a 1');
+  return errors;
+});
+
+check('expansion epilogues answer to the choice made at the bottom of each story', () => {
+  const errors: string[] = [];
+  for (const [final, key, values] of [['s12_boss_listener', 'fosaMicrophone', ['cut', 'spoke']], ['s22_boss_first', 'bucleDock', ['warned', 'silent']]] as const) {
+    const titles = [getEpilogue({}, final), ...values.map(v => getEpilogue({ [key]: v }, final))].map(e => e.title);
+    if (new Set(titles).size !== 3) errors.push(`${final}: epílogos repetidos (${titles.join(', ')})`);
+    if (titles.includes(getEpilogue({}).title)) errors.push(`${final}: usa el epílogo del juego original`);
+  }
+  return errors;
+});
+
+// ----------------------------------------------------------------------------
 // 8. No Math.random in src/data or src/engine
 // ----------------------------------------------------------------------------
 
@@ -444,7 +561,7 @@ check('generateFloorChoices yields unique node ids and valid references', () => 
   const seeds = [1, 7, 42, 1337, 90210];
 
   for (const seed of seeds) {
-    for (const sector of SECTORS) {
+    for (const sector of ALL_SECTORS) {
       for (let floor = 1; floor <= sector.totalFloors; floor++) {
         for (const corruption of [0, 2, 5]) {
           const rng = createRng(hashSeed(seed, sector.id, floor, corruption));
@@ -504,7 +621,7 @@ check('generateFloorChoices yields unique node ids and valid references', () => 
 check('every ordinary event is reachable and its sectors match its slots', () => {
   const errors: string[] = [];
   const placed = new Set<string>();
-  for (const sector of SECTORS) {
+  for (const sector of ALL_SECTORS) {
     for (const eventId of eventSlots(sector.id).flat()) {
       placed.add(eventId);
       const event = STORY_EVENTS[eventId];
@@ -548,7 +665,7 @@ check('event options never kill by surprise and one is always free', () => {
 check('events do not repeat inside a sector', () => {
   const errors: string[] = [];
   for (const seed of [3, 11, 99, 20260902]) {
-    for (const sector of SECTORS) {
+    for (const sector of ALL_SECTORS) {
       const used: string[] = [];
       for (let floor = 1; floor <= sector.totalFloors; floor++) {
         const rng = createRng(hashSeed(seed, sector.id, floor));
@@ -567,7 +684,7 @@ check('events do not repeat inside a sector', () => {
 
 check('generateFloorChoices is deterministic for a given seed', () => {
   const errors: string[] = [];
-  for (const sector of SECTORS) {
+  for (const sector of ALL_SECTORS) {
     for (let floor = 1; floor <= sector.totalFloors; floor++) {
       const a = generateFloorChoices(sector.id, floor, createRng(hashSeed(555, sector.id, floor)), 0);
       const b = generateFloorChoices(sector.id, floor, createRng(hashSeed(555, sector.id, floor)), 0);
@@ -741,6 +858,7 @@ check('every difficulty level is strictly harder than the one before', () => {
 });
 
 check('instantiateEncounter gives unique instance ids and applies corruption', () => {
+  const template = JSON.stringify(ENEMY_DATABASE.OVERSEER_NEXUS);
   const errors: string[] = [];
   const rng = createRng(hashSeed('encounters'));
 
@@ -764,12 +882,13 @@ check('instantiateEncounter gives unique instance ids and applies corruption', (
   }
 
   // Corruption 1: attack values follow the shared table in every phase.
-  const base = instantiateEncounter('s1_boss_nexus', 0, rng)[0];
+  // Every value is rounded once, from the template: sector x difficulty.
+  const base = ENEMY_DATABASE.OVERSEER_NEXUS, bossRoom = hostilityOf(1, true), freight = hostilityOf(1), core = hostilityOf(3, true);
   const scaled = instantiateEncounter('s1_boss_nexus', 1, rng)[0];
   const baseAttack = base.intentSequence.filter(i => i.type === 'ATTACK');
   const scaledAttack = scaled.intentSequence.filter(i => i.type === 'ATTACK');
   baseAttack.forEach((intent, index) => {
-    const want = Math.round((intent.value || 0) * CORRUPTION_ATTACK[1]);
+    const want = Math.round((intent.value || 0) * (bossRoom.attack * CORRUPTION_ATTACK[1]));
     if (scaledAttack[index].value !== want) {
       errors.push(`corrupción 1: ${intent.value} -> ${scaledAttack[index].value} (esperado ${want})`);
     }
@@ -779,20 +898,20 @@ check('instantiateEncounter gives unique instance ids and applies corruption', (
   if (basePhase2 && scaledPhase2) {
     basePhase2.intentSequence.forEach((intent, index) => {
       if (intent.type !== 'ATTACK') return;
-      const want = Math.round((intent.value || 0) * CORRUPTION_ATTACK[1]);
+      const want = Math.round((intent.value || 0) * (bossRoom.attack * CORRUPTION_ATTACK[1]));
       if (scaledPhase2.intentSequence[index].value !== want) {
         errors.push(`corrupción 1 (fase 2): esperado ${want}`);
       }
     });
   }
-  if (ENEMY_DATABASE.OVERSEER_NEXUS.intentSequence[1].value !== base.intentSequence[1].value) {
+  if (JSON.stringify(ENEMY_DATABASE.OVERSEER_NEXUS) !== template) {
     errors.push('la escala de corrupción mutó la plantilla compartida');
   }
 
   // Corruption 4: elites use their own health bonus. OVERCLOCK only
   // arrives at level 5.
   const elite = instantiateEncounter('s1_e_sentinel', 4, rng)[0];
-  if (elite.maxHp !== Math.round(ENEMY_DATABASE.SENTINEL_MECH.maxHp * CORRUPTION_ELITE_HEALTH)) {
+  if (elite.maxHp !== Math.round(ENEMY_DATABASE.SENTINEL_MECH.maxHp * (freight.health * CORRUPTION_ELITE_HEALTH))) {
     errors.push(`corrupción 4: HP de élite ${elite.maxHp}`);
   }
   if (elite.statuses.OVERCLOCK) errors.push('corrupción 4: la élite no debe tener Sobrecarga todavía');
@@ -801,7 +920,7 @@ check('instantiateEncounter gives unique instance ids and applies corruption', (
 
   // Corruption 5: final boss +50 HP, +25 shield.
   const finalBoss = instantiateEncounter('s3_boss_singularity', 5, rng)[0];
-  if (finalBoss.maxHp !== Math.round(ENEMY_DATABASE.SINGULARITY_CORE.maxHp * CORRUPTION_HEALTH[5]) + CORRUPTION_FINAL_BOSS.hp) {
+  if (finalBoss.maxHp !== Math.round(ENEMY_DATABASE.SINGULARITY_CORE.maxHp * (core.health * CORRUPTION_HEALTH[5])) + CORRUPTION_FINAL_BOSS.hp) {
     errors.push(`corrupción 5: HP del jefe final ${finalBoss.maxHp}`);
   }
   if (finalBoss.shield !== ENEMY_DATABASE.SINGULARITY_CORE.shield + CORRUPTION_FINAL_BOSS.shield) {
@@ -1129,7 +1248,7 @@ check('every story event references existing cards, implants and flag keys', () 
     }
     if (event.sectorIds) {
       for (const sectorId of event.sectorIds) {
-        if (sectorId !== PROLOGUE_SECTOR_ID && !SECTORS.some(s => s.id === sectorId)) errors.push(`${event.id}: sectorIds con sector ${sectorId}`);
+        if (sectorId !== PROLOGUE_SECTOR_ID && !ALL_SECTORS.some(s => s.id === sectorId)) errors.push(`${event.id}: sectorIds con sector ${sectorId}`);
       }
     }
   }
@@ -1180,7 +1299,7 @@ check('the Echo-4 chain is wired, gated and cannot repeat', () => {
   // Chain events never enter the ordinary pool, in any sector or floor.
   const chainIds = CHAIN_EVENTS.map(chain => chain.id);
   for (const seed of [5, 77, 4242]) {
-    for (const sector of SECTORS) {
+    for (const sector of ALL_SECTORS) {
       for (let floor = 1; floor <= sector.totalFloors; floor++) {
         const nodes = generateFloorChoices(sector.id, floor, createRng(hashSeed(seed, sector.id, floor)), 0, {});
         for (const node of nodes) {
@@ -1448,12 +1567,12 @@ check('instantiateEncounter scales attack and HP by 3% per alert level', () => {
   const ids = ['s1_n_patrol', 's1_boss_nexus', 's2_boss_malakor', 's3_boss_singularity', 's1_e_sentinel'];
 
   for (const id of ids) {
-    const base = instantiateEncounter(id, 0, rng, 0);
+    const room = getEncounter(id), base = room.enemyIds.map(e => ENEMY_DATABASE[e]), sector = hostilityOf(room.sectorId, room.tier === 'BOSS');
     for (const alert of [0, 1, 3, 5]) {
-      const factor = 1 + 0.03 * alert;
+      const factor = sector.attack * (1 + 0.03 * alert), healthFactor = sector.health * (1 + 0.03 * alert);
       const scaled = instantiateEncounter(id, 0, rng, alert);
       scaled.forEach((enemy, index) => {
-        const want = Math.round(base[index].maxHp * factor);
+        const want = Math.round(base[index].maxHp * healthFactor);
         if (enemy.maxHp !== want) errors.push(`${id} alerta ${alert}: HP ${enemy.maxHp}, esperado ${want}`);
         if (enemy.hp !== enemy.maxHp) errors.push(`${id} alerta ${alert}: hp != maxHp`);
         base[index].intentSequence.forEach((intent, i) => {
@@ -1483,8 +1602,8 @@ check('instantiateEncounter scales attack and HP by 3% per alert level', () => {
   const nexus5 = instantiateEncounter('s1_boss_nexus', 0, rng, 5)[0];
   const nexus9 = instantiateEncounter('s1_boss_nexus', 0, rng, 9)[0];
   const nexusNegative = instantiateEncounter('s1_boss_nexus', 0, rng, -3)[0];
-  if (nexus5.maxHp !== Math.round(nexus.maxHp * 1.15)) {
-    errors.push(`alerta 5: HP ${nexus5.maxHp}, esperado ${Math.round(nexus.maxHp * 1.15)}`);
+  if (nexus5.maxHp !== Math.round(templateHp * (hostilityOf(1, true).health * 1.15))) {
+    errors.push(`alerta 5: HP ${nexus5.maxHp}, esperado ${Math.round(templateHp * (hostilityOf(1, true).health * 1.15))}`);
   }
   if (nexus9.maxHp !== nexus5.maxHp) errors.push('la alerta no se limita a 5');
   if (nexusNegative.maxHp !== nexus.maxHp) errors.push('una alerta negativa no debe escalar nada');
@@ -1492,7 +1611,7 @@ check('instantiateEncounter scales attack and HP by 3% per alert level', () => {
   // Alert is applied on top of corruption, and never mutates the templates.
   const corrupted = instantiateEncounter('s1_boss_nexus', 3, rng, 0)[0];
   const both = instantiateEncounter('s1_boss_nexus', 3, rng, 5)[0];
-  if (both.maxHp !== Math.round(corrupted.maxHp * 1.15)) {
+  if (Math.abs(both.maxHp - corrupted.maxHp * 1.15) > 1) {
     errors.push(`corrupción 3 + alerta 5: HP ${both.maxHp}, esperado ${Math.round(corrupted.maxHp * 1.15)}`);
   }
   if (ENEMY_DATABASE.OVERSEER_NEXUS.maxHp !== templateHp) errors.push('la escala de alerta mutó la plantilla compartida');
@@ -1549,7 +1668,7 @@ check('every weapon has a forge price and the shop offers a different one', () =
 // ----------------------------------------------------------------------------
 
 console.log('');
-for (const sector of SECTORS) {
+for (const sector of ALL_SECTORS) {
   const normals = getEncountersForSector(sector.id, 'NORMAL');
   const hp = normals.map(e => e.enemyIds.reduce((sum, id) => sum + (ENEMY_DATABASE[id]?.maxHp || 0), 0));
   const enemies = ALL_ENEMIES.filter(e => e.sectorTier === sector.id);

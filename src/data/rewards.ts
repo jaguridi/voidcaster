@@ -10,6 +10,7 @@ import {
   CyberwareImplant,
   EncounterTier,
   EnergyType,
+  ExpansionId,
   ShopInventory,
   Weapon
 } from '../types/game';
@@ -18,6 +19,7 @@ import { CARD_DATABASE, createCardInstance } from './cards';
 import { CHARACTER_CLASSES } from './classes';
 import { IMPLANTS_DATABASE } from './implants';
 import { WEAPONS } from './weapons';
+import { inPool } from './stories';
 
 const RARITY_ORDER: CardRarity[] = ['COMMON', 'UNCOMMON', 'RARE', 'LEGENDARY'];
 
@@ -87,16 +89,17 @@ export function pickCardByAffinity(rng: Rng, candidates: Card[], classId: string
  * Draws `count` distinct cards (by baseId) weighted by class affinity and the
  * rarity table of the encounter tier. Returns fresh instances.
  */
-function drawCards(rng: Rng, classId: string, weights: number[], count: number): Card[] {
+function drawCards(rng: Rng, classId: string, weights: number[], count: number, expansions: ExpansionId[]): Card[] {
+  const pool = REWARD_POOL.filter(card => inPool(card, expansions));
   const primary = primaryEnergyOf(classId);
   const used = new Set<string>();
   const picked: Card[] = [];
 
   for (let i = 0; i < count; i++) {
     const rarity = rollRarity(rng, weights);
-    let candidates = REWARD_POOL.filter(card => card.rarity === rarity && !used.has(card.baseId));
+    let candidates = pool.filter(card => card.rarity === rarity && !used.has(card.baseId));
     if (candidates.length === 0) {
-      candidates = REWARD_POOL.filter(card => !used.has(card.baseId));
+      candidates = pool.filter(card => !used.has(card.baseId));
     }
     if (candidates.length === 0) break;
 
@@ -112,21 +115,23 @@ export function generateCardRewards(
   rng: Rng,
   classId: string,
   tier: EncounterTier,
-  count: number = 3
+  count: number = 3,
+  expansions: ExpansionId[] = []
 ): Card[] {
-  return drawCards(rng, classId, RARITY_WEIGHTS[tier] || RARITY_WEIGHTS.NORMAL, count);
+  return drawCards(rng, classId, RARITY_WEIGHTS[tier] || RARITY_WEIGHTS.NORMAL, count, expansions);
 }
 
 /** Elite / boss victories: implants the player does not own yet. */
 export function generateImplantChoices(
   rng: Rng,
   ownedImplantIds: string[],
-  count: number = 2
+  count: number = 2,
+  expansions: ExpansionId[] = []
 ): CyberwareImplant[] {
   const owned = new Set(ownedImplantIds);
   const pool = Object.keys(IMPLANTS_DATABASE)
     .map(id => IMPLANTS_DATABASE[id])
-    .filter(implant => !owned.has(implant.id) && !isStoryImplant(implant));
+    .filter(implant => !owned.has(implant.id) && !isStoryImplant(implant) && inPool(implant, expansions));
   return rng.shuffle(pool).slice(0, count);
 }
 
@@ -134,11 +139,11 @@ export function generateImplantChoices(
  * v4 — one weapon offer per merchant visit: 30% of visits offer none, and the
  * offer never repeats the weapon the player is already carrying (SPEC-v4 §5).
  */
-export function rollShopWeapon(rng: Rng, currentWeaponId?: string): Weapon | null {
+export function rollShopWeapon(rng: Rng, currentWeaponId?: string, expansions: ExpansionId[] = []): Weapon | null {
   if (rng.chance(SHOP_NO_WEAPON_CHANCE)) return null;
   const pool = Object.keys(WEAPONS)
     .map(id => WEAPONS[id])
-    .filter(weapon => weapon.id !== currentWeaponId);
+    .filter(weapon => weapon.id !== currentWeaponId && inPool(weapon, expansions));
   if (pool.length === 0) return null;
   return rng.pick(pool);
 }
@@ -153,16 +158,17 @@ export function generateShopInventory(
   rng: Rng,
   classId: string,
   ownedImplantIds: string[],
-  currentWeaponId?: string
+  currentWeaponId?: string,
+  expansions: ExpansionId[] = []
 ): ShopInventory {
-  const cards = drawCards(rng, classId, SHOP_RARITY_WEIGHTS, SHOP_CARD_COUNT);
+  const cards = drawCards(rng, classId, SHOP_RARITY_WEIGHTS, SHOP_CARD_COUNT, expansions);
 
   const hasHighRarity = cards.some(card => card.rarity === 'RARE' || card.rarity === 'LEGENDARY');
   if (!hasHighRarity && cards.length > 0) {
     const used = new Set(cards.map(card => card.baseId));
     const primary = primaryEnergyOf(classId);
     const premium = REWARD_POOL.filter(
-      card => (card.rarity === 'RARE' || card.rarity === 'LEGENDARY') && !used.has(card.baseId)
+      card => inPool(card, expansions) && (card.rarity === 'RARE' || card.rarity === 'LEGENDARY') && !used.has(card.baseId)
     );
     if (premium.length > 0) {
       cards[cards.length - 1] = createCardInstance(pickCard(rng, premium, primary).baseId);
@@ -173,8 +179,8 @@ export function generateShopInventory(
   // implant offers a given seed used to produce in v3.
   return {
     cards,
-    implants: generateImplantChoices(rng, ownedImplantIds, SHOP_IMPLANT_COUNT),
-    weapon: rollShopWeapon(rng, currentWeaponId),
+    implants: generateImplantChoices(rng, ownedImplantIds, SHOP_IMPLANT_COUNT, expansions),
+    weapon: rollShopWeapon(rng, currentWeaponId, expansions),
     enchantOffers: {}
   };
 }

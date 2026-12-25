@@ -1,0 +1,994 @@
+[
+ {
+  "id": "sector_11",
+  "out": "sectors/sector_11.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "Interior of a flooded undersea research station under the ice seen at eye level, wide corridor deck with ankle-deep black water in the foreground, big round porthole windows on both sides showing dark ocean, dripping pipes, a thick black cable running along the ceiling toward a round pressure door at the far end, one dim lamp. Deep black-teal underwater palette with pale cyan bioluminescent light. Open empty space in the centre. Painterly semi-realistic science fiction horror environment concept art for a video game, cinematic, volumetric haze, high contrast, no people.",
+  "seed": 7
+ },
+ {
+  "id": "sector_12",
+  "out": "sectors/sector_12.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "The floor of the deepest ocean trench seen at eye level, colossal rib bones of an unknown leviathan rising like cathedral arches on both sides, black smoker vents, drifting marine snow, faint pale lights far away in total darkness, wide empty silt plain in the foreground, a single thick cable descending from above into the dark. Deep black-teal underwater palette with pale cyan bioluminescent light. Open empty space in the centre. Painterly semi-realistic science fiction horror environment concept art for a video game, cinematic, volumetric haze, high contrast, no people.",
+  "seed": 11
+ },
+ {
+  "id": "sector_21",
+  "out": "sectors/sector_21.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "Interior of an immaculate brand new space station main concourse seen at eye level, white curved wall panels, polished floor in the foreground, soft daylight strips on the ceiling, empty benches, planters with small trees on both sides, a large round analog wall clock at the far end, one red alarm lamp just starting to glow. Clean cold white and pale steel palette with one alarm red accent. Eerie calm, open empty space in the centre. Painterly semi-realistic science fiction horror environment concept art for a video game, cinematic, volumetric haze, high contrast, no people.",
+  "seed": 7
+ },
+ {
+  "id": "sector_22",
+  "out": "sectors/sector_22.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "The same white space station corridor repeated many times inside itself like a tunnel of overlapping copies, panels and debris frozen in mid air in the middle of an explosion, sheets of paper hanging motionless, red emergency light flooding from the far end, wide empty cracked white floor in the foreground. Clean cold white and pale steel palette with one alarm red accent. Open empty space in the centre. Painterly semi-realistic science fiction horror environment concept art for a video game, cinematic, volumetric haze, high contrast, no people.",
+  "seed": 13
+ },
+ {
+  "id": "scenes_map_11",
+  "out": "scenes/map_11.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "A tiny submersible with one warm headlight descending along an endless thick black cable through a hole in the ice into a black ocean, seen from far away, giant ice ceiling above with faint light. Deep black-teal underwater palette with pale cyan bioluminescent light. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 7
+ },
+ {
+  "id": "scenes_map_12",
+  "out": "scenes/map_12.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "A tiny submersible with one warm headlight hanging over the edge of an immense underwater trench, far below in the dark a colossal pale curved shape the size of a mountain barely visible. Deep black-teal underwater palette with pale cyan bioluminescent light. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 11
+ },
+ {
+  "id": "scenes_map_21",
+  "out": "scenes/map_21.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "Exterior of a gleaming white ring-shaped space station in perfect condition, hundreds of lit windows, a small dark shuttle approaching, calm bright planet below, stars. Clean cold white and pale steel palette with one alarm red accent. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 7
+ },
+ {
+  "id": "scenes_map_22",
+  "out": "scenes/map_22.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "The same white ring-shaped space station seen several times overlapped like multiple exposures, frozen in the first instant of an explosion, debris hanging motionless, red light bleeding from the cracks. Clean cold white and pale steel palette with one alarm red accent. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 13
+ },
+ {
+  "id": "scenes_story_fosa",
+  "out": "scenes/story_fosa.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "A lone armored diver with a round helmet and one lamp standing on black silt, seen from behind, looking up at an immense pale ear-shaped organic structure that fills the darkness. Deep black-teal underwater palette with pale cyan bioluminescent light. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 5
+ },
+ {
+  "id": "scenes_story_bucle",
+  "out": "scenes/story_bucle.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "A lone armored figure seen from behind standing in an immaculate white station corridor, many identical ghostly copies of the same figure standing one behind another toward the vanishing point, red alarm light. Clean cold white and pale steel palette with one alarm red accent. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 5
+ },
+ {
+  "id": "scenes_victory_fosa",
+  "out": "scenes/victory_fosa.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "A small submersible rising toward a circle of pale daylight in the ice far above, a severed black cable sinking into the dark below it, bubbles. Deep black-teal underwater palette with pale cyan bioluminescent light. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 9
+ },
+ {
+  "id": "scenes_victory_bucle",
+  "out": "scenes/victory_bucle.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "An empty control booth of a space station at dawn, a stopped round clock without numbers on the wall, an empty chair with headphones resting on it, warm sunrise light of a star through the window. Warm light over cold white. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 9
+ },
+ {
+  "id": "scenes_lab",
+  "out": "scenes/lab.png",
+  "w": 1536,
+  "h": 864,
+  "prompt": "A cramped secret laboratory inside a dark ship, a workbench with a floating cluster of violet glass shards suspended in a magnetic cradle, tools, empty armor on a rack, cables. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 3
+ },
+ {
+  "id": "HOLLOW_DIVER",
+  "out": "enemies/hollow_diver.png",
+  "w": 704,
+  "h": 1024,
+  "prompt": "Full body view of an old heavy atmospheric diving suit of brass and dark composite walking by itself, the round helmet window full of murky water with nobody inside, lead boots, barnacles, a rusty harpoon hook in one hand, a cut air hose dragging behind, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "HULL_LAMPREY",
+  "out": "enemies/hull_lamprey.png",
+  "w": 896,
+  "h": 768,
+  "prompt": "Full body view of a giant biomechanical lamprey eel, pale grey slick segmented body coiled and rearing up, round mouth full of circular rows of metal teeth, scraps of ship hull stuck on its skin, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "SONAR_JELLY",
+  "out": "enemies_black/sonar_jelly.png",
+  "w": 768,
+  "h": 960,
+  "prompt": "A deep sea jellyfish creature with a glassy bell that holds an old spinning sonar dish inside, long thin trailing tentacles of light and cables, pale cyan bioluminescence. Painterly semi-realistic science fiction cosmic horror video game illustration, luminous, strong readable silhouette, rich detail. The whole subject is visible with wide margin around it, isolated on a plain pure black background, nothing else in the image.",
+  "seed": 7
+ },
+ {
+  "id": "BALLAST_CRAB",
+  "out": "enemies/ballast_crab.png",
+  "w": 896,
+  "h": 768,
+  "prompt": "Full body view of a massive deep sea crab wearing a rusted ballast tank as its shell, one huge crushing claw, small pale eyes, barnacles, chains hanging, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "TETHER_DRONE",
+  "out": "enemies/tether_drone.png",
+  "w": 768,
+  "h": 768,
+  "prompt": "Full body view of a spherical underwater maintenance drone with a cracked round viewport eye glowing white, small manipulator arms, thrusters, a thick black cable plugged in its back floating upward, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "DIVING_BELL",
+  "out": "enemies/diving_bell.png",
+  "w": 896,
+  "h": 960,
+  "prompt": "Full body view of a huge ancient iron diving bell that walks on four hydraulic legs, thick rivets, a round window with several pale hands pressed against the glass from inside, chains and hooks hanging, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "LAMPREY_MOTHER",
+  "out": "enemies/lamprey_mother.png",
+  "w": 960,
+  "h": 960,
+  "prompt": "Full body view of an enormous bloated biomechanical lamprey queen reared up, several ringed mouths with metal teeth, egg sacs along her pale grey body, broken cables and ribs of a submarine embedded in her flesh, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "DIVE_MASTER",
+  "out": "enemies/dive_master.png",
+  "w": 768,
+  "h": 1024,
+  "prompt": "Full body view of a tall imposing woman dive commander in a black and brass articulated deep sea armor, round helmet with a cracked window showing a calm pale face with closed eyes, a thick black cable plugged in the back of her neck rising up, holding a long steel pressure lance, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "ABYSSAL_ANGLER",
+  "out": "enemies/abyssal_angler.png",
+  "w": 832,
+  "h": 960,
+  "prompt": "Full body view of a monstrous humanoid anglerfish hunter, huge jaw full of glass teeth, tiny dead eyes, dark brown leathery skin, a lure on its forehead that is a small old warm light bulb, long webbed claws, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "VENT_WORM",
+  "out": "enemies/vent_worm.png",
+  "w": 768,
+  "h": 960,
+  "prompt": "Full body view of a colossal tube worm emerging from a broken chimney of black volcanic rock, red feathery crown opening like a mouth with inner teeth, glowing orange heat cracks along the rock, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "DROWNED_ECHO",
+  "out": "enemies_black/drowned_echo.png",
+  "w": 768,
+  "h": 960,
+  "prompt": "A drowned sailor ghost made of dark water and bubbles, floating hair, mouth open as if speaking, faint pale cyan outline, a torn uniform dissolving into the dark. Painterly semi-realistic science fiction cosmic horror video game illustration, luminous, strong readable silhouette, rich detail. The whole subject is visible with wide margin around it, isolated on a plain pure black background, nothing else in the image.",
+  "seed": 7
+ },
+ {
+  "id": "BONE_CORAL",
+  "out": "enemies/bone_coral.png",
+  "w": 832,
+  "h": 896,
+  "prompt": "Full body view of a walking reef of pale bone-like coral shaped like a hunched guardian, human ribs and skulls fused in it, holding a natural shield of branching bone, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "BLIND_SHOAL",
+  "out": "enemies/blind_shoal.png",
+  "w": 896,
+  "h": 768,
+  "prompt": "Full body view of a dense swarm of eyeless pale fish with long needle teeth swimming together in the shape of a lunging hand, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "PRESSURE_WARDEN",
+  "out": "enemies/pressure_warden.png",
+  "w": 896,
+  "h": 1024,
+  "prompt": "Full body view of a gigantic armored figure whose body is a crushed and imploded submarine hull folded into the shape of a knight, one round porthole as an eye with cold white light, carrying a ship propeller as a mace, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "YOUNG_LEVIATHAN",
+  "out": "enemies/young_leviathan.png",
+  "w": 1024,
+  "h": 896,
+  "prompt": "Full body view of a young leviathan, a long armored deep sea serpent whale with rows of pale eyes, translucent fins, scars and harpoons stuck in its back, coiled and roaring, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "THE_LISTENER",
+  "out": "enemies_black/the_listener.png",
+  "w": 1024,
+  "h": 1024,
+  "prompt": "The One Who Listens, a colossal pale deep sea entity whose whole head is an immense spiral ear made of layered translucent flesh and shell, dozens of thin arms holding old microphones and broken radios close to it, pale cyan light deep inside the spiral, cosmic horror. Painterly semi-realistic science fiction cosmic horror video game illustration, luminous, strong readable silhouette, rich detail. The whole subject is visible with wide margin around it, isolated on a plain pure black background, nothing else in the image.",
+  "seed": 7
+ },
+ {
+  "id": "SHIFT_GUARD",
+  "out": "enemies/shift_guard.png",
+  "w": 704,
+  "h": 1024,
+  "prompt": "Full body view of a clean space station security guard in immaculate white and grey armor with a smooth faceless visor, holding a shock baton and a small riot shield, one red shoulder lamp, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "RELIEF_TECH",
+  "out": "enemies/relief_tech.png",
+  "w": 704,
+  "h": 1024,
+  "prompt": "Full body view of a station maintenance technician woman in a clean white jumpsuit with a tool harness, face blurred as if photographed while moving, holding a welding tool with blue-white spark and a coil of cable, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "SERVICE_CART",
+  "out": "enemies/service_cart.png",
+  "w": 768,
+  "h": 832,
+  "prompt": "Full body view of a cheerful retro white service robot shaped like a coffee and food cart on wheels, a round screen face with a fixed smile, steaming metal pots, two thin arms holding a boiling jug and a tray, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "NIGHT_NURSE",
+  "out": "enemies/night_nurse.png",
+  "w": 704,
+  "h": 1024,
+  "prompt": "Full body view of a male night nurse in a white medical coat stained at the cuffs, a surgical mask, tired eyes with white light, carrying a rack of glowing amber syringes on his back, one large injector in the hand, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "REPEATED_PASSENGER",
+  "out": "enemies/repeated_passenger.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Full body view of a passenger woman in an elegant grey travel coat repeated four times in overlapping motion blur copies of herself, each in a different pose of the same movement, a suitcase swinging, pale expressionless face, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "SECURITY_CHIEF",
+  "out": "enemies/security_chief.png",
+  "w": 768,
+  "h": 1024,
+  "prompt": "Full body view of a stern veteran female security chief in white heavy armor with a long red coat, short grey hair, a mechanical left arm, a large energy pistol, a broken wristwatch, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "MASTER_CLOCK",
+  "out": "enemies/master_clock.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Full body view of a towering mechanical clock guardian made of white ceramic and brass gears, a large round clock face without numbers as a head, long blade-like clock hands as arms, pendulum in its open chest, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "THE_ALARM",
+  "out": "enemies/the_alarm.png",
+  "w": 1024,
+  "h": 960,
+  "prompt": "Full body view of a monstrous machine made of dozens of red rotating alarm beacons and loudspeaker horns fused on a white mechanical spider-like frame, cables hanging, all lamps burning red, screaming horns, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "REVERSED_CREWMAN",
+  "out": "enemies/reversed_crewman.png",
+  "w": 704,
+  "h": 1024,
+  "prompt": "Full body view of a crewman in a white uniform whose body is twisted backwards, head facing the wrong way, walking backwards, broken glass shards floating around him going back into place, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "TOMORROW_RESIDUE",
+  "out": "enemies_black/tomorrow_residue.png",
+  "w": 768,
+  "h": 960,
+  "prompt": "A human silhouette made of floating ash, sparks and red embers, the burnt outline of someone who has not died yet, hands reaching forward. Painterly semi-realistic science fiction cosmic horror video game illustration, luminous, strong readable silhouette, rich detail. The whole subject is visible with wide margin around it, isolated on a plain pure black background, nothing else in the image.",
+  "seed": 7
+ },
+ {
+  "id": "SECOND_HAND",
+  "out": "enemies/second_hand.png",
+  "w": 768,
+  "h": 704,
+  "prompt": "Full body view of a small swift insect-like machine made of brass clock hands and springs, long thin needle legs, a tiny round glass clock face as an eye, blade tail, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "DOUBLE_SHIFT",
+  "out": "enemies/double_shift.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Full body view of two crew workers in white uniforms fused together at the shoulder and hip into a single large brute, four arms, two tired faces, carrying a heavy fire axe and an oxygen tank, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "LAST_WITNESS",
+  "out": "enemies/last_witness.png",
+  "w": 768,
+  "h": 960,
+  "prompt": "Full body view of an old archivist woman sitting in a floating white wheelchair, her eyes covered with a bandage, dozens of polaroid photos floating around her like a shield, thin fingers pointing, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "THE_RELIEF",
+  "out": "enemies/the_relief.png",
+  "w": 704,
+  "h": 1024,
+  "prompt": "Full body view of a tall faceless figure in a pristine white station uniform and cap, extremely long arms, holding a big ring of keys and a lantern with red light, where the face should be there is a smooth mirror, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "MISSING_HOUR",
+  "out": "enemies_black/missing_hour.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "A tall figure in a long coat and a wide-brimmed hat that is a hole in reality, a coat-shaped tear outlined in burning white light, inside it a different place and a red night sky, broken clock pieces orbiting around it. Painterly semi-realistic science fiction cosmic horror video game illustration, luminous, strong readable silhouette, rich detail. The whole subject is visible with wide margin around it, isolated on a plain pure black background, nothing else in the image.",
+  "seed": 33
+ },
+ {
+  "id": "FIRST_TRAVELER",
+  "out": "enemies/first_traveler.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Full body view of a mysterious armored space traveler with a cracked black mirror visor helmet, torn dark cloak, armor patched from nine different suits, white hair of light leaking through the visor crack, holding a long black blade in one hand and an old radio in the other, tragic and majestic, three-quarter view facing toward the left side of the image, menacing. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "op_harpooner",
+  "out": "operators/harpooner.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Full body view of a lean deep sea hunter operative in dark matte navy wetsuit armor with brass fittings, half-face breathing mask, short wet hair, holding a long heavy harpoon gun with a steel cable coil on the back, three-quarter view facing toward the right side of the image, heroic and determined. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "cls_harpooner",
+  "out": "classes/harpooner.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Cinematic character key art, waist-up portrait of a lean deep sea hunter operative in dark matte navy wetsuit armor with brass fittings, half-face breathing mask, short wet hair, holding a long heavy harpoon gun with a steel cable coil on the back, three-quarter view, looking past the viewer. Background: dark ruined spaceship interior with haze and one strong accent light. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, hard rim light, high contrast, rich detail.",
+  "seed": 21
+ },
+ {
+  "id": "op_chronoshooter",
+  "out": "operators/chronoshooter.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Full body view of a sharp gunslinger operative in a worn white and dark grey long coat over light armor, a faint ghost afterimage of the raised arm, goggles on the forehead, holding a large antique futuristic revolver with a round clock dial in its cylinder, three-quarter view facing toward the right side of the image, heroic and determined. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "cls_chronoshooter",
+  "out": "classes/chronoshooter.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Cinematic character key art, waist-up portrait of a sharp gunslinger operative in a worn white and dark grey long coat over light armor, a faint ghost afterimage of the raised arm, goggles on the forehead, holding a large antique futuristic revolver with a round clock dial in its cylinder, three-quarter view, looking past the viewer. Background: dark ruined spaceship interior with haze and one strong accent light. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, hard rim light, high contrast, rich detail.",
+  "seed": 21
+ },
+ {
+  "id": "op_bathynaut",
+  "out": "operators/bathynaut.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Full body view of a huge soldier in a massive brass and black deep sea pressure exosuit, round multi-window helmet with warm light inside, one giant anchor-shaped hammer resting on the shoulder, three-quarter view facing toward the right side of the image, heroic and determined. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "cls_bathynaut",
+  "out": "classes/bathynaut.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Cinematic character key art, waist-up portrait of a huge soldier in a massive brass and black deep sea pressure exosuit, round multi-window helmet with warm light inside, one giant anchor-shaped hammer resting on the shoulder, three-quarter view, looking past the viewer. Background: dark ruined spaceship interior with haze and one strong accent light. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, hard rim light, high contrast, rich detail.",
+  "seed": 21
+ },
+ {
+  "id": "op_shift_warden",
+  "out": "operators/shift_warden.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Full body view of a towering guard in monumental white ceramic power armor, scratched and repaired with gold lines, holding an enormous rectangular tower shield with a slow red light in its centre, three-quarter view facing toward the right side of the image, heroic and determined. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "cls_shift_warden",
+  "out": "classes/shift_warden.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Cinematic character key art, waist-up portrait of a towering guard in monumental white ceramic power armor, scratched and repaired with gold lines, holding an enormous rectangular tower shield with a slow red light in its centre, three-quarter view, looking past the viewer. Background: dark ruined spaceship interior with haze and one strong accent light. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, hard rim light, high contrast, rich detail.",
+  "seed": 21
+ },
+ {
+  "id": "op_abyssal_breeder",
+  "out": "operators/abyssal_breeder.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Full body front view of a pale bald man, his face clearly visible, a biologist technomage in a dark long rubber coat with glass tanks behind the shoulders holding small luminous deep sea creatures, a pale squid-like creature wrapped around the raised arm, three-quarter view facing toward the right side of the image, heroic and determined. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 33
+ },
+ {
+  "id": "cls_abyssal_breeder",
+  "out": "classes/abyssal_breeder.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Cinematic character key art, waist-up portrait of a biologist technomage in a dark long rubber coat with glass tanks on the back holding small luminous deep sea creatures, a pale squid-like creature wrapped around the raised arm, bald head with pale tattoo dots, three-quarter view, looking past the viewer. Background: dark ruined spaceship interior with haze and one strong accent light. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, hard rim light, high contrast, rich detail.",
+  "seed": 21
+ },
+ {
+  "id": "op_clockmaker",
+  "out": "operators/clockmaker.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Full body view of an elderly elegant technomage in a dark teal waistcoat with brass mechanical fingers, several magnifying lenses over one eye, small clockwork drones flying around, holding a giant brass winding key like a staff, three-quarter view facing toward the right side of the image, heroic and determined. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "cls_clockmaker",
+  "out": "classes/clockmaker.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Cinematic character key art, waist-up portrait of an elderly elegant man with swept-back white hair and brass goggles, a technomage in a dark teal waistcoat with brass mechanical fingers, small clockwork drones flying around, holding a giant brass winding key like a staff, three-quarter view, looking past the viewer. Background: dark ruined spaceship interior with haze and one strong accent light. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, hard rim light, high contrast, rich detail.",
+  "seed": 33
+ },
+ {
+  "id": "op_drowned",
+  "out": "operators/drowned.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Full body view of a pale drowned hunter in torn black sailor robes and bone armor dripping water, long wet black hair covering half the face, eyes with cold violet light, holding a long curved boat hook, three-quarter view facing toward the right side of the image, heroic and determined. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 7
+ },
+ {
+  "id": "cls_drowned",
+  "out": "classes/drowned.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Cinematic character key art, waist-up portrait of a pale drowned hunter in torn black sailor robes and bone armor dripping water, long wet black hair covering half the face, eyes with cold violet light, holding a long curved boat hook, three-quarter view, looking past the viewer. Background: dark ruined spaceship interior with haze and one strong accent light. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, hard rim light, high contrast, rich detail.",
+  "seed": 21
+ },
+ {
+  "id": "op_reoffender",
+  "out": "operators/reoffender.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Full body view of a scarred Black man with very dark brown skin and very short curly white hair, his face clearly visible, a hunter in ragged dark violet robes with many old wounds glowing with thin violet light, holding a curved knife made of violet glass, three-quarter view facing toward the right side of the image, heroic and determined. Painterly semi-realistic science fiction horror video game character illustration, worn metal and cracked composite materials, strong readable silhouette, dramatic low-key lighting with a hard cold rim light on both edges and deep shadows, rich material detail. The whole figure is visible from head to toe with margin around it, isolated on a plain flat uniform chroma key green screen background, no floor, no shadow, no green light on the subject.",
+  "seed": 41
+ },
+ {
+  "id": "cls_reoffender",
+  "out": "classes/reoffender.png",
+  "w": 832,
+  "h": 1024,
+  "prompt": "Cinematic character key art, waist-up portrait of a scarred dark-skinned man with short white hair, a hunter in ragged dark violet robes with many old wounds glowing with thin violet light, several faint ghost copies of the same person behind the shoulders, holding a curved knife made of violet glass, three-quarter view, looking past the viewer. Background: dark ruined spaceship interior with haze and one strong accent light. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, hard rim light, high contrast, rich detail.",
+  "seed": 33
+ },
+ {
+  "id": "wpn_harpoon_gun",
+  "out": "weapons/harpoon_gun.png",
+  "w": 640,
+  "h": 640,
+  "prompt": "A long heavy brass and black harpoon gun with a coil of steel cable. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "wpn_yesterday_revolver",
+  "out": "weapons/yesterday_revolver.png",
+  "w": 640,
+  "h": 640,
+  "prompt": "A large antique futuristic revolver with a round clock dial instead of a cylinder, faint ghost duplicate of itself beside it. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "wpn_anchor_hammer",
+  "out": "weapons/anchor_hammer.png",
+  "w": 640,
+  "h": 640,
+  "prompt": "A giant war hammer made from an old iron ship anchor with glowing orange heat veins. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "wpn_shift_bulwark",
+  "out": "weapons/shift_bulwark.png",
+  "w": 640,
+  "h": 640,
+  "prompt": "A monumental white ceramic tower shield with gold repaired cracks and a red lamp in the centre. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "wpn_spore_sac",
+  "out": "weapons/spore_sac.png",
+  "w": 640,
+  "h": 640,
+  "prompt": "A gauntlet with a translucent organic sac full of luminous turquoise spores and glass tubes. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "wpn_winding_key",
+  "out": "weapons/winding_key.png",
+  "w": 640,
+  "h": 640,
+  "prompt": "A huge ornate brass winding key with tiny gears and electric blue sparks. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "wpn_boat_hook",
+  "out": "weapons/boat_hook.png",
+  "w": 640,
+  "h": 640,
+  "prompt": "A long curved black boat hook dripping water with violet light on its edge. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "wpn_borrowed_knife",
+  "out": "weapons/borrowed_knife.png",
+  "w": 640,
+  "h": 640,
+  "prompt": "A curved ritual knife made of cracked violet glass with several faint ghost copies of itself. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_pressure_gauge",
+  "out": "implants/pressure_gauge.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "An old brass pressure gauge without numbers, needle in the red zone, cracked glass, water drops. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_ballast_tank",
+  "out": "implants/ballast_tank.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A small dark steel ballast tank with a valve wheel, water leaking and freezing in the air. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_abyssal_heart",
+  "out": "implants/abyssal_heart.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A pale luminous deep sea organ like a heart inside a glass and brass cage, cyan glow. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_pocket_watch",
+  "out": "implants/pocket_watch.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "An open silver pocket watch without numbers whose hands are blurred, faint copies of itself. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_loop_recorder",
+  "out": "implants/loop_recorder.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A small magnetic tape recorder with the tape forming an endless loop in the air, red light. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "imp_spare_hour",
+  "out": "implants/spare_hour.png",
+  "w": 512,
+  "h": 512,
+  "prompt": "A small hourglass with glowing white sand flowing upward. Painterly semi-realistic science fiction game item illustration, centered single object, dramatic rim light, dark moody vignette background, rich material detail.",
+  "seed": 7
+ },
+ {
+  "id": "npc_returned_diver",
+  "out": "npcs/returned_diver.png",
+  "w": 704,
+  "h": 704,
+  "prompt": "Close-up head and shoulders character portrait of an exhausted old diver inside a round brass helmet with the window open, wet grey beard, wide unfocused eyes, pale cyan light. Dark background. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, rich detail.",
+  "seed": 7
+ },
+ {
+  "id": "npc_canteen_cook",
+  "out": "npcs/canteen_cook.png",
+  "w": 704,
+  "h": 704,
+  "prompt": "Close-up head and shoulders character portrait of a friendly middle-aged canteen cook in a white uniform with a coffee pot, warm smile, tired eyes, clean white station behind out of focus, thin red light on one side. Dark background. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, rich detail.",
+  "seed": 7
+ },
+ {
+  "id": "npc_dock_officer",
+  "out": "npcs/dock_officer.png",
+  "w": 704,
+  "h": 704,
+  "prompt": "Close-up head and shoulders character portrait of a young dock control officer with big radio headphones, amber desk lamp light on the face, kind worried expression, dark booth. Dark background. Painterly semi-realistic science fiction horror illustration, dramatic low-key lighting, rich detail.",
+  "seed": 7
+ },
+ {
+  "id": "events_flooded_mess",
+  "out": "events/flooded_mess.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A flooded canteen of an undersea station, black water up to the tables, plates and chairs floating, all the plates set for dinner, one lamp still on. Deep black-teal underwater palette with pale cyan bioluminescent light. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 13
+ },
+ {
+  "id": "events_listening_booth",
+  "out": "events/listening_booth.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A small round acoustic listening room under the sea, dozens of old reel tape recorders spinning, headphones hanging from the ceiling, a big window to the black ocean. Deep black-teal underwater palette with pale cyan bioluminescent light. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 13
+ },
+ {
+  "id": "events_decompression_chamber",
+  "out": "events/decompression_chamber.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "Interior of a cylindrical decompression chamber with two benches, a round window in the door with a hand print in condensation, a valve wheel, dim lamp. Deep black-teal underwater palette with pale cyan bioluminescent light. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 13
+ },
+ {
+  "id": "events_returned_diver",
+  "out": "events/returned_diver.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "An old diver in a heavy brass suit sitting alone on the edge of a moon pool, legs in the black water, helmet beside, steam, seen from the side. Deep black-teal underwater palette with pale cyan bioluminescent light. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 13
+ },
+ {
+  "id": "events_whale_fall",
+  "out": "events/whale_fall.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "The gigantic skeleton of a leviathan resting on the sea floor covered with soft luminous flowers and small pale creatures, serene and sacred. Deep black-teal underwater palette with pale cyan bioluminescent light. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 13
+ },
+ {
+  "id": "events_the_microphone",
+  "out": "events/the_microphone.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A huge old steel microphone the size of a tower hanging from an endless cable just above the bottom of an ocean trench, covered in coral, a small diver standing in front of it. Deep black-teal underwater palette with pale cyan bioluminescent light. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 13
+ },
+ {
+  "id": "events_light_nest",
+  "out": "events/light_nest.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "An underwater cave whose walls are covered with thousands of small pale glowing eggs, a warm light in the centre, a diver silhouette. Deep black-teal underwater palette with pale cyan bioluminescent light. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 13
+ },
+ {
+  "id": "events_lost_submarine",
+  "out": "events/lost_submarine.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A wrecked submarine lying on its side at the bottom of the sea with all its portholes lit with warm light, shadows of people inside having a party. Deep black-teal underwater palette with pale cyan bioluminescent light. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 13
+ },
+ {
+  "id": "events_canteen_coffee",
+  "out": "events/canteen_coffee.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A bright clean space station canteen at night, one steaming cup of coffee on a white counter, crew silhouettes chatting in the background, a round wall clock without numbers. Clean cold white and pale steel palette with one alarm red accent. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 13
+ },
+ {
+  "id": "events_arrival_log",
+  "out": "events/arrival_log.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A clean white reception desk of a space station with a big open paper logbook under a lamp, a pen still rolling, empty hall behind. Clean cold white and pale steel palette with one alarm red accent. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 13
+ },
+ {
+  "id": "events_card_game",
+  "out": "events/card_game.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "Four crew members of a space station sitting around a table playing cards, one empty chair with cards already dealt, warm lamp above, faces in shadow. Clean cold white and pale steel palette with one alarm red accent. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 13
+ },
+ {
+  "id": "events_night_ward",
+  "out": "events/night_ward.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A clean infirmary at night with a row of white beds behind glass, all the beds empty except the last one with an armored figure lying in it. Clean cold white and pale steel palette with one alarm red accent. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 13
+ },
+ {
+  "id": "events_same_corridor",
+  "out": "events/same_corridor.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A white corridor with a small red stain on the wall, and at the end of it the same corridor with two stains, and beyond it again with three, infinite repetition. Clean cold white and pale steel palette with one alarm red accent. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 13
+ },
+ {
+  "id": "events_your_locker",
+  "out": "events/your_locker.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "A row of white crew lockers, one of them open with warm light inside, containing an old damaged helmet and a photograph. Clean cold white and pale steel palette with one alarm red accent. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 13
+ },
+ {
+  "id": "events_dock_control_before",
+  "out": "events/dock_control_before.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "Interior of a clean white space station control room high above a planet, a young officer with headphones seen from behind at a desk with glowing radar screens, a wide window showing black outer space full of stars and one small spaceship approaching the docking arm, a warm desk lamp, a red emergency light on the wall. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 41
+ },
+ {
+  "id": "events_frozen_blast",
+  "out": "events/frozen_blast.png",
+  "w": 1280,
+  "h": 720,
+  "prompt": "An explosion frozen in time inside a white laboratory, shards of glass, fire and people silhouettes suspended motionless in mid air, a narrow walkable path through it. Clean cold white and pale steel palette with one alarm red accent. Painterly semi-realistic science fiction horror concept art for a video game, cinematic wide composition, single dominant light source, volumetric haze, high contrast, rich detail, no text, no letters.",
+  "seed": 13
+ },
+ {
+  "id": "card_HARPOON_SHOT",
+  "out": "cards/harpoon_shot.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A steel harpoon with a cable shooting through dark water, trail of bubbles. cold white muzzle light, dark navy and gunmetal. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_DEPTH_CHARGE",
+  "out": "cards/depth_charge.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Cylindrical depth charges sinking and exploding in a sphere of pressure around dark shapes underwater. cold white muzzle light, dark navy and gunmetal. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_CABLE_SNAP",
+  "out": "cards/cable_snap.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A thick steel cable snapping like a whip, sparks and metal splinters. cold white muzzle light, dark navy and gunmetal. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_BALLAST_PLATING",
+  "out": "cards/ballast_plating.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Heavy brass ballast plates locking over an armored chest, water streaming off. burning orange plasma light, soot black. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_BOILING_VENT",
+  "out": "cards/boiling_vent.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A black volcanic underwater chimney erupting superheated orange fluid. burning orange plasma light, soot black. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_CRUSH_DEPTH",
+  "out": "cards/crush_depth.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A metal hull being crushed inward into a crumpled ball by invisible pressure, rivets flying. burning orange plasma light, soot black. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_SPORE_BLADDER",
+  "out": "cards/spore_bladder.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A translucent organic sac bursting and releasing luminous spores that eat through metal. turquoise electronic light, dark teal. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_BATHYAL_BUOY",
+  "out": "cards/bathyal_buoy.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A round glass and brass buoy drone floating with sonar rings expanding from it. turquoise electronic light, dark teal. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_SONAR_PING",
+  "out": "cards/sonar_ping.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Concentric rings of light from a sonar pulse revealing hidden monsters in the dark. turquoise electronic light, dark teal. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_DROWNING_GRASP",
+  "out": "cards/drowning_grasp.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A pair of pale wet spectral hands closing around an armored throat. violet void light, black. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_BLACK_TIDE",
+  "out": "cards/black_tide.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A colossal wave of black water with violet light inside flooding a corridor. violet void light, black. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_YIELD_TO_DEPTH",
+  "out": "cards/yield_to_depth.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A diver letting go and falling backwards calmly into a black abyss, arms open. violet void light, black. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_DECOMPRESSION",
+  "out": "cards/decompression.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A valve wheel releasing a jet of white steam and water in a cramped chamber. neutral cool white utility light, olive and slate. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_EMERGENCY_ASCENT",
+  "out": "cards/emergency_ascent.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A diver shooting upward toward a small circle of light, bubbles all around. neutral cool white utility light, olive and slate. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_MALWARE_WATER",
+  "out": "cards/malware_water.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Water rising inside a sealed helmet up to the eyes, seen from inside, red warning light. neutral cool white utility light, olive and slate. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_DEJA_VU_SHOT",
+  "out": "cards/deja_vu_shot.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A revolver shot with two identical bullets, the second one a ghostly copy of the first one a moment later. cold white muzzle light, dark navy and gunmetal. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_HEAD_START",
+  "out": "cards/head_start.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An operative striking before the opponent, motion trail showing the blow landed before it started. cold white muzzle light, dark navy and gunmetal. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_LAST_SECOND",
+  "out": "cards/last_second.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A bullet stopped in front of a cracked visor, frozen shards of glass, a clock hand made of light. cold white muzzle light, dark navy and gunmetal. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_YESTERDAY_SHIELD",
+  "out": "cards/yesterday_shield.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A glowing energy shield with an older fainter copy of the same shield behind it. burning orange plasma light, soot black. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_STANDING_ORDER",
+  "out": "cards/standing_order.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A giant armored guard standing motionless in a doorway, rows of ghost copies of the same guard behind. burning orange plasma light, soot black. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_LOOPED_FIRE",
+  "out": "cards/looped_fire.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "Flames that burn in a closed ring loop in the air, repeating the same shape. burning orange plasma light, soot black. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_SCHEDULED_TASK",
+  "out": "cards/scheduled_task.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A swarm of tiny machines working in perfect rows on a mechanical timer. turquoise electronic light, dark teal. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_CLOCKWORK_DRONE",
+  "out": "cards/clockwork_drone.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A small brass clockwork flying drone with a winding key on its back and a turquoise eye. turquoise electronic light, dark teal. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_ROLLBACK",
+  "out": "cards/rollback.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A wounded armored hand whose cracks are closing in reverse, shards flying back into place. turquoise electronic light, dark teal. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_WOUND_TO_COME",
+  "out": "cards/wound_to_come.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A violet cut of light appearing on armor before the blade arrives. violet void light, black. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_DEBT_TO_TOMORROW",
+  "out": "cards/debt_to_tomorrow.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A hand made of ash giving a violet glowing coin to a living hand. violet void light, black. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_STOLEN_HOUR",
+  "out": "cards/stolen_hour.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A clock face shattering while violet tendrils pull its hands away. violet void light, black. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_RECALL",
+  "out": "cards/recall.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "A faded photograph becoming solid and coming out of the picture as a real object in a hand. neutral cool white utility light, olive and slate. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_REHEARSAL",
+  "out": "cards/rehearsal.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "An armored figure practicing a stance surrounded by faint transparent copies of the next movements. neutral cool white utility light, olive and slate. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ },
+ {
+  "id": "card_MALWARE_DEJA_VU",
+  "out": "cards/malware_deja_vu.png",
+  "w": 640,
+  "h": 512,
+  "prompt": "The same frightened face repeated on a wall of broken monitors, red glitch light. neutral cool white utility light, olive and slate. Painterly semi-realistic science fiction illustration, full bleed scene, deteriorated industrial science fiction with a hint of cosmic horror, strong readable silhouette, single dominant light source, volumetric haze, cinematic contrast, dark background with one saturated accent color, no text, no letters, no frame.",
+  "seed": 7
+ }
+]

@@ -18,7 +18,7 @@ export const CORRUPTION_LEVELS: CorruptionModifier[] = [
   {
     level: 0,
     name: 'Nivel 0: Protocolo Estándar',
-    description: 'Parámetros reglamentarios sin alteraciones en los sensores ni en la hostilidad de la estación.',
+    description: 'La estación tal como es: pensada para que casi nadie vuelva sin lo que se instala en el laboratorio. Los demás niveles se suman a este.',
     shardMultiplier: 1.0
   },
   {

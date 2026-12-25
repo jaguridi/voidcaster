@@ -12,6 +12,8 @@ import * as path from 'node:path';
 import { ART_INDEX } from '../src/art/artIndex';
 import { cardArt, classArt, enemyArt, enemyCutout, eventScene, implantArt, npcArt, operatorCutout, scene, sectorBackdrop, weaponArt } from '../src/art/artPaths';
 import { CARD_DATABASE } from '../src/data/cards';
+import { STORIES } from '../src/data/stories';
+import { SUBCLASSES } from '../src/data/subclasses';
 import { CHARACTER_CLASSES } from '../src/data/classes';
 import { ENEMY_DATABASE } from '../src/data/enemies';
 import { STORY_EVENTS } from '../src/data/events';
@@ -36,13 +38,13 @@ const events = Object.values(STORY_EVENTS);
 const groups: Record<string, Array<[string, boolean]>> = {
   cartas: Object.keys(CARD_DATABASE).map(id => [id, painted(cardArt(id))]),
   enemigos: Object.keys(ENEMY_DATABASE).map(id => [id, painted(enemyArt(id)) && !!enemyCutout(id)]),
-  operadores: CHARACTER_CLASSES.map(c => [c.id, painted(classArt(c.avatarImage)) && !!operatorCutout(c.avatarImage)]),
+  operadores: [...CHARACTER_CLASSES, ...SUBCLASSES].map(c => [c.id, painted(classArt(c.avatarImage)) && !!operatorCutout(c.avatarImage)]),
   eventos: [...new Set(events.map(e => e.image))].map(id => [id, painted(eventScene(id))]),
   personajes: [...new Set(events.filter(e => e.speakerName).map(e => e.speakerAvatarId ?? 'ai_core'))].map(id => [id, painted(npcArt(id))]),
   implantes: Object.keys(IMPLANTS_DATABASE).map(id => [id, painted(implantArt(id))]),
   armas: Object.keys(WEAPONS).map(id => [id, painted(weaponArt(id))]),
-  sectores: [1, 2, 3].map(id => [`sector_${id}`, painted(sectorBackdrop(id))]),
-  escenas: ['title', 'map_1', 'map_2', 'map_3', 'rest', 'forge', 'victory', 'defeat', 'levelup', 'pact'].map(id => [id, painted(scene(id))])
+  sectores: STORIES.flatMap(s => s.sectors).map(id => [`sector_${id}`, painted(sectorBackdrop(id))]),
+  escenas: [...new Set(['title', 'rest', 'forge', 'victory', 'defeat', 'levelup', 'pact', 'lab', ...STORIES.flatMap(s => [s.scene, s.victoryScene, ...s.sectors.map(id => `map_${id}`)])])].map(id => [id, painted(scene(id))])
 };
 
 console.log('VOIDCASTER — cobertura del arte pintado');

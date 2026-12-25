@@ -1,4 +1,8 @@
 import type { ActiveRunSaveData, Card } from '../types/game';
+import { PROLOGUE_SECTOR_ID } from '../data/prologue';
+import { STORIES } from '../data/stories';
+
+const SECTOR_IDS = [PROLOGUE_SECTOR_ID, ...STORIES.flatMap(s => s.sectors)];
 
 const finite = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const cards = (x: unknown): x is Card[] => Array.isArray(x) && x.length <= 1024 && x.every(c => c && typeof c.id === 'string' && typeof c.baseId === 'string' && typeof c.name === 'string' && finite(c.energyCost));
@@ -8,7 +12,7 @@ export function parseRunSave(raw: string): ActiveRunSaveData {
   if (!s || s.version !== 2 || !s.selectedClass?.weapon || s.selectedClass.id !== s.classId ||
       !['SECTOR_MAP', 'COMBAT', 'EVENT', 'MERCHANT', 'REST', 'REWARD', 'LEVEL_UP'].includes(s.screen) ||
       !finite(s.seed) || !finite(s.playerHp) || !finite(s.playerMaxHp) || s.playerMaxHp <= 0 ||
-      !finite(s.credits) || ![0, 1, 2, 3].includes(s.sectorId) || !Number.isInteger(s.floor) || s.floor < 1 || s.floor > 6 ||
+      !finite(s.credits) || !SECTOR_IDS.includes(s.sectorId) || !Number.isInteger(s.floor) || s.floor < 1 || s.floor > 6 ||
       !cards(s.deck) || !Array.isArray(s.implants) || !Array.isArray(s.talents) || !Array.isArray(s.floorChoices) || !s.stats) {
     throw new Error('El guardado está incompleto o utiliza un formato incompatible. Se conserva el archivo original.');
   }

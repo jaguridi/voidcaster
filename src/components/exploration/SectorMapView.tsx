@@ -2,7 +2,8 @@ import React from 'react';
 import { BatteryCharging, Check, ChevronRight, Flame, Hammer, Lock, Orbit, Radio, Skull, Swords, TriangleAlert } from 'lucide-react';
 import { useGame } from '../../engine/GameContext';
 import type { NodeType, SectorNode } from '../../types/game';
-import { canLeaveFloor, generateFloorChoices, sectorById } from '../../data/sectors';
+import { canLeaveFloor, generateFloorChoices, sectorById, sectorPlace } from '../../data/sectors';
+import { sectorPosition, storyOfSector } from '../../data/stories';
 import { DESCENT_HINT, PROLOGUE_STOPS, dockLine, isPrologue } from '../../data/prologue';
 import { getEncounter } from '../../data/encounters';
 import { ENEMY_DATABASE } from '../../data/enemies';
@@ -44,6 +45,8 @@ export const SectorMapView: React.FC = () => {
   const done = floorChoices.some(n => n.isCompleted);
   const mayLeave = canLeaveFloor(currentSectorId, floorChoices);
   const firstDescent = currentSectorId === 1 && currentFloor === 1 && !done && storyFlags.dockVoice !== undefined;
+  const place = sectorPosition(currentSectorId), story = storyOfSector(currentSectorId);
+  const briefing = !dock && story.dynamics.length > 0 && place.index === 1 && currentFloor === 1 && !done;
   const left = floorChoices.filter(n => !n.isCompleted && !n.isLocked);
   const groups = floorChoices.map(n => n.exclusiveGroup).filter(Boolean);
   const exclusive = groups.length > new Set(groups).size;
@@ -61,7 +64,7 @@ export const SectorMapView: React.FC = () => {
   return (
     <main className="screen map">
       <Scene name={`map_${currentSectorId}`} sector={currentSectorId} shade="center" />
-      <RunBar title={sector.name.replace(/^Sector [IVX]+: /, '')} subtitle={dock ? `Prólogo, etapa ${currentFloor} de ${sector.totalFloors}` : `Sector ${currentSectorId} de 3, planta ${currentFloor} de 6`} />
+      <RunBar title={sectorPlace(currentSectorId)} subtitle={dock ? `Prólogo, etapa ${currentFloor} de ${sector.totalFloors}` : `Sector ${place.index} de ${place.total}, planta ${currentFloor} de 6`} />
 
       <ol className="route" aria-label="Ruta del sector">
         {route.map(({ floor, types }, i) => (
@@ -75,6 +78,7 @@ export const SectorMapView: React.FC = () => {
 
       {dock && <DockVoice key={`${currentFloor}-${mayLeave}`} {...dockLine(currentFloor, mayLeave)} />}
       {firstDescent && <DockVoice hint={DESCENT_HINT} />}
+      {briefing && <aside className="brief" style={{ '--s': story.color } as React.CSSProperties} aria-label={`Reglas de ${story.name}`}>{story.dynamics.map(d => <p key={d.name}><b>{d.name}.</b> {d.text}</p>)}</aside>}
 
       <section className={`nodes n-${floorChoices.length + (pactChoices.length ? 1 : 0)}`} aria-label={`Destinos de la planta ${currentFloor}`}>
         {floorChoices.map((node, i) => {
@@ -93,7 +97,7 @@ export const SectorMapView: React.FC = () => {
         })}
         {pactChoices.length > 0 && (
           <button className="node k-pact rise" style={{ '--i': floorChoices.length } as React.CSSProperties} onClick={() => setPactOpen(true)}>
-            <div className="node-art"><ArtImage sources={[...(scene('pact') ? [scene('pact')!] : []), ...sectorBackdrop(3)]} alt="" lazy={false} className="node-bg" /></div>
+            <div className="node-art"><ArtImage sources={[...(scene('pact') ? [scene('pact')!] : []), ...sectorBackdrop(currentSectorId)]} alt="" lazy={false} className="node-bg" /></div>
             <span className="node-kind"><Orbit />Opcional</span>
             <span className="node-text"><strong>Transmisión sin origen</strong><span>Algo ofrece tecnología prohibida. Tiene un coste permanente.</span></span>
           </button>

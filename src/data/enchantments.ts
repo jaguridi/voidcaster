@@ -16,11 +16,13 @@ import {
   CardKeyword,
   EnchantmentDefinition,
   EnchantmentId,
+  ExpansionId,
   StatusEffectState
 } from '../types/game';
 import { Rng } from '../engine/rng';
 import { CARD_DATABASE, ENCHANTMENT_LABEL, cloneDeployable, createCardInstance, describeCard } from './cards';
 import { pickCardByAffinity } from './rewards';
+import { inPool } from './stories';
 
 /** Forge prices (SPEC-v4 §1); the ×1.3 corruption surcharge is applied by the UI/context. */
 export const ENCHANT_PRICE = 50;
@@ -250,10 +252,10 @@ export function rollEnchantmentOffers(rng: Rng, card: Card, count: number = 3): 
  * affinity exactly like a reward roll. Never MALWARE; level and enchantment are
  * not carried over (SPEC-v4 §1).
  */
-export function transformCard(rng: Rng, card: Card, classId: string): Card {
+export function transformCard(rng: Rng, card: Card, classId: string, expansions: ExpansionId[] = []): Card {
   const pool = Object.keys(CARD_DATABASE)
     .map(baseId => CARD_DATABASE[baseId])
-    .filter(candidate => candidate.type !== 'MALWARE' && candidate.baseId !== card.baseId);
+    .filter(candidate => candidate.type !== 'MALWARE' && candidate.baseId !== card.baseId && inPool(candidate, expansions));
 
   const sameRarity = pool.filter(candidate => candidate.rarity === card.rarity);
   const candidates = sameRarity.length > 0 ? sameRarity : pool;

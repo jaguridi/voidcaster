@@ -44,13 +44,15 @@ import { blockedReason, visibleOptions } from '../data/eventText';
 import { createCardInstance, upgradeCard, reserveCardInstanceIds } from '../data/cards';
 import { IMPLANTS_DATABASE } from '../data/implants';
 import { STORY_EVENTS } from '../data/events';
-import { SECTORS, canLeaveFloor, generateFloorChoices } from '../data/sectors';
+import { canLeaveFloor, generateFloorChoices } from '../data/sectors';
+import { StoryId, combatRulesFor, isFinalEncounter, nextSectorId, runExpansions, storyById, storyOfSector } from '../data/stories';
+import { resolveClass, subclassById } from '../data/subclasses';
 import { LOAN_CARDS, PROLOGUE_FLOORS, PROLOGUE_SECTOR_ID, isPrologue, prologueOpening } from '../data/prologue';
-import { CORRUPTION_LEVELS, CORRUPTION_MALWARE_LEVEL } from '../data/corruption';
 import {
   getEncounter,
   instantiateEncounter,
   getEncounterRewards,
+  enemyFactors,
   resolveEncounterVariant
 } from '../data/encounters';
 import {
@@ -71,11 +73,13 @@ import { Rng, createRng, hashSeed, randomRunSeed } from './rng';
 import { SoundFX } from '../audio/SoundFX';
 import { getExposure, pactOffers as rollPacts, Resonance } from '../data/resonances';
 import { setPreferences } from './preferences';
+import { META_STORAGE_KEY, expansionsUnlocked, loadMetaState } from './metaProgress';
 import { recordRun } from './runHistory';
 import { parseRunSave } from './saveValidation';
-import { META_UPGRADES_DATABASE } from '../data/metaUpgrades';
+import { LabLevels, META_UPGRADES_DATABASE, labBonuses, upgradeCost } from '../data/metaUpgrades';
+import { START_CREDITS, ShardReport, equipClass, lastBreathHp, openingOffers, openingXp, overclockWeapon, shardReport, startingDeck, startingImplants } from './runRules';
 
-interface RunStart { prologue?: boolean; flags?: StoryFlags }
+interface RunStart { prologue?: boolean; flags?: StoryFlags; story?: StoryId; subclass?: string | null }
 
 interface GameContextType {
   screen: GameScreen;
@@ -145,7 +149,14 @@ interface GameContextType {
   // Run Stats & Meta
   stats: RunStatistics;
   metaState: MetaProgressionState;
-  buyMetaUpgrade: (upgradeId: string, cost: number) => boolean;
+  buyMetaUpgrade: (upgradeId: string) => boolean;
+  /** What the run that just ended left behind. */
+  lastShards: ShardReport | null;
+  /** True while choosing what the laboratory offers before setting out. */
+  isOpening: boolean;
+  /** Card rewards this run may still swap for others. */
+  rerollsLeft: number;
+  rerollCardReward: () => void;
 
   // Auto-Save / Resume
   hasSavedRun: boolean;
@@ -191,7 +202,6 @@ interface GameContextType {
   buyWeaponInShop: (weaponId: string) => boolean;
 }
 
-const META_STORAGE_KEY = 'voidcaster_meta_state_v1';
 const SAVE_RUN_STORAGE_KEY = 'voidcaster_saved_run_v2';
 const LEGACY_SAVE_RUN_STORAGE_KEY = 'voidcaster_saved_run_v1';
 const REST_HEAL_FRACTION = 0.3;
@@ -218,12 +228,6 @@ const DEFAULT_WEAPON_COST = 90;
 /** Every forge price is multiplied by 1.3 from this corruption level up. */
 const PRICE_SURCHARGE_LEVEL = 3;
 const PRICE_SURCHARGE = 1.3;
-
-const initialMetaState: MetaProgressionState = {
-  voidShards: 50, // Starting bonus for early experimentation
-  totalShardsEarned: 50,
-  upgrades: {}
-};
 
 const emptyStats = (startingCredits: number): RunStatistics => ({
   damageDealt: 0,
@@ -290,14 +294,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isMuted, setIsMuted] = useState<boolean>(() => SoundFX.getMuted());
 
   // Meta-Progression
-  const [metaState, setMetaState] = useState<MetaProgressionState>(() => {
-    try {
-      const saved = localStorage.getItem(META_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : initialMetaState;
-    } catch {
-      return initialMetaState;
-    }
-  });
+  const [metaState, setMetaState] = useState<MetaProgressionState>(loadMetaState);
 
   // Saved Run (v1 saves are dropped on load)
   const [saveWarning, setSaveWarning] = useState<string | null>(null);
@@ -350,6 +347,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const combatRewardsRef = useRef<{ credits: number; xp: number } | null>(null);
   const metaStateRef = useRef(metaState);
   useEffect(() => { metaStateRef.current = metaState; }, [metaState]);
+  const [lastShards, setLastShards] = useState<ShardReport | null>(null);
+  /** Laboratory levels this run left with. */
+  const labRef = useRef<LabLevels>({});
+  const lastBreathUsedRef = useRef(false);
+  const [rerollsUsed, setRerollsUsed] = useState(0);
+  const rerollsUsedRef = useRef(0);
+  const markRerolls = (used: number) => { rerollsUsedRef.current = used; setRerollsUsed(used); };
+  /** Expansion content this run may find in rewards, shops and talents. */
+  const poolExpansions = (sectorId: number = sectorIdRef.current) =>
+    runExpansions(sectorId, subclassById(selectedClassRef.current?.subclass)?.expansion);
 
   useEffect(() => { selectedClassRef.current = selectedClass; }, [selectedClass]);
   useEffect(() => { deckRef.current = deck; }, [deck]);
@@ -504,7 +511,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         stats: overrides?.stats ?? statsRef.current,
         // v4: refs are always updated before persisting, so the defaults are current.
         storyFlags: overrides?.storyFlags ?? storyFlagsRef.current,
-        alert: overrides?.alert ?? alertRef.current
+        alert: overrides?.alert ?? alertRef.current,
+        lab: labRef.current,
+        rerollsUsed: rerollsUsedRef.current,
+        lastBreathUsed: lastBreathUsedRef.current
       };
       localStorage.setItem(SAVE_RUN_STORAGE_KEY, JSON.stringify(saveData));
       setSaveWarning(null);
@@ -524,12 +534,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const buyMetaUpgrade = (upgradeId: string, _cost: number): boolean => {
+  const buyMetaUpgrade = (upgradeId: string): boolean => {
     const upgrade = META_UPGRADES_DATABASE.find(u => u.id === upgradeId);
     const current = metaStateRef.current;
     const currentLvl = current.upgrades[upgradeId] || 0;
     if (!upgrade || currentLvl >= upgrade.maxLevel) return false;
-    const cost = Math.round(upgrade.cost * (1 + currentLvl * 0.75));
+    const cost = upgradeCost(upgrade, currentLvl);
     if (current.voidShards < cost) {
       SoundFX.errorBuzz();
       return false;
@@ -574,6 +584,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     engine = new CombatEngine({
       snapshot,
       voidExposure: getExposure(storyFlagsRef.current),
+      rules: isPrologue(sectorId) ? undefined : {
+        ...combatRulesFor(sectorId),
+        reinforcements: enemyFactors(sectorId, corruptionLevelRef.current, alertRef.current, enemies.some(e => e.isBoss))
+      },
+      reviveHp: isPrologue(sectorId) || lastBreathUsedRef.current ? 0 : lastBreathHp(labBonuses(labRef.current), playerMaxHpRef.current),
       characterClass: cls,
       deck: deckRef.current,
       enemies,
@@ -584,6 +599,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       rng: nodeRng(nodeId, 'combat', sectorId, floor),
       opening: isPrologue(sectorId) ? prologueOpening(cls.id, floor, deckRef.current) : undefined,
       onStateChange: newState => {
+        if (newState.revived) lastBreathUsedRef.current = true;
         setCombatState({ ...newState });
         setPlayerHp(newState.playerHp);
         playerHpRef.current = newState.playerHp;
@@ -740,6 +756,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     activeNodeIdRef.current = data.activeNodeId || null;
     runOverProcessedRef.current = false;
     hasRestActionTakenRef.current = data.restActionTaken ?? false;
+    // A run from before 4.0 already carries its bonuses; only a weapon bought later needs the level.
+    labRef.current = data.lab ?? { WEAPON_OVERCLOCK: metaStateRef.current.upgrades.WEAPON_OVERCLOCK ?? 0 };
+    lastBreathUsedRef.current = data.lastBreathUsed ?? false;
+    markRerolls(data.rerollsUsed ?? 0);
 
     SoundFX.click();
 
@@ -768,7 +788,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         nodeRng(data.activeNodeId, 'shop', data.sectorId, data.floor),
         cls.id,
         data.implants.map(i => i.id),
-        cls.weapon.id
+        cls.weapon.id,
+        poolExpansions(data.sectorId)
       );
       setShopInventory(inventory);
       shopInventoryRef.current = inventory;
@@ -789,33 +810,23 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const startRun = (classId: string, level: number = corruptionLevel, customSeed?: number, options: RunStart = {}) => {
-    const startSector = options.prologue ? PROLOGUE_SECTOR_ID : 1;
+    const story = storyById(expansionsUnlocked(metaStateRef.current) ? options.story ?? 'CORE' : 'CORE');
+    const startSector = options.prologue ? PROLOGUE_SECTOR_ID : story.sectors[0];
     const startFlags: StoryFlags = { ...options.flags };
     if (options.prologue) setPreferences({ tutorialSeen: false });
     combatEngineRef.current?.dispose();
     clearActiveRun();
-    const templateClass = CHARACTER_CLASSES.find(c => c.id === classId) || CHARACTER_CLASSES[0];
-    const chosenClass: CharacterClass = JSON.parse(JSON.stringify(templateClass));
+    labRef.current = { ...metaStateRef.current.upgrades };
+    lastBreathUsedRef.current = false;
+    markRerolls(0);
+    const lab = labBonuses(labRef.current);
+    const chosenClass = equipClass(resolveClass(classId, expansionsUnlocked(metaStateRef.current) ? options.subclass : null), lab);
 
     const runSeed = customSeed === undefined ? randomRunSeed() : customSeed >>> 0;
     setSeed(runSeed);
     seedRef.current = runSeed;
 
-    // Meta-Upgrade Bonuses
-    const hpBonus = (metaState.upgrades['HULL_REINFORCEMENT'] || 0) * 6;
-    const shieldBonus = (metaState.upgrades['SHIELD_CAPACITOR'] || 0) * 4;
-    const creditBonus = (metaState.upgrades['STARTING_CREDITS'] || 0) * 25;
-    const weaponOverclock = (metaState.upgrades['WEAPON_OVERCLOCK'] || 0) * 2;
-    const hasReserveCell = (metaState.upgrades['RESERVE_CELL'] || 0) > 0;
-
-    const finalMaxHp = chosenClass.maxHp + hpBonus;
-    chosenClass.maxHp = finalMaxHp;
-    chosenClass.startingShield = chosenClass.startingShield + shieldBonus;
-    chosenClass.weapon = {
-      ...chosenClass.weapon,
-      damage: chosenClass.weapon.damage ? chosenClass.weapon.damage + weaponOverclock : undefined,
-      shield: chosenClass.weapon.shield ? chosenClass.weapon.shield + weaponOverclock : undefined
-    };
+    const finalMaxHp = chosenClass.maxHp;
     setSelectedClass(chosenClass);
     selectedClassRef.current = chosenClass;
 
@@ -823,23 +834,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     playerHpRef.current = finalMaxHp;
     setPlayerMaxHp(finalMaxHp);
     playerMaxHpRef.current = finalMaxHp;
-    const startCredits = 45 + creditBonus;
+    const startCredits = START_CREDITS + lab.STARTING_CREDITS;
     setCredits(startCredits);
     creditsRef.current = startCredits;
 
-    const initialImplants: CyberwareImplant[] = [];
-    if (hasReserveCell) {
-      initialImplants.push({
-        id: 'RESERVE_CELL',
-        name: 'Célula de Reserva Cuántica',
-        description: `+${metaState.upgrades.RESERVE_CELL || 1} de Energía en el Turno 1 de cada combate.`,
-        value: metaState.upgrades.RESERVE_CELL || 1,
-        rarity: 'RARE',
-        icon: 'Zap',
-        trigger: 'TURN_START',
-        effectId: 'STARTING_ENERGY'
-      });
-    }
+    const initialImplants = startingImplants(lab);
     setImplants(initialImplants);
     implantsRef.current = initialImplants;
 
@@ -856,21 +855,27 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAlert(0);
     alertRef.current = 0;
 
+    // What the laboratory puts on the table before setting out. The dock lends its own things.
+    const startXp = options.prologue ? 0 : openingXp(lab);
+    const startLevel = getLevelForXp(startXp);
+    const offers = options.prologue ? { cards: [], implants: [] }
+      : openingOffers(runSeed, chosenClass, lab, runExpansions(startSector, subclassById(chosenClass.subclass)?.expansion));
+
     // Progression reset
-    setXp(0);
-    xpRef.current = 0;
-    setLevel(1);
-    levelRef.current = 1;
+    setXp(startXp);
+    xpRef.current = startXp;
+    setLevel(startLevel);
+    levelRef.current = startLevel;
     setTalents([]);
     talentsRef.current = [];
-    setPendingLevelUps(0);
-    pendingLevelUpsRef.current = 0;
+    setPendingLevelUps(startLevel - 1);
+    pendingLevelUpsRef.current = startLevel - 1;
     setTalentChoices([]);
     talentChoicesRef.current = [];
-    setCardRewardChoices([]);
-    cardRewardChoicesRef.current = [];
-    setImplantRewardChoices([]);
-    implantRewardChoicesRef.current = [];
+    setCardRewardChoices(offers.cards);
+    cardRewardChoicesRef.current = offers.cards;
+    setImplantRewardChoices(offers.implants);
+    implantRewardChoicesRef.current = offers.implants;
     setShopInventory(null);
     shopInventoryRef.current = null;
     setCurrentEncounter(null);
@@ -888,11 +893,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setActiveNodeId(null);
     activeNodeIdRef.current = null;
 
-    // Starting deck (+ Malware from CORRUPTION_MALWARE_LEVEL up)
-    const initialDeck = chosenClass.startingDeck.map(baseId => createCardInstance(baseId));
-    if (level >= CORRUPTION_MALWARE_LEVEL && !options.prologue) {
-      initialDeck.push(createCardInstance('MALWARE_GLITCH'));
-    }
+    const initialDeck = startingDeck(chosenClass, lab, options.prologue ? 0 : level);
     setDeck(initialDeck);
     deckRef.current = initialDeck;
 
@@ -900,7 +901,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setFloorChoices(choices);
     floorChoicesRef.current = choices;
 
-    const initialStats = emptyStats(startCredits);
+    const initialStats = { ...emptyStats(startCredits), highestLevel: startLevel };
     setStats(initialStats);
     statsRef.current = initialStats;
 
@@ -908,11 +909,18 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     hasRestActionTakenRef.current = false;
     victoryProcessedRef.current = false;
 
-    SoundFX.click();
-    setScreen('SECTOR_MAP');
-    screenRef.current = 'SECTOR_MAP';
+    if (!options.prologue) {
+      const meta = { ...metaStateRef.current, attempts: (metaStateRef.current.attempts ?? 0) + 1 };
+      metaStateRef.current = meta;
+      setMetaState(meta);
+    }
 
-    persistActiveRun('SECTOR_MAP', {
+    SoundFX.click();
+    const firstScreen: GameScreen = offers.cards.length || offers.implants.length ? 'REWARD' : 'SECTOR_MAP';
+    setScreen(firstScreen);
+    screenRef.current = firstScreen;
+
+    persistActiveRun(firstScreen, {
       classId: chosenClass.id,
       selectedClass: chosenClass,
       seed: runSeed,
@@ -925,13 +933,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       sectorId: startSector,
       floor: 1,
       corruptionLevel: level,
-      xp: 0,
-      level: 1,
+      xp: startXp,
+      level: startLevel,
       talents: [],
-      pendingLevelUps: 0,
+      pendingLevelUps: startLevel - 1,
       talentChoices: [],
-      cardRewardChoices: [],
-      implantRewardChoices: [],
+      cardRewardChoices: offers.cards,
+      implantRewardChoices: offers.implants,
       shopInventory: null,
       currentEncounterId: null,
       currentEvent: null,
@@ -941,6 +949,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       storyFlags: startFlags,
       alert: 0
     });
+    if (firstScreen === 'SECTOR_MAP' && startLevel > 1) openLevelUpScreen();
   };
 
   /**
@@ -952,26 +961,30 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!cls || !isPrologue(sectorIdRef.current)) return;
     const { dockVoice } = storyFlagsRef.current;
     setPreferences(finished ? { prologue: false, tutorialSeen: true } : { prologue: false });
-    startRun(cls.id, corruptionLevelRef.current, seedRef.current, { flags: finished && dockVoice !== undefined ? { dockVoice } : {} });
+    startRun(cls.id, corruptionLevelRef.current, seedRef.current, { subclass: cls.subclass, flags: finished && dockVoice !== undefined ? { dockVoice } : {} });
   };
   const skipPrologue = () => leaveDock(false);
 
   const awardVoidShards = (isVictory: boolean) => {
+    const story = storyOfSector(sectorIdRef.current);
+    const report = shardReport({
+      sectorId: sectorIdRef.current, floor: floorRef.current, enemiesDefeated: statsRef.current.enemiesDefeated,
+      corruption: corruptionLevelRef.current, victory: isVictory, lab: labBonuses(labRef.current)
+    });
     recordRun({ date: new Date().toISOString(), seed: seedRef.current, className: selectedClassRef.current?.name ?? '',
       corruption: corruptionLevelRef.current, exposure: getExposure(storyFlagsRef.current), sector: sectorIdRef.current,
       floor: floorRef.current, victory: isVictory, turns: statsRef.current.turnsTaken,
-      implants: implantsRef.current.map(i => i.name), cause: isVictory ? 'Singularidad sellada.' : (combatEngineRef.current?.getState().combatLog.slice(1, 3).reverse().join(' ') ?? 'Sistemas colapsados.') });
-    const mult = CORRUPTION_LEVELS.find(c => c.level === corruptionLevelRef.current)?.shardMultiplier || 1.0;
-    const s = statsRef.current;
-    const baseShards =
-      s.enemiesDefeated * 4 + s.cardsPlayed * 0.4 + floorRef.current * 3 + (isVictory ? 75 : 10);
-    const earned = Math.round(baseShards * mult);
-    setMetaState(prev => ({
-      ...prev,
-      voidShards: prev.voidShards + earned,
-      totalShardsEarned: prev.totalShardsEarned + earned
-    }));
-    return earned;
+      implants: implantsRef.current.map(i => i.name), story: story.id, shards: report.total, cause: isVictory ? story.victory : (combatEngineRef.current?.getState().combatLog.slice(1, 3).reverse().join(' ') ?? 'Sistemas colapsados.') });
+    const current = metaStateRef.current;
+    const next: MetaProgressionState = {
+      ...current,
+      voidShards: current.voidShards + report.total,
+      totalShardsEarned: current.totalShardsEarned + report.total,
+      completed: isVictory ? { ...current.completed, [story.id]: (current.completed?.[story.id] ?? 0) + 1 } : current.completed
+    };
+    metaStateRef.current = next;
+    setMetaState(next);
+    setLastShards(report);
   };
 
   const handleGameOver = () => {
@@ -1070,7 +1083,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             nodeRng(node.id, 'shop'),
             selectedClassRef.current.id,
             implantsRef.current.map(i => i.id),
-            selectedClassRef.current.weapon.id
+            selectedClassRef.current.weapon.id,
+            poolExpansions()
           );
         setShopInventory(inventory);
         shopInventoryRef.current = inventory;
@@ -1164,13 +1178,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setStats(newStats);
     statsRef.current = newStats;
 
-    // Final boss ends the run.
-    const isFinalBoss =
-      encounter.tier === 'BOSS' &&
-      (encounter.id.includes('SINGULARITY_CORE') ||
-        defeated.some(e => e.id === 'SINGULARITY_CORE') ||
-        sectorIdRef.current >= SECTORS.length);
-    if (isFinalBoss) {
+    // The last boss of the story ends the run.
+    if (isFinalEncounter(encounter.id)) {
       awardVoidShards(true);
       clearActiveRun();
       setScreen('VICTORY');
@@ -1179,6 +1188,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // The second dock fight leads straight to the booth: only the first one lends a card.
     const dock = isPrologue(sectorIdRef.current);
+    const care = dock ? 0 : labBonuses(labRef.current).FIELD_MEDICINE;
+    if (care > 0) {
+      const healed = Math.min(playerMaxHpRef.current, playerHpRef.current + care);
+      setPlayerHp(healed);
+      playerHpRef.current = healed;
+    }
     if (dock && floorRef.current > 1) {
       completeActiveNodeAndReturnOrAdvance({ stats: newStats });
       return;
@@ -1190,7 +1205,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       : generateCardRewards(
       nodeRng(nodeId, 'cards'),
       selectedClassRef.current?.id ?? 'CYBER_OPERATIVE',
-      encounter.tier
+      encounter.tier,
+      3,
+      poolExpansions()
     );
     setCardRewardChoices(cards);
     cardRewardChoicesRef.current = cards;
@@ -1199,7 +1216,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (encounter.tier === 'ELITE' || encounter.tier === 'BOSS') {
       implantChoices = generateImplantChoices(
         nodeRng(nodeId, 'implants'),
-        implantsRef.current.map(i => i.id)
+        implantsRef.current.map(i => i.id),
+        2,
+        poolExpansions()
       );
     }
     setImplantRewardChoices(implantChoices);
@@ -1235,6 +1254,25 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       playerHp: playerHpRef.current,
       playerMaxHp: playerMaxHpRef.current
     });
+    // Before setting out there may be an implant to choose and no card after it.
+    if (!cardRewardChoicesRef.current.length) finishRewardScreen();
+  };
+
+  const rerollsAllowed = labBonuses(labRef.current).REROLL;
+  /** Swaps the offered cards for others. Seeded by how many were used, so a reload gives the same ones. */
+  const rerollCardReward = () => {
+    if (screenRef.current !== 'REWARD' || isPrologue(sectorIdRef.current) || !cardRewardChoicesRef.current.length ||
+        implantRewardChoicesRef.current.length || rerollsUsedRef.current >= labBonuses(labRef.current).REROLL) return;
+    const tier = currentEncounterRef.current?.tier ?? (labBonuses(labRef.current).LOCKER_CARD > 1 ? 'ELITE' : 'NORMAL');
+    markRerolls(rerollsUsedRef.current + 1);
+    const cards = generateCardRewards(
+      nodeRng(activeNodeIdRef.current ?? 'hangar', `cards:swap${rerollsUsedRef.current}`),
+      selectedClassRef.current?.id ?? 'CYBER_OPERATIVE', tier, 3, poolExpansions()
+    );
+    setCardRewardChoices(cards);
+    cardRewardChoicesRef.current = cards;
+    SoundFX.click();
+    persistActiveRun('REWARD', { cardRewardChoices: cards });
   };
 
   /** After the card choice: level-up screen if pending, otherwise back to the map. */
@@ -1263,7 +1301,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       nodeRng(nodeId, `talents:${levelRef.current}:${pendingLevelUpsRef.current}`),
       cls?.id ?? 'CYBER_OPERATIVE',
       levelRef.current,
-      talentsRef.current.map(t => t.id)
+      talentsRef.current.map(t => t.id),
+      3,
+      poolExpansions()
     );
     setTalentChoices(choices);
     talentChoicesRef.current = choices;
@@ -1440,8 +1480,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     activeNodeIdRef.current = null;
 
     if (nextFloor > 6) {
-      const nextSector = sectorIdRef.current + 1;
-      if (nextSector > SECTORS.length) {
+      const nextSector = nextSectorId(sectorIdRef.current);
+      if (nextSector === null) {
         awardVoidShards(true);
         clearActiveRun();
         setScreen('VICTORY');
@@ -1852,7 +1892,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const transformed = transformCard(
       nodeRng(activeNodeIdRef.current ?? 'forge', `transform:${targetCard.baseId}:${cardIndex}`),
       targetCard,
-      selectedClassRef.current?.id ?? 'CYBER_OPERATIVE'
+      selectedClassRef.current?.id ?? 'CYBER_OPERATIVE',
+      poolExpansions()
     );
     if (!transformed) {
       SoundFX.errorBuzz();
@@ -1906,13 +1947,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return false;
     }
 
-    const weaponOverclock = (metaState.upgrades['WEAPON_OVERCLOCK'] || 0) * 2;
-    const newWeapon: Weapon = {
-      ...offer,
-      currentCooldown: 0,
-      damage: offer.damage ? offer.damage + weaponOverclock : undefined,
-      shield: offer.shield ? offer.shield + weaponOverclock : undefined
-    };
+    const newWeapon: Weapon = overclockWeapon({ ...offer, currentCooldown: 0 }, labBonuses(labRef.current));
     const newClass: CharacterClass = { ...cls, weapon: newWeapon };
     const newCredits = creditsRef.current - cost;
     const newInventory: ShopInventory = { ...inventory, weapon: null };
@@ -2071,6 +2106,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         stats,
         metaState,
         buyMetaUpgrade,
+        lastShards,
+        isOpening: (screen === 'REWARD' || screen === 'LEVEL_UP') && activeNodeId === null,
+        rerollsLeft: Math.max(0, rerollsAllowed - rerollsUsed),
+        rerollCardReward,
         hasSavedRun: !!savedRunData,
         savedRunData,
         saveWarning,

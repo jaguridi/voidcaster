@@ -51,6 +51,46 @@ export const SECTORS: Sector[] = [
   }
 ];
 
+/** Sectors of the expansions. `SECTORS` stays the original run; `sectorById` knows them all. */
+export const EXPANSION_SECTORS: Sector[] = [
+  {
+    id: 11,
+    name: 'La Fosa I: Estación Batial',
+    subtitle: 'Leteo — Bajo Once Kilómetros de Hielo',
+    description: 'La estación desde la que se tendió el cable. Las luces siguen encendidas y el agua, en los pasillos, a la altura de la cintura. Alguien corta los arneses de quienes intentan bajar.',
+    bossId: 'DIVE_MASTER',
+    currentFloor: 1,
+    totalFloors: 6
+  },
+  {
+    id: 12,
+    name: 'La Fosa II: El Fondo',
+    subtitle: 'Leteo — Cota Once Mil',
+    description: 'No hay suelo: hay sedimento, huesos y luces que no son de nadie. El cable sigue bajando. Algo, al otro extremo, respira cuando tú respiras.',
+    bossId: 'THE_LISTENER',
+    currentFloor: 1,
+    totalFloors: 6
+  },
+  {
+    id: 21,
+    name: 'Turno de Guardia I: Las Tres y Catorce',
+    subtitle: 'Carguero Tártaro — Nueve Años Antes',
+    description: 'La estación llena de gente, de ruido y de olor a pan. Todos te saludan como si te hubieran visto ayer. La alarma empieza a sonar antes de que haya motivo.',
+    bossId: 'THE_ALARM',
+    currentFloor: 1,
+    totalFloors: 6
+  },
+  {
+    id: 22,
+    name: 'Turno de Guardia II: La Hora Cero',
+    subtitle: 'Carguero Tártaro — Durante el Accidente',
+    description: 'El instante del accidente, detenido y ocupado. Los que huyen corren hacia dentro. En el Muelle 7 espera alguien que llegó antes que tú.',
+    bossId: 'FIRST_TRAVELER',
+    currentFloor: 1,
+    totalFloors: 6
+  }
+];
+
 /** The three stops before the first sector. Kept out of SECTORS: a run has three sectors. */
 export const PROLOGUE_SECTOR: Sector = {
   id: PROLOGUE_SECTOR_ID,
@@ -62,7 +102,9 @@ export const PROLOGUE_SECTOR: Sector = {
   totalFloors: PROLOGUE_FLOORS
 };
 export const sectorById = (id: number): Sector =>
-  isPrologue(id) ? PROLOGUE_SECTOR : SECTORS.find(s => s.id === id) ?? SECTORS[0];
+  isPrologue(id) ? PROLOGUE_SECTOR : [...SECTORS, ...EXPANSION_SECTORS].find(s => s.id === id) ?? SECTORS[0];
+/** Its name without the 'Sector I:' in front, for running text. */
+export const sectorPlace = (id: number): string => sectorById(id).name.replace(/^[^:]+: /, '');
 
 /** The prologue is a lesson: its fights and its scene cannot be skipped one by one. */
 export const canLeaveFloor = (sectorId: number, nodes: SectorNode[]): boolean =>
@@ -93,6 +135,26 @@ const SECTOR_EVENT_SLOTS: Record<number, [string[], string[], string[]]> = {
     ['MIRROR_SHIP', 'QUANTUM_ANOMALY'],
     ['BLIND_OBSERVATORY', 'ABANDONED_MED_BAY'],
     ['TIME_WELL', 'CYBER_BLACK_MARKET']
+  ],
+  11: [
+    ['FLOODED_MESS', 'LISTENING_BOOTH'],
+    ['DECOMPRESSION_CHAMBER', 'CYBER_BLACK_MARKET'],
+    ['RETURNED_DIVER', 'ABANDONED_MED_BAY']
+  ],
+  12: [
+    ['WHALE_FALL', 'LOST_SUBMARINE'],
+    ['THE_MICROPHONE'],
+    ['LIGHT_NEST', 'QUANTUM_ANOMALY']
+  ],
+  21: [
+    ['CANTEEN_COFFEE', 'ARRIVAL_LOG'],
+    ['CARD_GAME', 'CYBER_DOC'],
+    ['NIGHT_WARD', 'ABANDONED_MED_BAY']
+  ],
+  22: [
+    ['SAME_CORRIDOR', 'YOUR_LOCKER'],
+    ['DOCK_CONTROL_BEFORE'],
+    ['FROZEN_BLAST', 'CYBER_BLACK_MARKET']
   ]
 };
 

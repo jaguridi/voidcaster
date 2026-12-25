@@ -6,7 +6,8 @@ import type { Enemy } from '../../types/game';
 import { getPreferences, setPreferences } from '../../engine/preferences';
 import { meetEnemies } from '../../engine/codex';
 import { EXPOSURE_COSTS } from '../../data/resonances';
-import { sectorById } from '../../data/sectors';
+import { sectorPlace } from '../../data/sectors';
+import { RuleChips } from '../common/RuleChips';
 import { RETRY_LINE, guideFor, isPrologue } from '../../data/prologue';
 import { SoundFX } from '../../audio/SoundFX';
 import { ArtImage } from '../common/ArtImage';
@@ -187,7 +188,6 @@ export const CombatScreen: React.FC = () => {
   const incoming = intents.reduce((n, p) => n + (p.type === 'ATTACK' ? p.hpLoss : 0), 0);
   const hasIncoming = isPlayerTurn && intents.some(p => p.type === 'ATTACK' && !p.stunned);
   const exposure = state.voidExposure ?? 0;
-  const sector = sectorById(currentSectorId);
   const canAct = interactive && (hand.some(c => engine.canPlayCard(c)) || engine.canUseWeapon());
   const dossierEnemy = dossier ? enemies.find(e => e.instanceId === dossier) : undefined;
 
@@ -212,10 +212,11 @@ export const CombatScreen: React.FC = () => {
 
       <header className="combat-bar">
         <div className="combat-place">
-          <strong>{sector.name.replace(/^Sector [IVX]+: /, '')}</strong>
+          <strong>{sectorPlace(currentSectorId)}</strong>
           <span>{dock ? 'Prólogo' : `Planta ${currentFloor}`} · Turno {state.turnNumber}</span>
         </div>
         <div className="combat-tools">
+          <RuleChips sectorId={currentSectorId} toAlarm={isCombatOver ? null : engine.turnsToAlarm()} />
           {exposure > 0 && <span className="res lv" tabIndex={0} data-tip={`Contacto con el Vacío ${exposure} de 3|${EXPOSURE_COSTS.slice(1, exposure + 1).join(' ')}`}><Orbit />{exposure}</span>}
           <span className="res cr" data-tip="Créditos|Se gastan en la forja y en algunos encuentros."><Coins />{credits}</span>
           <span className="res lv hide-s" data-tip="Nivel|Al subir de nivel eliges un talento."><Star />{level}</span>
@@ -228,7 +229,7 @@ export const CombatScreen: React.FC = () => {
       </header>
 
       <section className="stage" aria-label="Campo de batalla">
-        <PlayerFigure hp={state.playerHp} maxHp={state.playerMaxHp} shield={state.playerShield} statuses={state.playerStatuses} deployables={state.deployables} characterClass={state.characterClass}
+        <PlayerFigure hp={state.playerHp} maxHp={state.playerMaxHp} shield={state.playerShield} statuses={state.playerStatuses} deployables={state.deployables} echoes={(state.echoes ?? []).map(e => e.card)} characterClass={state.characterClass}
           incoming={hasIncoming ? incoming : 0} hasIncoming={hasIncoming} cardHp={shown?.hpDelta ?? 0} cardShield={shown?.shieldDelta ?? 0} />
         <div className="foes" style={{ '--count': Math.max(1, actors.length) } as React.CSSProperties}>
           {actors.map(({ enemy, dying }, i) => {

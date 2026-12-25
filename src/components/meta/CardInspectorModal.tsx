@@ -12,7 +12,8 @@ import { CardView } from '../combat/CardView';
 
 const CONDITION: Record<ConditionType, string> = {
   TARGET_SHIELDED: 'si el objetivo tiene escudo', TARGET_BURNING: 'si el objetivo está en llamas', TARGET_CORRODED: 'si el objetivo está corroído',
-  TARGET_SHOCKED: 'si el objetivo está electrificado', TARGET_LOW_HP: 'si el objetivo está herido', SELF_LOW_HP: 'si tú estás herido'
+  TARGET_SHOCKED: 'si el objetivo está electrificado', TARGET_LOW_HP: 'si el objetivo está herido', SELF_LOW_HP: 'si tú estás herido',
+  TARGET_PRESSURED: 'si el objetivo tiene Presión', FIRST_CARD: 'si es la primera carta del turno'
 };
 const statusName = (t: StatusEffectType) => STATUS_VISUALS[t]?.label || t;
 const list = (s?: Array<{ type: StatusEffectType; value: number }>) => (s ?? []).map(x => `${statusName(x.type)} ${x.value}`).join(', ');
@@ -31,6 +32,7 @@ function facts(card: Card): Array<[string, string]> {
   if (card.damage) out.push(['Daño', hits > 1 ? `${card.damage} por impacto, ${hits} impactos (${card.damage * hits})` : `${card.damage}`]);
   if (card.shield) out.push(['Escudo', `${card.shield}`]);
   if (card.heal) out.push([card.heal > 0 ? 'Curación' : 'Vida que pagas', `${Math.abs(card.heal)}${card.healOnlyWhenLowHp ? ', solo con vida baja' : ''}`]);
+  if (card.vent) out.push(['Presión que liberas', `${card.vent}`]);
   if (card.healOnKill) out.push(['Curación al matar', `${card.healOnKill}`]);
   if (card.drawCards) out.push(['Cartas que robas', `${card.drawCards}`]);
   if (card.energyGain) out.push(['Energía que ganas', `${card.energyGain}`]);
@@ -50,7 +52,7 @@ function facts(card: Card): Array<[string, string]> {
 export const CardInspectorModal: React.FC = () => {
   const { inspectedCard: card, closeCardInspector } = useGame();
   if (!card) return null;
-  const ids = [...(card.target === 'ALL_ENEMIES' ? ['AREA'] : []), ...(card.keywords ?? []), ...(card.statusesApplied ?? []).map(s => s.type), ...(card.selfStatusesApplied ?? []).map(s => s.type), card.energyType];
+  const ids = [...(card.target === 'ALL_ENEMIES' ? ['AREA'] : []), ...(card.keywords ?? []), ...(card.statusesApplied ?? []).map(s => s.type), ...(card.selfStatusesApplied ?? []).map(s => s.type), ...(card.vent || card.customEffectId === 'TRANSFER_PRESSURE' ? ['PRESSURE'] : []), ...(card.customEffectId ? [card.customEffectId] : []), card.energyType];
   const terms = [...new Set(ids)].map(id => GLOSSARY[id]).filter((g): g is GlossaryEntry => !!g);
   const upgradable = (card.level || 0) < 2 && card.type !== 'MALWARE';
   return (

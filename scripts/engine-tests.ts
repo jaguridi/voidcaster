@@ -1818,7 +1818,7 @@ group('Real content: boss stun immunity and 3-phase final boss', () => {
 
 group('Real content: every talent survives a full turn', () => {
   const all = Object.values(TALENTS);
-  eq('real: the talent pool has 26 entries', all.length, 26);
+  eq('real: the talent pool has 30 entries', all.length, 30);
   let broken: string[] = [];
   for (const talent of all) {
     try {

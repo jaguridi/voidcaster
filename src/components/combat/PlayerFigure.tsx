@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bot, ShieldCheck, Swords, Timer } from 'lucide-react';
+import { Bot, Repeat, ShieldCheck, Swords, Timer } from 'lucide-react';
 import type { CharacterClass, DeployedUnit, StatusEffectType, Weapon } from '../../types/game';
 import { StatusRow, STATUS_VISUALS } from '../common/statusVisuals';
 import { ArtImage } from '../common/ArtImage';
@@ -21,6 +21,8 @@ interface Props {
   hp: number; maxHp: number; shield: number;
   statuses: Partial<Record<StatusEffectType, number>>;
   deployables: DeployedUnit[];
+  /** Cards waiting to repeat themselves at the start of the next turn. */
+  echoes: Array<{ name: string; description: string }>;
   characterClass: CharacterClass;
   /** HP the enemy phase would remove right now. */
   incoming: number;
@@ -29,7 +31,7 @@ interface Props {
   cardHp: number; cardShield: number;
 }
 
-export const PlayerFigure: React.FC<Props> = ({ hp, maxHp, shield, statuses, deployables, characterClass, incoming, hasIncoming, cardHp, cardShield }) => {
+export const PlayerFigure: React.FC<Props> = ({ hp, maxHp, shield, statuses, deployables, echoes, characterClass, incoming, hasIncoming, cardHp, cardShield }) => {
   const cut = operatorCutout(characterClass.avatarImage);
   const loss = cardHp < 0 ? -cardHp : incoming;
   return (
@@ -39,8 +41,8 @@ export const PlayerFigure: React.FC<Props> = ({ hp, maxHp, shield, statuses, dep
         {cut && <img className="hero-cut" src={cut} alt="" draggable={false} />}
         <ArtImage sources={classArt(characterClass.avatarImage)} alt="" lazy={false} className={`hero-portrait ${cut ? 'only-small' : ''}`} />
         {shield > 0 && <span className="foe-shield" />}
-        {deployables.length > 0 && (
-          <div className="units">{deployables.map(u => (
+        {deployables.length + echoes.length > 0 && (
+          <div className="units">{echoes.length > 0 && <span className="unit echo" data-tip={`Eco: ${echoes.map(c => c.name).join(', ')}|Se ${echoes.length > 1 ? 'repiten' : 'repite'} gratis al empezar tu próximo turno. ${echoes.map(c => c.description).join(' ')}`}><Repeat /><b>{echoes.length}</b></span>}{deployables.map(u => (
             <span key={u.instanceId} className="unit" data-tip={`${u.spec.name}|${unitText(u)}`}><LucideIcon name={u.spec.icon} fallback={Bot} /><b>{u.turnsLeft}</b></span>
           ))}</div>
         )}

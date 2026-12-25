@@ -10,11 +10,13 @@
 
 import { StoryEvent } from '../types/game';
 import { DEEP_EVENTS } from './eventsDeep';
+import { EXPANSION_EVENTS } from './expansionEvents';
 import { PROLOGUE_EVENTS } from './prologue';
 
 export const STORY_EVENTS: Record<string, StoryEvent> = {
   ...PROLOGUE_EVENTS,
   ...DEEP_EVENTS,
+  ...EXPANSION_EVENTS,
   DERELICT_AI_CORE: {
     id: 'DERELICT_AI_CORE',
     title: 'Terminal de IA Abandonada',

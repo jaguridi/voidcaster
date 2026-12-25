@@ -47,10 +47,11 @@ import { ARCHETYPES, archetypeFactor, archetypesFor, type Archetype } from './ar
 import { assertIsolated, expertTurn } from './planner';
 
 import { CHARACTER_CLASSES } from '../src/data/classes';
-import { createCardInstance, upgradeCard } from '../src/data/cards';
-import { CORRUPTION_MALWARE_LEVEL } from '../src/data/corruption';
+import { CARD_DATABASE, createCardInstance, upgradeCard } from '../src/data/cards';
+import { FORCED_IMPLOSION_PER_STACK, IMPLOSION_DAMAGE, PRESSURE_LIMIT, VENT_PER_ENERGY } from '../src/engine/dynamics';
 import { generateFloorChoices } from '../src/data/sectors';
 import {
+  enemyFactors,
   getEncountersForSector,
   getEncounterRewards,
   instantiateEncounter,
@@ -60,6 +61,12 @@ import { generateCardRewards, generateImplantChoices, generateShopInventory } fr
 import { MAX_LEVEL, getLevelForXp, rollTalentChoices } from '../src/data/talents';
 import { IMPLANTS_DATABASE } from '../src/data/implants';
 import { STORY_EVENTS } from '../src/data/events';
+import { StoryId, combatRulesFor, isFinalEncounter, nextSectorId, runExpansions, storyById } from '../src/data/stories';
+import { resolveClass, subclassById, subclassesOf } from '../src/data/subclasses';
+import { LabBonuses, LabLevels, labBonuses } from '../src/data/metaUpgrades';
+import { START_CREDITS, equipClass, lastBreathHp, openingOffers, openingXp, overclockWeapon, startingDeck, startingImplants } from '../src/engine/runRules';
+import { HOSTILITY } from '../src/data/hostility';
+import { labAtShare } from './lab-plan';
 import { flagConditionHolds } from '../src/data/story';
 import {
   ENCHANT_PRICE,
@@ -77,6 +84,7 @@ import {
   EncounterTier,
   Enemy,
   EnergyType,
+  ExpansionId,
   SectorNode,
   StatusEffectType,
   StoryEventOption,
@@ -109,11 +117,9 @@ const DEFAULT_MAX_ROUNDS = 60;
 const DECK_SIZE_CAP = 16;
 const REST_HEAL_FRACTION = 0.3;
 const SECTOR_TRANSITION_HEAL_FRACTION = 0.1; // mirrors GameContext.advanceFloor (v4: 0.15 -> 0.10)
-const START_CREDITS = 45;
 const UPGRADE_COST = 35;
 const CORRUPTION_PRICE_LEVEL = 3;
 const CORRUPTION_PRICE_MULTIPLIER = 1.3;
-const SECTOR_COUNT = 3;
 const FLOORS_PER_SECTOR = 6;
 
 // --- v4 ---------------------------------------------------------------------
@@ -152,6 +158,11 @@ interface Options {
   bot: BotName;
   /** Share (0–1) of the permanent Laboratory upgrades owned at the start. */
   meta: number;
+  /** Which story the runs follow. */
+  story: StoryId;
+  /** Specialization ids to play, `base` for none, `all` for the class and both of its specializations. */
+  subclass: string;
+  hostility: string;
   /** How cards are chosen: `score` = a fixed formula, `trial` = tries each option in practice fights. */
   draft: 'score' | 'trial';
 }
@@ -228,6 +239,9 @@ function parseArgs(argv: string[]): Options {
     decks: str('decks', '') === '' ? [null] : str('decks', '') === 'all' ? ARCHETYPES.map(a => a.id) : str('decks', '').split(',').map(d => d.trim()),
     bot: str('bot', 'casual') === 'expert' ? 'expert' : 'casual',
     meta: Math.max(0, Math.min(1, num('meta', 0))),
+    story: str('story', 'CORE').toUpperCase() as StoryId,
+    subclass: str('subclass', 'base'),
+    hostility: str('hostility', ''),
     draft: str('draft', 'score') === 'trial' ? 'trial' : 'score'
   };
 }
@@ -256,6 +270,7 @@ const ENEMY_STATUS_VALUE: Partial<Record<StatusEffectType, number>> = {
   SHOCK: 2.6,
   WEAK: 1.8,
   STUN: 9.0,
+  PRESSURE: 1.7,
   CLOAK: 0,
   OVERCLOCK: 0
 };
@@ -271,7 +286,8 @@ const SELF_STATUS_VALUE: Partial<Record<StatusEffectType, number>> = {
   CORROSION: -2.2,
   SHOCK: -2.0,
   WEAK: -2.0,
-  VULNERABLE: -2.0
+  VULNERABLE: -2.0,
+  PRESSURE: -1.6
 };
 
 /** Rough number of enemies an ALL_ENEMIES card is expected to hit. */
@@ -382,9 +398,25 @@ export function cardUtility(card: Card, ctx: CardUtilityContext = {}): number {
     case 'SCRAP_MAGNET':
       raw += 1.5;
       break;
+    case 'IMPLODE':
+      raw += 9;
+      break;
+    case 'TRANSFER_PRESSURE':
+      raw += 7;
+      break;
+    case 'REWIND':
+      raw += 9;
+      break;
+    case 'RECALL':
+      raw += 7;
+      break;
     default:
       break;
   }
+
+  raw += (card.vent ?? 0) * 1.1;
+  // An echo is the same card again, for free, a turn later.
+  if (keywords.includes('ECHO')) raw *= 1.75;
 
   if (keywords.includes('PURGE')) raw -= PURGE_PENALTY;
   if (keywords.includes('RETAIN')) raw += RETAIN_BONUS;
@@ -426,7 +458,12 @@ const GENERIC_TALENT_SCORE: Record<string, number> = {
   MAX_HP_UP: 54,
   WEAPON_POWER_UP: 50,
   START_SHIELD: 45,
-  UNSPENT_ENERGY_SHIELD: 40
+  UNSPENT_ENERGY_SHIELD: 40,
+  // Only offered when the run carries that expansion.
+  PRESSURE_AMPLIFY: 72,
+  ECHO_POWER: 64,
+  ECHO_DRAW: 62,
+  IMPLOSION_AREA: 52
 };
 
 const CLASS_TALENT_SCORE: Record<string, Record<string, number>> = {
@@ -473,7 +510,13 @@ const IMPLANT_SCORE: Record<string, number> = {
   VOID_CORE_SIPHON: 52,
   PLASMA_RECIRCULATOR: 44,
   EMP_SUPERCONDUCTOR: 40,
-  PIRATE_DATA_SNIFFER: 30
+  PIRATE_DATA_SNIFFER: 30,
+  POCKET_WATCH: 90,
+  SPARE_HOUR: 74,
+  BALLAST_TANK: 66,
+  ABYSSAL_HEART: 60,
+  PRESSURE_GAUGE: 56,
+  LOOP_RECORDER: 48
 };
 
 const IMPLANT_CLASS_BONUS: Record<string, Record<string, number>> = {
@@ -504,6 +547,7 @@ interface EnemyProxy {
   shock: number;
   burn: number;
   corrosion: number;
+  pressure: number;
 }
 
 function proxyOf(enemy: Enemy): EnemyProxy {
@@ -515,7 +559,8 @@ function proxyOf(enemy: Enemy): EnemyProxy {
     vulnerable: enemy.statuses.VULNERABLE ?? 0,
     shock: enemy.statuses.SHOCK ?? 0,
     burn: enemy.statuses.BURN ?? 0,
-    corrosion: enemy.statuses.CORROSION ?? 0
+    corrosion: enemy.statuses.CORROSION ?? 0,
+    pressure: enemy.statuses.PRESSURE ?? 0
   };
 }
 
@@ -557,6 +602,10 @@ function conditionHolds(card: Card, proxy: EnemyProxy, ctx: PlanContext): boolea
       return proxy.corrosion > 0;
     case 'TARGET_SHOCKED':
       return proxy.shock > 0;
+    case 'TARGET_PRESSURED':
+      return proxy.pressure > 0;
+    case 'FIRST_CARD':
+      return ctx.cardsPlayedThisTurn === 0;
     case 'TARGET_LOW_HP':
       return proxy.hp < proxy.maxHp * (cb.threshold ?? 0.5);
     case 'SELF_LOW_HP':
@@ -627,6 +676,15 @@ function applyCardToProxy(card: Card, proxy: EnemyProxy, ctx: PlanContext): numb
       else if (st.type === 'SHOCK') proxy.shock += st.value;
       else if (st.type === 'BURN') proxy.burn += st.value;
       else if (st.type === 'CORROSION') proxy.corrosion += st.value;
+      else if (st.type === 'PRESSURE') proxy.pressure += st.value;
+    }
+    if (card.customEffectId === 'IMPLODE') {
+      const burst = Math.min(proxy.hp, proxy.pressure * FORCED_IMPLOSION_PER_STACK);
+      proxy.hp -= burst; hpDamage += burst; proxy.pressure = 0;
+    }
+    for (; proxy.pressure >= PRESSURE_LIMIT && proxy.hp > 0; proxy.pressure -= PRESSURE_LIMIT) {
+      const burst = Math.min(proxy.hp, IMPLOSION_DAMAGE);
+      proxy.hp -= burst; hpDamage += burst;
     }
   }
 
@@ -667,7 +725,8 @@ const SETUP_STATUS_WEIGHT: Partial<Record<StatusEffectType, number>> = {
   VULNERABLE: 2.0,
   SHOCK: 2.5,
   WEAK: 1.5,
-  STUN: 8.0
+  STUN: 8.0,
+  PRESSURE: 1.2
 };
 
 /** Extra value of the statuses a card applies, beyond its immediate damage. */
@@ -943,7 +1002,7 @@ function decideSingleAction(engine: CombatEngine, plan: TurnPlan, shieldEnergySp
       const weakUseful = hasEnemyStatus(card, ['WEAK']) && attackersExist;
       const offensiveUseful =
         hasEnemyStatus(card, ['VULNERABLE', 'SHOCK']) && (attackCardsInHand.length > 0 || engine.canUseWeapon());
-      const dotUseful = hasEnemyStatus(card, ['BURN', 'CORROSION', 'STUN']);
+      const dotUseful = hasEnemyStatus(card, ['BURN', 'CORROSION', 'STUN', 'PRESSURE']);
       if (weakUseful || offensiveUseful || dotUseful) {
         const debuffTarget =
           weakUseful && !offensiveUseful ? biggestAttacker(engine, plan) ?? targetId : targetId;
@@ -974,7 +1033,7 @@ function decideSingleAction(engine: CombatEngine, plan: TurnPlan, shieldEnergySp
         const area = card.target === 'ALL_ENEMIES' && multiEnemy ? 1.7 : 1;
         const deployed = hasRoomToDeploy ? deployableValue(card) * DEPLOY_TEMPO_DISCOUNT : 0;
         const value =
-          dmg * area + statusValueOf(card, area) + shieldValueOf(engine, card) * 0.5 + deployed;
+          (dmg * area + statusValueOf(card, area) + shieldValueOf(engine, card) * 0.5) * (card.keywords?.includes('ECHO') ? 1.6 : 1) + deployed;
         return { card, cost, score: value / Math.max(0.5, cost) };
       })
       .sort((a, b) => b.score - a.score);
@@ -1025,6 +1084,15 @@ function biggestAttacker(engine: CombatEngine, plan: TurnPlan): string | undefin
   return best?.id;
 }
 
+/** Energy worth keeping so the depth of this turn does not crush you. 0 when it would not help. */
+function pumpReserve(engine: CombatEngine): number {
+  const s = engine.getState();
+  const over = (s.playerStatuses.PRESSURE ?? 0) + (s.rules?.depth ?? 0) - (PRESSURE_LIMIT - 1);
+  if (!s.rules?.depth || over <= 0) return 0;
+  const needed = Math.ceil(over / VENT_PER_ENERGY);
+  return needed <= 2 ? needed : 0;
+}
+
 const MAX_ACTIONS_PER_TURN = 60;
 
 function botTurn(engine: CombatEngine, buildAware = false): void {
@@ -1050,6 +1118,13 @@ function botTurn(engine: CombatEngine, buildAware = false): void {
 
     const action = (buildAware ? buildAction(engine) : null) ?? decideSingleAction(engine, plan, shieldEnergySpent);
     if (!action) return;
+    // Running the pumps with one or two points of energy beats an implosion on yourself.
+    const reserve = pumpReserve(engine);
+    if (reserve > 0) {
+      const card = action.kind === 'CARD' ? s.hand.find(c => c.id === action.cardId) : undefined;
+      const cost = action.kind === 'WEAPON' ? s.weapon.energyCost : card ? engine.getCardEffectiveCost(card) - (card.energyGain ?? 0) : 0;
+      if (cost > 0 && s.energy - cost < reserve && !card?.vent && card?.customEffectId !== 'TRANSFER_PRESSURE') return;
+    }
     if (!executeAction(engine, action)) return;
   }
 }
@@ -1101,6 +1176,8 @@ interface RunResult {
   creditsSpent: number;
   unplayedCards: number;
   classId: string;
+  subclass?: string;
+  story: StoryId;
   corruption: number;
   policy: PolicyName;
   runIndex: number;
@@ -1131,6 +1208,8 @@ interface RunResult {
   enchantsBought: number;
   transformsBought: number;
   weaponsBought: number;
+  /** Enemies that were not summoned, as the shard count reads them. */
+  enemiesDefeated: number;
 }
 
 interface RunState {
@@ -1155,6 +1234,11 @@ interface RunState {
   alert: number;
   /** How many COMBAT/ELITE/EVENT nodes of the current floor are already cleared. */
   alertNodesThisFloor: number;
+  lab: LabBonuses;
+  lastBreathUsed: boolean;
+  rerollsUsed: number;
+  expansions: ExpansionId[];
+  sectors: number[];
   /** Monotonic counter behind the run-local card ids (see `adoptCard`). */
   cardSerial: number;
 }
@@ -1201,36 +1285,23 @@ interface SimConfig {
   maxRounds: number;
   deck?: string | null;
   bot?: BotName;
-  meta?: number;
+  /** Laboratory levels, or the share of it already paid for. */
+  lab?: LabLevels | number;
+  story?: StoryId;
+  subclass?: string | null;
   draft?: 'score' | 'trial';
 }
 
 export function simulateRun(cfg: SimConfig): RunResult {
-  const template = CHARACTER_CLASSES.find(c => c.id === cfg.classId) ?? CHARACTER_CLASSES[0];
-  const cls: CharacterClass = JSON.parse(JSON.stringify(template));
+  const story = storyById(cfg.story ?? 'CORE');
+  const lab = labBonuses(typeof cfg.lab === 'number' ? labAtShare(cfg.lab) : cfg.lab ?? {});
+  const cls = equipClass(resolveClass(cfg.classId, cfg.subclass), lab);
   const seed = hashSeed(cfg.baseSeed, cfg.classId, cfg.corruption, cfg.policy, cfg.runIndex) >>> 0;
-
   const archetype = cfg.deck ? ARCHETYPES.find(a => a.id === cfg.deck) : undefined;
-  const meta = (max: number) => Math.round(max * (cfg.meta ?? 0));
-  if (cfg.meta) {
-    // Mirrors GameContext.startRun with the Laboratory upgrades.
-    cls.maxHp += meta(3) * 6;
-    cls.startingShield += meta(3) * 4;
-    if (cls.weapon.damage) cls.weapon.damage += meta(2) * 2;
-    if (cls.weapon.shield) cls.weapon.shield += meta(2) * 2;
-  }
+  const expansions = runExpansions(story.sectors[0], subclassById(cls.subclass)?.expansion);
 
   let serial = 0;
-  const deck = cls.startingDeck.map(baseId => {
-    serial += 1;
-    const card = createCardInstance(baseId);
-    return { ...card, id: `${card.baseId}#R${serial}` };
-  });
-  if (cfg.corruption >= CORRUPTION_MALWARE_LEVEL) {
-    serial += 1;
-    const glitch = createCardInstance('MALWARE_GLITCH');
-    deck.push({ ...glitch, id: `${glitch.baseId}#R${serial}` });
-  }
+  const deck = startingDeck(cls, lab, cfg.corruption).map(card => ({ ...card, id: `${card.baseId}#R${++serial}` }));
 
   const state: RunState = {
     cls,
@@ -1238,14 +1309,19 @@ export function simulateRun(cfg: SimConfig): RunResult {
     deck,
     hp: cls.maxHp,
     maxHp: cls.maxHp,
-    credits: START_CREDITS + meta(3) * 25,
+    credits: START_CREDITS + lab.STARTING_CREDITS,
+    lab,
+    lastBreathUsed: false,
+    rerollsUsed: 0,
+    expansions,
+    sectors: story.sectors,
     xp: 0,
     level: 1,
-    implants: meta(2) ? [{ id: 'RESERVE_CELL', name: 'Célula de Reserva Cuántica', description: '', rarity: 'RARE', icon: 'Zap', trigger: 'TURN_START', effectId: 'STARTING_ENERGY', value: meta(2) }] : [],
+    implants: startingImplants(lab),
     talents: [],
     corruption: cfg.corruption,
     seed,
-    sectorId: 1,
+    sectorId: story.sectors[0],
     floor: 1,
     utilityCtx: { primaryEnergy: cls.primaryEnergy, archetype },
     draft: cfg.draft ?? 'score',
@@ -1259,6 +1335,8 @@ export function simulateRun(cfg: SimConfig): RunResult {
   const result: RunResult = {
     pactDecisions: [], resonanceStats: {}, cardsRemoved: 0, creditsSpent: 0, unplayedCards: 0,
     classId: cls.id,
+    subclass: cls.subclass,
+    story: story.id,
     corruption: cfg.corruption,
     policy: cfg.policy,
     runIndex: cfg.runIndex,
@@ -1284,15 +1362,23 @@ export function simulateRun(cfg: SimConfig): RunResult {
     flags: {},
     enchantsBought: 0,
     transformsBought: 0,
-    weaponsBought: 0
+    weaponsBought: 0,
+    enemiesDefeated: 0
   };
 
-  outer: for (let sectorId = 1; sectorId <= SECTOR_COUNT; sectorId++) {
+  // What the laboratory hands over before setting out: implant, card, talents.
+  const opening = openingOffers(seed, cls, lab, expansions);
+  if (opening.implants.length) acquireImplant(state, bestImplant(state, opening.implants));
+  if (opening.cards.length) takeCard(state, opening.cards, 'hangar');
+  state.xp = openingXp(lab);
+  gainLevels(state, 'hangar');
+
+  outer: for (const [index, sectorId] of story.sectors.entries()) {
     state.sectorId = sectorId;
     // GameContext.advanceFloor heals a fraction of max HP when a run enters the
     // next sector, so floor 1 is not fought on boss-fight leftovers. Mirrored
     // here; a new sector also means a fresh security grid (alert back to 0).
-    if (sectorId > 1) {
+    if (index > 0) {
       state.hp = Math.min(state.maxHp, state.hp + Math.round(state.maxHp * SECTOR_TRANSITION_HEAL_FRACTION));
       state.alert = 0;
     }
@@ -1314,7 +1400,7 @@ export function simulateRun(cfg: SimConfig): RunResult {
       state.alertNodesThisFloor = 0;
       result.sector = sectorId;
       result.floor = floor;
-      result.depth = (sectorId - 1) * FLOORS_PER_SECTOR + floor;
+      result.depth = index * FLOORS_PER_SECTOR + floor;
 
       const choices = generateFloorChoices(
         sectorId,
@@ -1340,7 +1426,7 @@ export function simulateRun(cfg: SimConfig): RunResult {
           state.alertNodesThisFloor += 1;
         }
         if (!alive) break outer;
-        if (node.type === 'BOSS' && sectorId === SECTOR_COUNT) {
+        if (node.type === 'BOSS' && index === story.sectors.length - 1) {
           result.outcome = 'WIN';
           break outer;
         }
@@ -1461,13 +1547,13 @@ function visitNode(state: RunState, node: SectorNode, result: RunResult, cfg: Si
 function trialScore(state: RunState, deck: Card[], label: string): number {
   const at = getEncountersForSector;
   const rng = createRng(hashSeed(state.seed, state.sectorId, state.floor, label, 'trial'));
-  const next = Math.min(SECTOR_COUNT, state.sectorId + (state.floor >= 4 ? 1 : 0));
+  const next = (state.floor >= 4 ? nextSectorId(state.sectorId) : null) ?? state.sectorId;
   const pool = [...rng.shuffle(at(next, 'NORMAL')).slice(0, 2), ...rng.shuffle(at(next, 'ELITE')).slice(0, 1), ...at(state.floor === 6 ? next : state.sectorId, 'BOSS')];
   let score = 0, n = 0;
   for (const encounter of pool) for (let k = 0; k < 3; k++) {
     const engine = new CombatEngine({
       characterClass: state.cls, deck, implants: state.implants, talents: state.talents, currentHp: state.maxHp, maxHp: state.maxHp,
-      enemies: instantiateEncounter(encounter.id, state.corruption, rng, 1), rng: createRng(hashSeed(state.seed, encounter.id, k, state.floor)), onStateChange: () => undefined
+      enemies: instantiateEncounter(encounter.id, state.corruption, rng, 1), rules: { ...combatRulesFor(encounter.sectorId), reinforcements: enemyFactors(encounter.sectorId, state.corruption, 1, encounter.tier === 'BOSS') }, rng: createRng(hashSeed(state.seed, encounter.id, k, state.floor)), onStateChange: () => undefined
     });
     for (let r = 0; r < 25 && !engine.getState().isCombatOver; r++) { botTurn(engine); if (!engine.getState().isCombatOver) engine.endTurn(true); }
     const s = engine.getState();
@@ -1507,6 +1593,8 @@ function runCombatNode(state: RunState, node: SectorNode, result: RunResult, cfg
 
   const engine = new CombatEngine({
     voidExposure: getExposure(state.flags),
+    rules: { ...combatRulesFor(state.sectorId), reinforcements: enemyFactors(state.sectorId, state.corruption, alertAtFight, encounter.tier === 'BOSS') },
+    reviveHp: state.lastBreathUsed ? 0 : lastBreathHp(state.lab, state.maxHp),
     characterClass: state.cls,
     deck: state.deck,
     enemies,
@@ -1545,6 +1633,7 @@ function runCombatNode(state: RunState, node: SectorNode, result: RunResult, cfg
     for (const key of Object.keys(stats) as (keyof ResonanceStats)[]) total[key] += stats[key];
   }
   state.hp = s.playerHp;
+  if (s.revived) state.lastBreathUsed = true;
   result.totalTurns += rounds;
 
   if (traceBudget > 0) {
@@ -1558,6 +1647,7 @@ function runCombatNode(state: RunState, node: SectorNode, result: RunResult, cfg
     for (const line of [...s.combatLog].reverse()) console.log(`    ${line}`);
   }
 
+  result.enemiesDefeated += s.defeatedEnemies.filter(e => !e.isSummon).length;
   const fightResult: FightRecord['result'] = censored ? 'CENSORED' : s.result === 'VICTORY' ? 'VICTORY' : 'DEFEAT';
   result.fights.push({
     sector: state.sectorId,
@@ -1600,57 +1690,51 @@ function awardVictory(
   if (state.implants.some(i => i.effectId === 'BONUS_CREDITS')) credits = Math.round(credits * 1.4);
   state.credits += credits;
 
-  const newXp = state.xp + base.xp;
-  const newLevel = Math.min(MAX_LEVEL, getLevelForXp(newXp));
-  const gainedLevels = Math.max(0, newLevel - state.level);
-  state.xp = newXp;
-  state.level = newLevel;
+  state.xp += base.xp;
+  state.hp = Math.min(state.maxHp, state.hp + state.lab.FIELD_MEDICINE);
 
-  // The sector-3 boss ends the run before any reward screen.
-  if (encounter.tier === 'BOSS' && state.sectorId >= SECTOR_COUNT) return;
+  // The last boss ends the run before any reward screen.
+  if (isFinalEncounter(encounter.id)) return;
 
-  // Implant choice (ELITE / BOSS).
   if (encounter.tier === 'ELITE' || encounter.tier === 'BOSS') {
-    const choices = generateImplantChoices(
-      nodeRng(state, node.id, 'implants'),
-      state.implants.map(i => i.id)
-    );
-    if (choices.length > 0) {
-      const best = [...choices].sort((a, b) => implantScore(b, state.classId, state.utilityCtx.archetype) - implantScore(a, state.classId, state.utilityCtx.archetype))[0];
-      acquireImplant(state, best);
-    }
+    const choices = generateImplantChoices(nodeRng(state, node.id, 'implants'), state.implants.map(i => i.id), 3, state.expansions);
+    if (choices.length > 0) acquireImplant(state, bestImplant(state, choices));
   }
 
-  // Card reward.
-  const cards = generateCardRewards(nodeRng(state, node.id, 'cards'), state.classId, encounter.tier);
+  const offer = (label: string) => generateCardRewards(nodeRng(state, node.id, label), state.classId, encounter.tier, 3, state.expansions);
+  // A hand of cards nobody wants is what the rerolls are for.
+  if (!takeCard(state, offer('cards'), node.id) && state.rerollsUsed < state.lab.REROLL && state.deck.length < 12) {
+    state.rerollsUsed++;
+    takeCard(state, offer(`cards:swap${state.rerollsUsed}`), node.id);
+  }
+  gainLevels(state, node.id);
+}
+
+/** Adds the offered card the drafting style wants, if any. */
+function takeCard(state: RunState, cards: Card[], nodeId: string): boolean {
   const plan = state.utilityCtx.archetype;
-  if (plan?.mode === 'none') cards.length = 0;
-  if (plan?.mode === 'random' && cards.length > 0 && state.deck.length < DECK_SIZE_CAP) {
-    const card = nodeRng(state, node.id, 'random-pick').pick(cards);
-    state.deck.push(newDeckCard(state, card.baseId, card.level || 0));
-  } else if (state.draft === 'trial' && cards.length > 0 && state.deck.length < (plan?.maxDeck ?? DECK_SIZE_CAP)) {
-    const pick = trialPick(state, cards, c => [...state.deck, c], node.id);
-    if (pick) state.deck.push(newDeckCard(state, pick.baseId, pick.level || 0));
-  } else if (cards.length > 0 && state.deck.length < (plan?.maxDeck ?? DECK_SIZE_CAP)) {
-    const avg = deckAverageUtility(state.deck, state.utilityCtx);
-    const best = cards
-      .map(c => ({ card: c, utility: cardUtility(c, state.utilityCtx) }))
-      .sort((a, b) => b.utility - a.utility)[0];
-    if (best.utility >= 0.9 * avg) {
-      state.deck.push(newDeckCard(state, best.card.baseId, best.card.level || 0));
-    }
+  if (!cards.length || plan?.mode === 'none' || state.deck.length >= (plan?.maxDeck ?? DECK_SIZE_CAP)) return false;
+  let pick: Card | null;
+  if (plan?.mode === 'random') pick = nodeRng(state, nodeId, 'random-pick').pick(cards);
+  else if (state.draft === 'trial') pick = trialPick(state, cards, c => [...state.deck, c], nodeId);
+  else {
+    const best = cards.map(c => ({ card: c, utility: cardUtility(c, state.utilityCtx) })).sort((a, b) => b.utility - a.utility)[0];
+    pick = best.utility >= 0.9 * deckAverageUtility(state.deck, state.utilityCtx) ? best.card : null;
   }
+  if (pick) state.deck.push(newDeckCard(state, pick.baseId, pick.level || 0));
+  return !!pick;
+}
 
-  // Level ups: one talent per pending level, mirroring GameContext's rng labels.
-  for (let pending = gainedLevels; pending > 0; pending--) {
-    const choices = rollTalentChoices(
-      nodeRng(state, node.id, `talents:${state.level}:${pending}`),
-      state.classId,
-      state.level,
-      state.talents.map(t => t.id)
-    );
+/** One talent per level gained, with the labels GameContext uses for its draws. */
+function gainLevels(state: RunState, nodeId: string): void {
+  const level = Math.min(MAX_LEVEL, getLevelForXp(state.xp));
+  const gained = Math.max(0, level - state.level);
+  state.level = level;
+  const score = (t: Talent) => talentScore(t, state.classId, state.utilityCtx.archetype);
+  for (let pending = gained; pending > 0; pending--) {
+    const choices = rollTalentChoices(nodeRng(state, nodeId, `talents:${level}:${pending}`), state.classId, level, state.talents.map(t => t.id), 3, state.expansions);
     if (choices.length === 0) continue;
-    const pick = [...choices].sort((a, b) => talentScore(b, state.classId, state.utilityCtx.archetype) - talentScore(a, state.classId, state.utilityCtx.archetype))[0];
+    const pick = [...choices].sort((a, b) => score(b) - score(a))[0];
     state.talents.push(pick);
     if (pick.effectId === 'MAX_HP_UP') {
       const bonus = pick.value ?? 10;
@@ -1659,6 +1743,11 @@ function awardVictory(
     }
   }
 }
+
+const bestImplant = (state: RunState, choices: CyberwareImplant[]): CyberwareImplant => {
+  const score = (i: CyberwareImplant) => implantScore(i, state.classId, state.utilityCtx.archetype);
+  return [...choices].sort((a, b) => score(b) - score(a))[0];
+};
 
 function acquireImplant(state: RunState, implant: CyberwareImplant): void {
   if (state.implants.some(i => i.id === implant.id)) return;
@@ -1744,8 +1833,21 @@ function chooseEventOption(state: RunState, eventId: string): StoryEventOption |
     case 'TIME_WELL':
       return fallback(state.hp < state.maxHp * 0.7 && state.credits >= 30 ? byId('opt_well_rewind') : byId('opt_well_drop'));
     default:
-      return options[0] ?? null;
+      return bestValueOption(state, options);
   }
+}
+
+/** For events without a policy of their own: what each option is worth to this run. */
+function bestValueOption(state: RunState, options: StoryEventOption[]): StoryEventOption {
+  const worth = (o: StoryEventOption['successOutcome']) => {
+    const hp = o.hpDelta ?? 0;
+    return (hp >= 0 ? Math.min(hp, state.maxHp - state.hp) : hp * (state.hp + hp < state.maxHp * 0.45 ? 4 : 1.1)) + (o.creditsDelta ?? 0) * 0.3 +
+      (o.gainCardId ? (CARD_DATABASE[o.gainCardId]?.type === 'MALWARE' ? -12 : 9) : 0) + (o.gainImplantId && !state.implants.some(i => i.id === o.gainImplantId) ? 28 : 0) +
+      (o.removeCardPrompt ? 9 : 0) + (o.weaponDamageDelta ?? 0) * 9;
+  };
+  const value = (o: StoryEventOption) => (o.successRate ?? 1) * worth(o.successOutcome) + (1 - (o.successRate ?? 1)) * worth(o.failureOutcome ?? o.successOutcome);
+  const open = (o: StoryEventOption) => !o.check || (o.check.type === 'CREDITS' ? state.credits >= o.check.value : o.check.type === 'HP_MIN' ? state.hp >= o.check.value : state.classId === o.check.value);
+  return options.filter(open).sort((a, b) => value(b) - value(a))[0] ?? options[0];
 }
 
 function runEventNode(state: RunState, node: SectorNode): void {
@@ -1833,7 +1935,8 @@ function runMerchantNode(state: RunState, node: SectorNode, result: RunResult): 
     nodeRng(state, node.id, 'shop'),
     state.classId,
     state.implants.map(i => i.id),
-    state.cls.weapon.id
+    state.cls.weapon.id,
+    state.expansions
   );
 
   const plan = state.utilityCtx.archetype;
@@ -1958,7 +2061,8 @@ function runForge(state: RunState, node: SectorNode, weaponOffer: Weapon | null,
       const replacement = transformCard(
         nodeRng(state, node.id, `transform:${worst.card.baseId}:${state.deck.findIndex(c => c.id === worst.card.id)}`),
         worst.card,
-        state.classId
+        state.classId,
+        state.expansions
       );
       const index = state.deck.findIndex(c => c.id === worst.card.id);
       if (index !== -1 && replacement && replacement.baseId !== worst.card.baseId) {
@@ -1978,7 +2082,7 @@ function runForge(state: RunState, node: SectorNode, weaponOffer: Weapon | null,
     const weaponValue = (w: Weapon) => (wanted.includes(w.id) ? 6 : 0) + damagePerEnergy(w) + (loadout ? buildWeaponBonus(w, loadout) + (w.shield ?? 0) * .4 : 0);
     if (state.credits >= cost && weaponValue(weaponOffer) > weaponValue(state.cls.weapon)) {
       state.credits -= cost;
-      state.cls = { ...state.cls, weapon: { ...weaponOffer, currentCooldown: 0 } };
+      state.cls = { ...state.cls, weapon: { ...overclockWeapon(weaponOffer, state.lab), currentCooldown: 0 } };
       result.weaponsBought += 1;
     }
   }
@@ -2465,7 +2569,7 @@ function verboseLine(r: RunResult): string {
 function main(): void {
   const opts = parseArgs(process.argv.slice(2));
 
-  console.log('VOIDCASTER v4 simulator');
+  console.log(`VOIDCASTER v4 simulator — historia ${opts.story}, laboratorio ${opts.meta}, subclase ${opts.subclass}`);
   console.log(
     `  runs/cell=${opts.runs}  classes=${opts.classes.join(',')}  corruption=${opts.corruptions.join(',')}  ` +
       `policies=${opts.policies.join(',')}  seed=${opts.seed}  maxRounds=${opts.maxRounds}`
@@ -2473,6 +2577,11 @@ function main(): void {
   const cellCount = opts.classes.length * opts.corruptions.length * opts.policies.length;
   console.log(`  ${cellCount} cells x ${opts.runs} runs = ${cellCount * opts.runs} runs`);
 
+  // Tuning aid: `--hostility 1:1.2/1.3,2:1.3/1.4/1.6/1.7` tries other sector numbers (attack/health, then the boss's) without editing data.
+  for (const part of opts.hostility.split(',').filter(Boolean)) {
+    const [sector, attack, health, bossAttack, bossHealth] = part.split(/[:/]/).map(Number);
+    HOSTILITY[sector] = { attack, health, ...(bossHealth && { boss: { attack: bossAttack, health: bossHealth } }) };
+  }
   if (opts.selfCheck) assertDeterminism(opts.maxRounds);
   traceBudget = opts.trace;
 
@@ -2482,7 +2591,8 @@ function main(): void {
 
   for (const classId of opts.classes) {
     for (const corruption of opts.corruptions) {
-      for (const policy of opts.policies) for (const deck of opts.decks) {
+      const subs = opts.subclass === 'all' ? [null, ...subclassesOf(classId).map(x => x.id)] : opts.subclass === 'both' ? subclassesOf(classId).map(x => x.id) : [subclassesOf(classId).find(x => x.id === opts.subclass)?.id ?? null];
+      for (const policy of opts.policies) for (const deck of opts.decks) for (const subclass of subs) {
         if (deck && !archetypesFor(classId).some(a => a.id === deck)) continue;
         const runs: RunResult[] = [];
         for (let runIndex = 0; runIndex < opts.runs; runIndex++) {
@@ -2498,7 +2608,9 @@ function main(): void {
             maxRounds: opts.maxRounds,
             deck,
             bot: opts.bot,
-            meta: opts.meta,
+            lab: opts.meta,
+            story: opts.story,
+            subclass,
             draft: opts.draft
           });
           runs.push(r);
@@ -2552,4 +2664,4 @@ function main(): void {
   }
 }
 
-main();
+if (!process.env.VOIDCASTER_CAMPAIGN) main();

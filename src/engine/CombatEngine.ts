@@ -24,6 +24,11 @@ import {
 } from '../types/game';
 import { Rng, createRng } from './rng';
 import { stackDecay } from './statusDecay';
+import { scaleEnemy } from '../data/hostility';
+import {
+  ALARM_REWIND, CombatRules, DOUBLE_TAKE_ATTACK, ETERNAL_GUARD_SHIELD, FLOODED_LUNGS_PRESSURE, FORCED_IMPLOSION_PER_STACK,
+  IMPLOSION_DAMAGE, MAX_ECHOES, PRESSURE_HULL, PRESSURE_LIMIT, PREVIOUS_DEATH, SYMBIOSIS_PRESSURE, TIGHT_LINE_PRESSURE, VENT_PER_ENERGY
+} from './dynamics';
 import { getPreferences } from './preferences';
 import { ENEMY_DATABASE, createEnemyInstance } from '../data/enemies';
 import { CARD_DATABASE, STATUS_LABEL, createCardInstance } from '../data/cards';
@@ -46,6 +51,8 @@ export interface IntentPreview {
   /** Sum of every hit before shield (equals perHit * hits unless OVERCLOCK boosts hit 1). */
   total: number;
   pierce: boolean;
+  /** Extra damage per card the player has played this turn; already inside `perHit`. */
+  perCard?: number;
   /** Damage the player's current shield would absorb. */
   blocked: number;
   /** Expected HP loss (cloak evades the first hit(s)). */
@@ -81,7 +88,25 @@ export interface ResonanceStats {
   droneTurns: number;
 }
 
+/** A card with ECHO, waiting for the next player turn to repeat itself. */
+export interface QueuedEcho {
+  card: Card;
+  targetId: string | null;
+}
+
 export interface CombatState {
+  /** Story rules of this fight; absent in saves from before the expansions. */
+  rules?: CombatRules;
+  echoes?: QueuedEcho[];
+  /** HP of everyone when the last alarm rang (or when they joined the fight). */
+  alarmMarks?: { player: number; enemies: Record<string, number> };
+  /** Player HP when the last turn was handed over, and what the enemy phase took. */
+  hpAtTurnEnd?: number;
+  hpLostLastPhase?: number;
+  /** HP the lab's last breath still holds; 0 once spent. */
+  reviveHp?: number;
+  revived?: boolean;
+  previousDeathUsed?: boolean;
   voidExposure?: number;
   resonanceCounts?: Record<string, number>;
   /** Cumulative within this combat; serialized so reloading never resets diagnostics. */
@@ -138,6 +163,9 @@ export interface CombatEngineOptions {
   currentHp: number;
   maxHp: number;
   rng: Rng;
+  rules?: CombatRules;
+  /** HP the player comes back with the first time they would die. */
+  reviveHp?: number;
   /** Base ids to draw first, in order. Only the guided fights use it; the shuffle itself is untouched. */
   opening?: string[];
   onStateChange: (state: CombatState) => void;
@@ -195,7 +223,8 @@ const NEGATIVE_PLAYER_STATUSES: StatusEffectType[] = [
   'CORROSION',
   'SHOCK',
   'BURN',
-  'STUN'
+  'STUN',
+  'PRESSURE'
 ];
 
 /** SYSTEM_PURGE removal priority. */
@@ -205,7 +234,8 @@ const PURGE_PRIORITY: StatusEffectType[] = [
   'SHOCK',
   'WEAK',
   'VULNERABLE',
-  'STUN'
+  'STUN',
+  'PRESSURE'
 ];
 
 /** Spanish status names come from the card data so text and rules never drift. */
@@ -328,8 +358,12 @@ export class CombatEngine {
       creditsGained: 0,
       debuffImmunity: 0,
       emergencyCloakUsed: false,
-      seed: opts.rng.seed
+      seed: opts.rng.seed,
+      rules: opts.rules,
+      echoes: [],
+      reviveHp: opts.reviveHp
     };
+    if (opts.rules?.alarm) this.markForAlarm();
 
     for (const enemy of enemies) {
       this.enemyLabelCounts[enemy.name] = (this.enemyLabelCounts[enemy.name] || 0) + 1;
@@ -394,8 +428,9 @@ export class CombatEngine {
     return effectId;
   }
 
+  /** Whose passive is active: a subclass replaces the one of its base class. */
   private classId(): string {
-    return this.state.characterClass.id;
+    return this.state.characterClass.subclass ?? this.state.characterClass.id;
   }
 
   private isLowHp(): boolean {
@@ -519,6 +554,12 @@ export class CombatEngine {
       this.addLog(`Talento [${this.passiveName('REGEN_START')}]: comienzas con ${regen} de Regeneración.`);
     }
 
+    const startPressure = this.passiveValue('START_PRESSURE');
+    if (startPressure > 0) {
+      this.addLog(`Implante [${this.passiveName('START_PRESSURE')}]: el agua entra con ellos.`);
+      for (const enemy of [...this.state.enemies]) this.applyStatusToEnemy(enemy, 'PRESSURE', startPressure, 'PASSIVE');
+    }
+
     // ECHO_HOST implant (v4 spec §3): the hosted routine weakens the whole room.
     if (this.hasPassive('ECHO_HOST') && this.state.enemies.length > 0) {
       this.addLog('Echo-4 alojada: sabotea los sistemas de puntería enemigos.');
@@ -541,15 +582,12 @@ export class CombatEngine {
     if (!isFirstTurn) {
       // 1. shield decay / retention
       const retention = this.passiveValue('SHIELD_RETENTION');
-      if (retention > 0 && this.state.playerShield > 0) {
-        const kept = Math.floor((this.state.playerShield * retention) / 100);
-        if (kept > 0) {
-          this.addLog(`Talento [${this.passiveName('SHIELD_RETENTION')}]: conservas ${kept} de Escudo.`);
-        }
-        this.state.playerShield = kept;
-      } else {
-        this.state.playerShield = 0;
-      }
+      let kept = Math.floor((this.state.playerShield * retention) / 100);
+      let keptBy = kept > 0 ? `Talento [${this.passiveName('SHIELD_RETENTION')}]` : '';
+      const guarded = this.classId() === 'SHIFT_WARDEN' ? Math.min(ETERNAL_GUARD_SHIELD, this.state.playerShield) : 0;
+      if (guarded > kept) { kept = guarded; keptBy = 'Pasiva [Guardia Eterna]'; }
+      if (kept > 0) this.addLog(`${keptBy}: conservas ${kept} de Escudo.`);
+      this.state.playerShield = kept;
 
       // 2. player debuff decay
       this.decayStatus(this.state.playerStatuses, 'WEAK');
@@ -567,6 +605,11 @@ export class CombatEngine {
       const amount = Math.max(1, this.passiveValue('STARTING_ENERGY'));
       this.state.energy += amount;
       this.addLog(`Implante [${this.passiveName('STARTING_ENERGY')}]: +${amount} de Energía en el turno 1.`);
+    }
+    if (this.state.turnNumber % 3 === 0 && this.hasPassive('THIRD_TURN_ENERGY')) {
+      const amount = Math.max(1, this.passiveValue('THIRD_TURN_ENERGY'));
+      this.state.energy += amount;
+      this.addLog(`Implante [${this.passiveName('THIRD_TURN_ENERGY')}]: +${amount} de Energía.`);
     }
     if (this.hasPassive('LOW_HP_ENERGY') && this.isLowHp()) {
       const bonus = Math.max(1, this.passiveValue('LOW_HP_ENERGY'));
@@ -606,6 +649,17 @@ export class CombatEngine {
       if (this.state.isCombatOver) return;
     }
 
+    // 7b. depth: the trench squeezes the hull a little more every turn
+    const depth = this.state.rules?.depth ?? 0;
+    if (!isFirstTurn && depth > 0) {
+      this.addLog(`[Profundidad]: +${depth} de Presión.`);
+      this.addPlayerPressure(depth);
+      if (this.state.isCombatOver) return;
+    }
+    if (!isFirstTurn) {
+      this.state.hpLostLastPhase = Math.max(0, (this.state.hpAtTurnEnd ?? this.state.playerHp) - this.state.playerHp);
+    }
+
     // 8. draw
     let cardsToDraw = BASE_DRAW + this.passiveValue('DRAW_UP');
     if (isFirstTurn && this.classId() === 'CYBER_OPERATIVE') cardsToDraw += 1;
@@ -617,6 +671,10 @@ export class CombatEngine {
 
     // 8b. deployed units act (v4 spec §2), in deployment order
     this.resolveDeployables();
+    if (this.state.isCombatOver) return;
+
+    // 8c. cards with ECHO repeat themselves
+    this.resolveEchoes();
     if (this.state.isCombatOver) return;
 
     // 9. Void Stalker passive
@@ -719,11 +777,30 @@ export class CombatEngine {
 
     this.addLog(`Juegas [${card.name}]${comboActive ? ' (COMBO activo)' : ''}.`);
     this.resolvingAction = true;
+    const primary = this.resolveTarget(targetId);
+    this.resolveCardEffects(card, primary, comboActive);
 
+    // Class passives, talents and resonances answer to cards played, never to echoes.
+    this.resolvePlayRiders(card, primary);
+
+    if (this.echoes(card)) this.queueEcho(card, primary);
+    if (card.keywords?.includes('PURGE')) {
+      this.state.exhaustPile.push(card);
+      this.addLog(`[${card.name}] se purga del combate.`);
+    } else {
+      this.state.discardPile.push(card);
+    }
+
+    this.ensureTarget();
+    this.resolvingAction = false;
+    this.checkCombatEnd();
+    this.notify();
+  }
+
+  /** Everything the card says it does, in the order it says it. Shared by plays and echoes. */
+  private resolveCardEffects(card: Card, primary: Enemy | null, comboActive: boolean) {
     this.burnAppliedThisAction = false;
     this.killsThisAction = 0;
-
-    const primary = this.resolveTarget(targetId);
     const affected: Enemy[] =
       card.target === 'ALL_ENEMIES' ? [...this.state.enemies] : primary ? [primary] : [];
 
@@ -756,6 +833,9 @@ export class CombatEngine {
       if (healed > 0) this.addLog(`[Cosecha]: +${healed} HP por eliminacion.`);
     }
 
+    // 3b. let the water out before anything else can push it over the limit
+    if (card.vent) this.ventPressure(card.vent, `[${card.name}]`);
+
     // 4. shield
     let shieldGain = card.shield ?? 0;
     if (comboActive && card.comboBonus?.shield) shieldGain += card.comboBonus.shield;
@@ -784,6 +864,10 @@ export class CombatEngine {
           this.addLog(`Talento [${this.passiveName('SACRIFICE_OVERCLOCK')}]: +${overclock} de Sobrecarga.`);
         }
         this.loseHpDirect(cost, 'SACRIFICE');
+        if (this.classId() === 'DROWNED') {
+          this.addLog('Pasiva [Agua en los Pulmones]: lo que pierdes lo respiran ellos.');
+          for (const enemy of [...this.state.enemies]) this.applyStatusToEnemy(enemy, 'PRESSURE', FLOODED_LUNGS_PRESSURE, 'PASSIVE');
+        }
       }
     }
 
@@ -830,6 +914,20 @@ export class CombatEngine {
       this.deployUnit(card);
     }
 
+    // 12. BURN_TO_SHIELD implant fires once per action
+    if (this.burnAppliedThisAction && this.hasPassive('BURN_TO_SHIELD')) {
+      const value = Math.max(1, this.passiveValue('BURN_TO_SHIELD'));
+      this.gainShield(value, `Implante [${this.passiveName('BURN_TO_SHIELD')}]`);
+    }
+  }
+
+  /** What reacts to a card being played: class passive, talents, then resonances. */
+  private resolvePlayRiders(card: Card, primary: Enemy | null) {
+    if (this.classId() === 'HARPOONER' && card.type === 'ATTACK' && this.state.attacksPlayedThisTurn === 1 && primary && this.isAlive(primary)) {
+      this.addLog('Pasiva [Línea Tensa]: el cable tira hacia abajo.');
+      this.applyStatusToEnemy(primary, 'PRESSURE', TIGHT_LINE_PRESSURE, 'PASSIVE');
+    }
+
     // 11. class passive + talent riders
     if (card.type === 'PROTOCOL' || card.type === 'DEPLOYABLE') {
       if (this.classId() === 'NANO_MANCER' && primary && this.isAlive(primary)) {
@@ -846,25 +944,147 @@ export class CombatEngine {
       }
     }
 
-    // 12. BURN_TO_SHIELD implant fires once per action
-    if (this.burnAppliedThisAction && this.hasPassive('BURN_TO_SHIELD')) {
-      const value = Math.max(1, this.passiveValue('BURN_TO_SHIELD'));
-      this.gainShield(value, `Implante [${this.passiveName('BURN_TO_SHIELD')}]`);
-    }
-
-    // 13. discard / exhaust
     this.triggerResonances('CARD_PLAY', card, primary);
-    if (card.keywords?.includes('PURGE')) {
-      this.state.exhaustPile.push(card);
-      this.addLog(`[${card.name}] se purga del combate.`);
-    } else {
-      this.state.discardPile.push(card);
-    }
+  }
 
-    this.ensureTarget();
-    this.resolvingAction = false;
-    this.checkCombatEnd();
-    this.notify();
+  // --------------------------------------------------------------------------
+  // ECHO (Turno de guardia)
+  // --------------------------------------------------------------------------
+
+  /** Does this play leave an echo? Asked after the play counters have moved. */
+  private echoes(card: Card): boolean {
+    if (card.keywords?.includes('ECHO')) return true;
+    if (this.state.turnNumber === 1 && this.state.cardsPlayedThisTurn === 1 && this.hasPassive('FIRST_CARD_ECHO')) {
+      this.addLog(`Implante [${this.passiveName('FIRST_CARD_ECHO')}]: la primera carta se repetirá.`);
+      return true;
+    }
+    if (this.classId() === 'CHRONOSHOOTER' && card.type === 'ATTACK' && this.state.attacksPlayedThisTurn === DOUBLE_TAKE_ATTACK) {
+      this.addLog('Pasiva [Doble Toma]: ese disparo volverá a ocurrir.');
+      return true;
+    }
+    return false;
+  }
+
+  private queueEcho(card: Card, primary: Enemy | null) {
+    const echoes = this.state.echoes ?? (this.state.echoes = []);
+    if (echoes.length >= MAX_ECHOES) {
+      const lost = echoes.shift();
+      if (lost) this.addLog(`El eco de [${lost.card.name}] se pierde.`);
+    }
+    // A deployable leaves its unit once; its echo only repeats the instant part.
+    echoes.push({ card: { ...card, deployable: undefined }, targetId: primary?.instanceId ?? null });
+  }
+
+  /** Every queued card repeats once, for free. An echo never queues another. */
+  private resolveEchoes() {
+    const queue = this.state.echoes ?? [];
+    if (queue.length === 0) return;
+    this.state.echoes = [];
+    const power = this.passiveValue('ECHO_POWER');
+    const shield = this.passiveValue('ECHO_SHIELD');
+    queue.forEach((echo, i) => {
+      if (this.state.isCombatOver) return;
+      const card: Card = { ...echo.card };
+      if ((card.heal ?? 0) < 0) card.heal = undefined;
+      if (power > 0 && card.damage) card.damage += power;
+      if (power > 0 && card.shield) card.shield += power;
+      this.addLog(`[Eco]: se repite [${card.name}].`);
+      this.resolvingAction = true;
+      this.resolveCardEffects(card, this.resolveTarget(echo.targetId ?? undefined), false);
+      if (shield > 0) this.gainShield(shield, `Implante [${this.passiveName('ECHO_SHIELD')}]`);
+      if (i === 0 && this.hasPassive('ECHO_DRAW')) {
+        this.addLog(`Talento [${this.passiveName('ECHO_DRAW')}]: robas ${Math.max(1, this.passiveValue('ECHO_DRAW'))}.`);
+        this.drawCards(Math.max(1, this.passiveValue('ECHO_DRAW')));
+      }
+      this.ensureTarget();
+      this.resolvingAction = false;
+      this.checkCombatEnd();
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // PRESSURE (La Fosa)
+  // --------------------------------------------------------------------------
+
+  /** One implosion per full limit reached. Each spends the limit, so the loop always ends. */
+  private checkImplosion(enemy: Enemy) {
+    while (this.isAlive(enemy) && !this.state.isCombatOver && (enemy.statuses.PRESSURE || 0) >= PRESSURE_LIMIT) {
+      enemy.statuses.PRESSURE = (enemy.statuses.PRESSURE || 0) - PRESSURE_LIMIT;
+      this.implodeEnemy(enemy, IMPLOSION_DAMAGE);
+    }
+  }
+
+  private implodeEnemy(enemy: Enemy, damage: number) {
+    const total = damage + this.passiveValue('IMPLOSION_DAMAGE');
+    this.addLog(`[Implosión]: ${this.label(enemy)} cede bajo su propia presión.`);
+    this.fx.spawnShieldRipple(this.enemyScreenX(enemy), 160, '#7fe9dc', this.enemyAnchor(enemy));
+    this.applyDamageToEnemy(enemy, total, { pierce: true, isHit: false, source: 'PASSIVE', label: 'Implosión' });
+    const shield = this.passiveValue('IMPLOSION_SHIELD');
+    if (shield > 0) this.gainShield(shield, `Implante [${this.passiveName('IMPLOSION_SHIELD')}]`);
+    const wave = this.passiveValue('IMPLOSION_AREA');
+    if (wave > 0) {
+      for (const other of [...this.state.enemies]) {
+        if (other === enemy) continue;
+        this.applyDamageToEnemy(other, wave, { pierce: false, isHit: false, source: 'PASSIVE', label: this.passiveName('IMPLOSION_AREA') });
+      }
+    }
+  }
+
+  private addPlayerPressure(value: number) {
+    const bag = this.state.playerStatuses;
+    bag.PRESSURE = (bag.PRESSURE || 0) + value;
+    while ((bag.PRESSURE || 0) >= PRESSURE_LIMIT && !this.state.isCombatOver && this.state.playerHp > 0) {
+      bag.PRESSURE = (bag.PRESSURE || 0) - PRESSURE_LIMIT;
+      this.addLog(`[Implosión]: tu casco cede y pierdes ${IMPLOSION_DAMAGE} HP.`);
+      this.fx.spawnShieldRipple(200, 480, '#7fe9dc', PLAYER_ANCHOR);
+      this.loseHpDirect(IMPLOSION_DAMAGE, 'PRESSURE');
+    }
+  }
+
+  private ventPressure(amount: number, reason: string) {
+    const held = this.state.playerStatuses.PRESSURE || 0;
+    const out = Math.min(held, amount);
+    if (out <= 0) return;
+    this.state.playerStatuses.PRESSURE = held - out;
+    this.addLog(`${reason}: liberas ${out} de Presión (te quedan ${held - out}).`);
+  }
+
+  // --------------------------------------------------------------------------
+  // The alarm (Turno de guardia)
+  // --------------------------------------------------------------------------
+
+  private markForAlarm() {
+    this.state.alarmMarks = {
+      player: this.state.playerHp,
+      enemies: Object.fromEntries(this.state.enemies.map(e => [e.instanceId, e.hp]))
+    };
+  }
+
+  /** Turns left until the night starts again, counting the current one. */
+  public turnsToAlarm(): number | null {
+    const every = this.state.rules?.alarm;
+    return every ? every - ((this.state.turnNumber - 1) % every) : null;
+  }
+
+  private ringAlarm() {
+    const marks = this.state.alarmMarks;
+    this.addLog('### Suena la alarma: la noche vuelve a empezar ###');
+    if (marks) {
+      const back = Math.floor(Math.max(0, marks.player - this.state.playerHp) * ALARM_REWIND);
+      if (back > 0) {
+        this.healPlayer(back);
+        this.addLog(`[Alarma]: recuperas ${back} HP.`);
+      }
+      for (const enemy of this.state.enemies) {
+        const rewound = Math.floor(Math.max(0, (marks.enemies[enemy.instanceId] ?? enemy.hp) - enemy.hp) * ALARM_REWIND);
+        if (rewound <= 0) continue;
+        enemy.hp = Math.min(enemy.maxHp, enemy.hp + rewound);
+        this.fx.addDamageText(this.enemyScreenX(enemy), 150, rewound, 'HEAL', this.enemyAnchor(enemy));
+        this.addLog(`[Alarma]: ${this.label(enemy)} recupera ${rewound} HP (${enemy.hp}/${enemy.maxHp}).`);
+      }
+    }
+    this.markForAlarm();
+    this.sound.statusApplied();
   }
 
   private playCardSound(card: Card) {
@@ -967,6 +1187,10 @@ export class CombatEngine {
         return target.hp < target.maxHp * (threshold ?? LOW_HP_FRACTION);
       case 'SELF_LOW_HP':
         return this.state.playerHp < this.state.playerMaxHp * (threshold ?? LOW_HP_FRACTION);
+      case 'TARGET_PRESSURED':
+        return (target.statuses.PRESSURE || 0) > 0;
+      case 'FIRST_CARD':
+        return this.state.cardsPlayedThisTurn === 1;
       default:
         return false;
     }
@@ -1038,6 +1262,40 @@ export class CombatEngine {
       case 'FIREWALL_BURST':
         // Handled in the draw step (draw only with at least one implant).
         break;
+      case 'IMPLODE': {
+        const stacks = primary && this.isAlive(primary) ? primary.statuses.PRESSURE || 0 : 0;
+        if (!primary || stacks <= 0) return;
+        primary.statuses.PRESSURE = 0;
+        this.implodeEnemy(primary, stacks * FORCED_IMPLOSION_PER_STACK);
+        break;
+      }
+      case 'TRANSFER_PRESSURE': {
+        const own = this.state.playerStatuses.PRESSURE || 0;
+        if (own <= 0 || !primary || !this.isAlive(primary)) return;
+        this.state.playerStatuses.PRESSURE = 0;
+        this.addLog(`[${card.name}]: toda tu Presión pasa a ${this.label(primary)}.`);
+        this.applyStatusToEnemy(primary, 'PRESSURE', own, 'CARD');
+        break;
+      }
+      case 'REWIND': {
+        const healed = this.healPlayer(Math.ceil((this.state.hpLostLastPhase ?? 0) / 2));
+        this.state.hpLostLastPhase = 0;
+        if (healed > 0) this.addLog(`[${card.name}]: recuperas ${healed} HP perdidos en el turno anterior.`);
+        break;
+      }
+      case 'RECALL': {
+        if (this.state.hand.length >= MAX_HAND_SIZE) return;
+        const pile = this.state.discardPile;
+        for (let i = pile.length - 1; i >= 0; i--) {
+          // Two of these returning each other would never end.
+          if (pile[i].type === 'MALWARE' || pile[i].customEffectId === 'RECALL') continue;
+          const [back] = pile.splice(i, 1);
+          this.state.hand.push(back);
+          this.addLog(`[${card.name}]: [${back.name}] vuelve a tu mano.`);
+          return;
+        }
+        break;
+      }
       default:
         break;
     }
@@ -1073,6 +1331,10 @@ export class CombatEngine {
     this.addLog(`Despliegas [${spec.name}] (${spec.turns} turnos).`);
     this.sound.deploy();
     this.fx.cue({ kind: 'deploy' });
+    if (this.classId() === 'CLOCKMAKER') {
+      this.addLog('Pasiva [Cuerda Completa]: ya estaba en marcha.');
+      this.actUnit(unit);
+    }
   }
 
   /**
@@ -1091,56 +1353,66 @@ export class CombatEngine {
     for (const unit of acting) {
       if (this.state.isCombatOver) return;
       if (this.state.deployables.indexOf(unit) === -1) continue;
-      const spec = unit.spec;
-      const name = spec.name;
-
-      if (spec.shieldPerTurn && spec.shieldPerTurn > 0) {
-        this.gainShield(spec.shieldPerTurn, `[${name}]`);
-      }
-
-      if (spec.healPerTurn && spec.healPerTurn > 0) {
-        const healed = this.healPlayer(spec.healPerTurn);
-        if (healed > 0) this.addLog(`[${name}]: repara ${healed} HP.`);
-      }
-
-      if (spec.damagePerTurn && spec.damagePerTurn > 0) {
-        const target = this.resolveTarget();
-        if (target && this.isAlive(target)) {
-          this.applyDamageToEnemy(target, spec.damagePerTurn, {
-            isHit: true,
-            pierce: false,
-            source: 'PASSIVE',
-            label: name
-          });
-        }
-      }
-      if (this.state.isCombatOver) return;
-
-      if (spec.targetStatusPerTurn) {
-        const target = this.resolveTarget();
-        if (target && this.isAlive(target)) {
-          this.addLog(`[${name}] marca a ${this.label(target)}.`);
-          this.applyStatusToEnemy(
-            target,
-            spec.targetStatusPerTurn.type,
-            spec.targetStatusPerTurn.value,
-            'PASSIVE'
-          );
-        }
-      }
-
-      if (spec.selfStatusPerTurn) {
-        this.addLog(`[${name}] refuerza tus sistemas.`);
-        this.applyStatusToPlayer(spec.selfStatusPerTurn.type, spec.selfStatusPerTurn.value);
-      }
+      this.actUnit(unit);
       if (this.state.isCombatOver) return;
 
       unit.turnsLeft -= 1;
       if (unit.turnsLeft <= 0) {
         const index = this.state.deployables.indexOf(unit);
         if (index !== -1) this.state.deployables.splice(index, 1);
-        this.addLog(`[${name}] se desactiva.`);
+        this.addLog(`[${unit.spec.name}] se desactiva.`);
       }
+    }
+  }
+
+  /** One action of a deployed unit, without spending any of its turns. */
+  private actUnit(unit: DeployedUnit) {
+    const spec = unit.spec;
+    const name = spec.name;
+
+    if (spec.shieldPerTurn && spec.shieldPerTurn > 0) {
+      this.gainShield(spec.shieldPerTurn, `[${name}]`);
+    }
+
+    if (spec.healPerTurn && spec.healPerTurn > 0) {
+      const healed = this.healPlayer(spec.healPerTurn);
+      if (healed > 0) this.addLog(`[${name}]: repara ${healed} HP.`);
+    }
+
+    if (spec.damagePerTurn && spec.damagePerTurn > 0) {
+      const target = this.resolveTarget();
+      if (target && this.isAlive(target)) {
+        this.applyDamageToEnemy(target, spec.damagePerTurn, {
+          isHit: true,
+          pierce: false,
+          source: 'PASSIVE',
+          label: name
+        });
+      }
+    }
+    if (this.state.isCombatOver) return;
+
+    if (spec.targetStatusPerTurn) {
+      const target = this.resolveTarget();
+      if (target && this.isAlive(target)) {
+        this.addLog(`[${name}] marca a ${this.label(target)}.`);
+        this.applyStatusToEnemy(
+          target,
+          spec.targetStatusPerTurn.type,
+          spec.targetStatusPerTurn.value,
+          'PASSIVE'
+        );
+      }
+    }
+
+    if (spec.selfStatusPerTurn) {
+      this.addLog(`[${name}] refuerza tus sistemas.`);
+      this.applyStatusToPlayer(spec.selfStatusPerTurn.type, spec.selfStatusPerTurn.value);
+    }
+
+    if (this.classId() === 'ABYSSAL_BREEDER') {
+      const target = this.resolveTarget();
+      if (target && this.isAlive(target)) this.applyStatusToEnemy(target, 'PRESSURE', SYMBIOSIS_PRESSURE, 'PASSIVE');
     }
   }
 
@@ -1393,6 +1665,8 @@ export class CombatEngine {
       amount += this.passiveValue('CORROSION_AMPLIFY');
     }
 
+    if (playerSourced && type === 'PRESSURE') amount += this.passiveValue('PRESSURE_AMPLIFY');
+
     if (type === 'STUN' && enemy.isBoss) {
       this.addLog(`${this.label(enemy)} es inmune al Aturdimiento.`);
       return;
@@ -1400,6 +1674,7 @@ export class CombatEngine {
 
     enemy.statuses[type] = (enemy.statuses[type] || 0) + amount;
     this.addLog(`${this.label(enemy)}: +${amount} de ${STATUS_LABELS[type]} (total ${enemy.statuses[type]}).`);
+    if (type === 'PRESSURE') this.checkImplosion(enemy);
   }
 
   // --------------------------------------------------------------------------
@@ -1465,10 +1740,12 @@ export class CombatEngine {
       this.addLog(`${sourceName} inflige ${hpDamage} a tu salud (${this.state.playerHp}/${this.state.playerMaxHp}).`);
     }
 
-    if (hpDamage > 0) {
-      this.onPlayerHpDamage(isHit, attacker);
+    if (hpDamage > 0) this.onPlayerHpDamage(isHit, attacker);
+    if (absorbed > 0 && isHit && attacker && this.classId() === 'BATHYNAUT' && this.isAlive(attacker)) {
+      this.addLog('Pasiva [Casco a Presión]: el golpe rebota hacia dentro.');
+      this.applyStatusToEnemy(attacker, 'PRESSURE', PRESSURE_HULL, 'PASSIVE');
     }
-    this.triggerEmergencyCloak();
+    this.triggerLastResorts();
     this.checkCombatEnd();
     return hpDamage;
   }
@@ -1505,6 +1782,27 @@ export class CombatEngine {
     }
   }
 
+  /** In order: what can stop a death, then what only answers to a wound. */
+  private triggerLastResorts() {
+    this.triggerEmergencyCloak();
+    const revive = this.state.reviveHp ?? 0;
+    if (this.state.playerHp <= 0 && revive > 0) {
+      this.state.reviveHp = 0;
+      this.state.revived = true;
+      this.state.playerHp = Math.min(this.state.playerMaxHp, revive);
+      this.addLog(`[Segundo aliento]: te levantas con ${this.state.playerHp} HP. No habrá otro en esta incursión.`);
+      this.fx.addDamageText(200, 520, '¡Segundo aliento!', 'HEAL', PLAYER_ANCHOR);
+      this.sound.heal();
+    }
+    if (this.classId() === 'REOFFENDER' && !this.state.previousDeathUsed && this.state.playerHp > 0 &&
+        this.state.playerHp < this.state.playerMaxHp * PREVIOUS_DEATH.below) {
+      this.state.previousDeathUsed = true;
+      const healed = this.healPlayer(PREVIOUS_DEATH.heal);
+      this.state.playerStatuses.CLOAK = (this.state.playerStatuses.CLOAK || 0) + PREVIOUS_DEATH.cloak;
+      this.addLog(`Pasiva [Muerte Anterior]: ya has pasado por esto. +${healed} HP y +${PREVIOUS_DEATH.cloak} de Camuflaje.`);
+    }
+  }
+
   private triggerEmergencyCloak() {
     if (this.state.emergencyCloakUsed) return;
     if (!this.hasPassive('EMERGENCY_CLOAK')) return;
@@ -1525,11 +1823,11 @@ export class CombatEngine {
   }
 
   /** HP loss that ignores shield, cloak and vulnerability (sacrifices, BURN). */
-  private loseHpDirect(amount: number, reason: 'BURN' | 'SACRIFICE' | 'MALWARE') {
+  private loseHpDirect(amount: number, reason: 'BURN' | 'SACRIFICE' | 'MALWARE' | 'PRESSURE') {
     if (this.state.isCombatOver || amount <= 0) return;
     this.state.playerHp = Math.max(0, this.state.playerHp - amount);
     this.fx.addDamageText(200, 520, amount, reason === 'BURN' ? 'BURN' : 'DAMAGE', PLAYER_ANCHOR, 10);
-    this.triggerEmergencyCloak();
+    this.triggerLastResorts();
     this.checkCombatEnd();
   }
 
@@ -1559,6 +1857,12 @@ export class CombatEngine {
       this.addLog(`[Cortafuegos]: bloquea ${STATUS_LABELS[type]} (+${value}).`);
       return;
     }
+    if (type === 'PRESSURE') {
+      this.addLog(`Recibes +${value} de ${STATUS_LABELS[type]}.`);
+      this.addPlayerPressure(value);
+      this.sound.statusApplied();
+      return;
+    }
     this.state.playerStatuses[type] = (this.state.playerStatuses[type] || 0) + value;
     this.addLog(`Recibes +${value} de ${STATUS_LABELS[type]} (total ${this.state.playerStatuses[type]}).`);
     // v4 spec §6: only a debuff that actually lands gets the cue (a FIREWALL
@@ -1580,6 +1884,9 @@ export class CombatEngine {
     if (perEnergy > 0 && this.state.energy > 0) {
       this.gainShield(perEnergy * this.state.energy, `Talento [${this.passiveName('UNSPENT_ENERGY_SHIELD')}]`);
     }
+
+    // Whatever energy is left works the pumps.
+    if (this.state.energy > 0) this.ventPressure(this.state.energy * VENT_PER_ENERGY, '[Bombas de achique]');
 
     // Malware penalties for cards left in hand: read straight from the card data
     // (`heal < 0` is an HP cost, `selfStatusesApplied` are the statuses it inflicts).
@@ -1610,6 +1917,7 @@ export class CombatEngine {
     }
     this.state.hand = retained;
 
+    this.state.hpAtTurnEnd = this.state.playerHp;
     this.pendingPhase = { actorIds: this.state.enemies.map(e => e.instanceId), index: 0, stage: 'ACTORS' };
 
     this.notify();
@@ -1673,11 +1981,16 @@ export class CombatEngine {
     this.resolveIntent(enemy, intent);
   }
 
+  /** Per-hit damage before modifiers. Mirroring attacks grow with every card of the player's turn. */
+  private intentDamage(intent: EnemyIntent): number {
+    return (intent.value ?? 0) + (intent.perCard ?? 0) * this.state.cardsPlayedThisTurn;
+  }
+
   private resolveIntent(enemy: Enemy, intent: EnemyIntent) {
     switch (intent.type) {
       case 'ATTACK': {
         const hits = Math.max(1, intent.hits ?? 1);
-        const base = intent.value ?? 0;
+        const base = this.intentDamage(intent);
         const overclock = enemy.statuses.OVERCLOCK || 0;
         if (overclock > 0) {
           enemy.statuses.OVERCLOCK = 0;
@@ -1783,10 +2096,14 @@ export class CombatEngine {
       );
       return;
     }
-    const summon = this.cloneEnemy(createEnemyInstance(intent.summonId, this.summonCounter++));
+    const summon = scaleEnemy(
+      this.cloneEnemy(createEnemyInstance(intent.summonId, this.summonCounter++)),
+      this.state.rules?.reinforcements ?? { attack: 1, health: 1 }
+    );
     summon.isSummon = true;
     summon.rewards = { credits: 0, xp: 0 };
     this.state.enemies.push(summon);
+    if (this.state.alarmMarks) this.state.alarmMarks.enemies[summon.instanceId] = summon.hp;
     this.enemyLabelCounts[summon.name] = (this.enemyLabelCounts[summon.name] || 0) + 1;
     this.addLog(`${this.label(enemy)} invoca a ${summon.name}.`);
     this.sound.shock();
@@ -1851,6 +2168,8 @@ export class CombatEngine {
   private beginNextTurn() {
     if (this.disposed || this.state.isCombatOver) return;
     this.pendingPhase = null;
+    const alarm = this.state.rules?.alarm ?? 0;
+    if (alarm > 0 && this.state.turnNumber % alarm === 0) this.ringAlarm();
     this.state.turnNumber++;
     this.startPlayerTurn(false);
   }
@@ -1878,6 +2197,8 @@ export class CombatEngine {
    */
   public getIntentPreviews(): IntentPreview[] {
     const copy = this.copyForPreview();
+    // Ending the turn works the pumps before anyone attacks.
+    copy.ventPressure(copy.state.energy * VENT_PER_ENERGY, '');
     return this.state.enemies
       .filter(enemy => enemy.hp > 0)
       .map(original => {
@@ -1889,7 +2210,8 @@ export class CombatEngine {
         // insertion here also avoids consuming the global card-instance counter.
         if (enemy && !copy.state.isCombatOver && enemy.currentIntent.type !== 'MALWARE') copy.enemyAct(enemy);
         preview.blocked = copy.hitAudit.blocked;
-        preview.hpLoss = Math.max(0, hpBefore - copy.state.playerHp);
+        // Getting back up hides the blow that brought you down: report the blow.
+        preview.hpLoss = Math.max(0, hpBefore - copy.state.playerHp, copy.hitAudit.hpLoss);
         return preview;
       });
   }
@@ -1921,6 +2243,7 @@ export class CombatEngine {
       hits: 0,
       total: 0,
       pierce: intent.pierce ?? false,
+      perCard: intent.perCard,
       blocked: 0,
       hpLoss: 0,
       statusType: intent.statusType,
@@ -1951,7 +2274,7 @@ export class CombatEngine {
     if (stunned) return preview;
 
     const hits = Math.max(1, intent.hits ?? 1);
-    const base = intent.value ?? 0;
+    const base = this.intentDamage(intent);
     const overclock = enemy.statuses.OVERCLOCK || 0;
     const weak = (enemy.statuses.WEAK || 0) > 0;
     const shock = defence.shock > 0;

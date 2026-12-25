@@ -7,7 +7,7 @@ Todo el arte pintado del juego se generó en local, sin cuentas ni servicios ext
 | Carpeta en `public/art` | Contenido | Tratamiento |
 |---|---|---|
 | `enemies`, `operators` | Figuras de combate | Recortadas, con transparencia |
-| `classes` | Retratos de los cuatro operadores | Opaco |
+| `classes` | Retratos de los operadores y sus subclases | Opaco |
 | `sectors`, `scenes`, `events` | Fondos de combate, pantallas y eventos | Opaco |
 | `npcs`, `weapons`, `implants`, `cards` | Retratos, armas, implantes y cartas | Opaco |
 
@@ -26,6 +26,8 @@ Los guiones están en `tools/art`; los modelos no se guardan en el repositorio.
 | Archivo | Para qué sirve |
 |---|---|
 | `queue.json` | Las 213 peticiones: texto, tamaño, semilla y destino |
+| `queue-expansiones.json` | Las 124 de la 4.0: cartas, enemigos, subclases, sectores y eventos de las expansiones |
+| `retoques-expansiones.py` | Correcciones a mano de la 4.0: dos marcos recortados y tres relojes puestos en hora (3:14 y 3:15) |
 | `run-server.sh` | Arranca el generador en `127.0.0.1:7899` |
 | `gen.py` | Recorre la cola y salta lo ya hecho, así que se puede parar y retomar |
 | `key.py` | Recorta las figuras (fondo verde, o negro para las que brillan) |
@@ -43,7 +45,7 @@ Para voltear una figura que mira hacia el lado equivocado, añade su clave (por 
 ## Criterios
 
 - Estilo único en todas las peticiones: pintura semirrealista, una sola fuente de luz y mucho contraste.
-- Un color por sector: ámbar en Tártaro, magenta y cian en el Sub-Nivel, oro y violeta en Dyson. El violeta se reserva para el Vacío.
+- Un color por sector: ámbar en Tártaro, magenta y cian en el Sub-Nivel, oro y violeta en Dyson. El violeta se reserva para el Vacío. En las expansiones, verde azulado en La Fosa y blanco con rojo de alarma en Turno de guardia; `finish.py` oscurece esos fondos blancos para que el texto se lea.
 - Sin letras ni carteles dentro de las imágenes. El modelo escribe texto sin sentido.
 
 ## Lección para nuevas cartas

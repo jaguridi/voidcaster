@@ -17,7 +17,8 @@ function copyState(s: CombatState): CombatState {
     resonanceStats: s.resonanceStats && Object.fromEntries(Object.entries(s.resonanceStats).map(([k, v]) => [k, { ...v }])),
     playerStatuses: { ...s.playerStatuses }, hand: [...s.hand], drawPile: [...s.drawPile], discardPile: [...s.discardPile], exhaustPile: [...s.exhaustPile],
     enemies: s.enemies.map(enemy), defeatedEnemies: s.defeatedEnemies.map(enemy), weapon: { ...s.weapon },
-    deployables: s.deployables.map(d => ({ ...d })), combatLog: []
+    deployables: s.deployables.map(d => ({ ...d })), echoes: s.echoes && [...s.echoes],
+    alarmMarks: s.alarmMarks && { ...s.alarmMarks, enemies: { ...s.alarmMarks.enemies } }, combatLog: []
   };
 }
 
@@ -50,11 +51,11 @@ export function evaluate(s: CombatState): number {
     // Remaining work costs health at roughly the rate this enemy hits; being alive costs on its own.
     const hit = Math.max(...e.intentSequence.map(i => (i.type === 'ATTACK' ? (i.value ?? 0) * Math.max(1, i.hits ?? 1) : 0)), 0);
     v -= left * 0.42 + hit * 0.35 + e.shield * 0.2 + (st.OVERCLOCK ?? 0) * 0.7 + (st.CLOAK ?? 0) * 3 + (st.THORNS ?? 0);
-    v += Math.min(4, st.VULNERABLE ?? 0) * 1.6 + Math.min(4, st.WEAK ?? 0) * 1.6 + Math.min(4, st.SHOCK ?? 0) * 1.8 + (st.STUN ?? 0) * hit * 0.6;
+    v += Math.min(4, st.VULNERABLE ?? 0) * 1.6 + Math.min(4, st.WEAK ?? 0) * 1.6 + Math.min(4, st.SHOCK ?? 0) * 1.8 + (st.STUN ?? 0) * hit * 0.6 + (st.PRESSURE ?? 0) * 0.6;
   }
   const p = s.playerStatuses;
   v += Math.min(3, p.CLOAK ?? 0) * 6 + (p.FOCUS ?? 0) * 4 + tri(p.REGENERATION) * 0.8 + (p.OVERCLOCK ?? 0) * 0.5 + (p.THORNS ?? 0) * 1.5;
-  v -= tri(p.BURN) * 0.9 + tri(p.CORROSION) * 0.7 + (p.WEAK ?? 0) * 2.5 + (p.VULNERABLE ?? 0) * 3 + (p.SHOCK ?? 0) * 2.5 + (p.STUN ?? 0) * 12;
+  v -= tri(p.BURN) * 0.9 + tri(p.CORROSION) * 0.7 + (p.WEAK ?? 0) * 2.5 + (p.VULNERABLE ?? 0) * 3 + (p.SHOCK ?? 0) * 2.5 + (p.STUN ?? 0) * 12 + (p.PRESSURE ?? 0) * 1.1;
   v += s.playerShield * 0.6 - s.discardPile.concat(s.drawPile).filter(c => c.type === 'MALWARE').length * 1.5;
   for (const { spec, turnsLeft } of s.deployables) {
     v += turnsLeft * ((spec.damagePerTurn ?? 0) * 0.42 + (spec.shieldPerTurn ?? 0) * 0.6 + (spec.healPerTurn ?? 0) * 0.9 + (spec.targetStatusPerTurn?.value ?? 0) * 0.9);
@@ -66,7 +67,7 @@ function legalActions(engine: CombatEngine): PlannedAction[] {
   const s = engine.getState();
   const out: PlannedAction[] = [];
   const seen = new Set<string>();
-  const targeted = (c: Card) => c.target !== 'ALL_ENEMIES' && (c.type === 'ATTACK' || !!c.statusesApplied?.length || s.characterClass.id === 'NANO_MANCER' || s.implants.some(i => i.resonanceRules));
+  const targeted = (c: Card) => c.target !== 'ALL_ENEMIES' && (!!c.customEffectId || c.type === 'ATTACK' || !!c.statusesApplied?.length || s.characterClass.id === 'NANO_MANCER' || s.implants.some(i => i.resonanceRules));
   for (const card of s.hand) {
     if (!engine.canPlayCard(card)) continue;
     const key = `${card.baseId}:${card.level ?? 0}:${card.enchantment ?? ''}`;

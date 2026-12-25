@@ -1,7 +1,7 @@
 {
   "name": "voidcaster-cardgame",
   "private": true,
-  "version": "3.3.0",
+  "version": "4.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,14 +10,16 @@
     "typecheck": "tsc --noEmit",
     "test:engine": "node scripts/run-ts.cjs scripts/engine-tests.ts",
     "test:void2": "node scripts/run-ts.cjs scripts/void2-tests.ts",
+    "test:expansions": "node scripts/run-ts.cjs scripts/expansion-tests.ts",
     "test:prologue": "node scripts/run-ts.cjs scripts/prologue-tests.ts",
     "test:controller": "node scripts/context-tests.cjs",
     "test:content": "node scripts/run-ts.cjs scripts/validate-content.ts",
     "test:layout": "node scripts/layout-audit.mjs",
     "validate:art": "node scripts/run-ts.cjs scripts/validate-art.ts",
-    "test": "npm run typecheck && npm run test:content && npm run test:engine && npm run test:void2 && npm run test:controller && npm run test:prologue",
+    "test": "npm run typecheck && npm run test:content && npm run test:engine && npm run test:void2 && npm run test:controller && npm run test:prologue && npm run test:expansions",
     "sim": "node scripts/run-ts.cjs scripts/simulate.ts",
     "sim:decks": "node scripts/deck-matrix.cjs",
+    "sim:campaign": "node scripts/campaign.cjs",
     "sim:pacts": "node scripts/pact-experiment.cjs"
   },
   "dependencies": {

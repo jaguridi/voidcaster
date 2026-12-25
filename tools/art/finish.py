@@ -9,6 +9,8 @@ RULES = {  # folder: (target folder, mode, max size, quality)
  "classes": ("classes", "opaque", 900, 80), "npcs": ("npcs", "opaque", 480, 80), "weapons": ("weapons", "opaque", 420, 80),
  "implants": ("implants", "opaque", 320, 80), "cards": ("cards", "opaque", 512, 78),
  "enemies": ("enemies", "green", 900, 84), "operators": ("operators", "green", 940, 84), "enemies_black": ("enemies", "black", 900, 86)}
+# White rooms are painted bright; the game writes on top of them.
+DIM = {"sectors/sector_21": .6, "sectors/sector_22": .62, "scenes/map_21": .62, "scenes/map_22": .66}
 made = 0
 for folder, (target, mode, size, q) in RULES.items():
     src = os.path.join(ROOT, "out", folder)
@@ -24,6 +26,7 @@ for folder, (target, mode, size, q) in RULES.items():
         else: im = im.convert("RGB")
         if target == "cards":  # some paintings come with a worn paper edge
             w, h = im.size; im = im.crop((round(w * .08), round(h * .08), round(w * .92), round(h * .92)))
+        if f"{target}/{slug}" in DIM: im = im.point(lambda v, k=DIM[f"{target}/{slug}"]: round(v * k))
         if f"{target}/{slug}" in FLIP: im = im.transpose(Image.FLIP_LEFT_RIGHT)
         im.thumbnail((size, size), Image.LANCZOS)
         im.save(dst, "WEBP", quality=q, method=5); made += 1

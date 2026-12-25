@@ -8,13 +8,16 @@ import { TALENTS } from '../src/data/talents';
 import { WEAPONS } from '../src/data/weapons';
 import { STORY_EVENTS } from '../src/data/events';
 import { LOAN_CARDS } from '../src/data/prologue';
+import { STORIES, combatRulesFor } from '../src/data/stories';
+import { SUBCLASSES, resolveClass } from '../src/data/subclasses';
+import { META_UPGRADES_DATABASE } from '../src/data/metaUpgrades';
 import { generateFloorChoices } from '../src/data/sectors';
 import { getEncounter, instantiateEncounter } from '../src/data/encounters';
 import { CombatEngine } from '../src/engine/CombatEngine';
 import { createRng } from '../src/engine/rng';
 import type { SectorNode } from '../src/types/game';
 
-export interface LayoutFixture { name: string; kind?: 'combat'; save?: unknown; prefs?: Record<string, unknown>; /** Buttons to press once loaded, by visible text or CSS selector. */ steps?: string[] }
+export interface LayoutFixture { name: string; kind?: 'combat'; save?: unknown; prefs?: Record<string, unknown>; /** Progress between runs: shards, laboratory, finished stories. */ meta?: Record<string, unknown>; /** Buttons to press once loaded, by visible text or CSS selector. */ steps?: string[] }
 
 const longest = <T,>(list: T[], text: (x: T) => string, n: number): T[] => [...list].sort((a, b) => text(b).length - text(a).length).slice(0, n);
 const cls = (id: string) => JSON.parse(JSON.stringify(CHARACTER_CLASSES.find(c => c.id === id)!));
@@ -44,7 +47,7 @@ function fight(encounterId: string, handSize: number, classId = 'CYBER_OPERATIVE
   const wordy = longest(cards.filter(x => x.type !== 'MALWARE'), x => x.description, 6).map(x => x.baseId);
   const named = longest(cards.filter(x => x.type !== 'MALWARE'), x => x.name, 6).map(x => x.baseId);
   const deck = deckOf([...wordy, ...named, ...c.startingDeck]);
-  const engine = new CombatEngine({ silent: true, characterClass: c, deck, enemies: instantiateEncounter(encounterId, 0, createRng(1)), implants: [], talents: [], currentHp: c.maxHp, maxHp: c.maxHp, rng: createRng(7), onStateChange: () => undefined });
+  const engine = new CombatEngine({ silent: true, characterClass: c, deck, enemies: instantiateEncounter(encounterId, 0, createRng(1)), implants: [], talents: [], rules: combatRulesFor(getEncounter(encounterId).sectorId), currentHp: c.maxHp, maxHp: c.maxHp, rng: createRng(7), onStateChange: () => undefined });
   const snap = engine.getSnapshot(), st = snap.state;
   const all = [...st.hand, ...st.drawPile];
   st.hand = all.splice(0, handSize); st.drawPile = all;
@@ -56,6 +59,10 @@ function fight(encounterId: string, handSize: number, classId = 'CYBER_OPERATIVE
   return save('COMBAT', { sectorId: sector, floor: 3, deck, currentEncounterId: encounterId, activeNodeId: 'n1', combatSnapshot: snap, playerHp: c.maxHp, floorChoices: [{ id: 'n1', floor: 3, type: 'COMBAT', name: 'x', description: 'x', encounterId, isCompleted: false, isAvailable: true, isLocked: false, icon: 'Swords' }] }, classId);
 }
 
+// Progress of someone who has finished a story and owns part of the laboratory.
+const open = { voidShards: 1240, totalShardsEarned: 3000, completed: { CORE: 1, FOSA: 2 }, upgrades: Object.fromEntries(META_UPGRADES_DATABASE.map((u, i) => [u.id, i % (u.maxLevel + 1)])) };
+const echoing = (s: ReturnType<CombatEngine['getSnapshot']>['state']) => { s.echoes = longest(cards.filter(c => c.keywords?.includes('ECHO')), c => c.name, 3).map(c => ({ card: createCardInstance(c.baseId), targetId: null })); s.turnNumber = 4; s.cardsPlayedThisTurn = 3; };
+const crushed = (s: ReturnType<CombatEngine['getSnapshot']>['state']) => { s.playerStatuses = { ...s.playerStatuses, PRESSURE: 9 }; s.enemies.forEach(e => { e.statuses = { ...e.statuses, PRESSURE: 8 }; }); };
 /** One shot from the weapon ends the fight. */
 const dying = (s: ReturnType<CombatEngine['getSnapshot']>['state']) => { s.enemies.forEach(e => { e.hp = 1; e.shield = 0; e.statuses = {}; }); };
 
@@ -93,11 +100,16 @@ const lessons = [
 const fixtures: LayoutFixture[] = [
   { name: 'titulo' },
   { name: 'titulo-continuar', save: map(1, 2, wordiest(1, 2)), steps: ['stay'] },
-  ...CHARACTER_CLASSES.map(c => ({ name: `clase-${c.id.toLowerCase()}`, steps: ['Nueva incursión', c.name] })),
+  ...CHARACTER_CLASSES.map(c => ({ name: `clase-${c.id.toLowerCase()}`, steps: ['Nueva incursión', '.story', c.name] })),
+  { name: 'historias-cerradas', steps: ['Nueva incursión'] },
+  { name: 'historias', meta: open, steps: ['Nueva incursión'] },
+  { name: 'especialidad-cerrada', steps: ['Nueva incursión', '.story', '.specs button:last-child'] },
+  ...SUBCLASSES.map((s, i) => ({ name: `especialidad-${s.id.toLowerCase()}`, meta: open, steps: ['Nueva incursión', STORIES[1 + (i % 2)].name, CHARACTER_CLASSES.find(c => c.id === s.classId)!.name, s.name] })),
   { name: 'codice-enemigos', steps: ['Códice'] },
   { name: 'codice-cartas', steps: ['Códice', 'Cartas'] },
   { name: 'codice-reglas', steps: ['Códice', 'Reglas y estados'] },
   { name: 'laboratorio', steps: ['Laboratorio cuántico'] },
+  { name: 'laboratorio-a-medias', meta: open, steps: ['Laboratorio cuántico'] },
   { name: 'ajustes', steps: ['Ajustes'] },
   { name: 'muelle-1', save: dockSave('SECTOR_MAP', 1) },
   { name: 'muelle-2', save: dockSave('SECTOR_MAP', 2) },
@@ -108,10 +120,15 @@ const fixtures: LayoutFixture[] = [
   { name: 'mapa-con-pacto', save: map(3, 4, wordiest(3, 4)) },
   { name: 'mapa-explorado', save: map(2, 4, opened(wordiest(2, 4, 2))) },
   { name: 'mapa-jefe', save: map(2, 6, wordiest(2, 6)) },
+  ...[11, 21].map(id => ({ name: `mapa-reglas-${id}`, save: map(id, 1, wordiest(id, 1), { alert: 0 }) })),
+  ...[11, 12, 21, 22].map(id => ({ name: `mapa-sector-${id}`, save: map(id, 2, wordiest(id, 2)) })),
+  ...[12, 22].map(id => ({ name: `mapa-jefe-${id}`, save: map(id, 6, wordiest(id, 6)) })),
   { name: 'pacto', save: map(3, 4, wordiest(3, 4)), steps: ['.node.k-pact'] },
   { name: 'botin-cartas', save: save('REWARD', { cardRewardChoices: shop.cards.slice(0, 3), pendingLevelUps: 1, activeNodeId: 'n1', floorChoices: wordiest(1, 2) }) },
   { name: 'botin-carta-elegida', save: save('REWARD', { cardRewardChoices: longest(cards.filter(c => c.type !== 'MALWARE'), c => c.name, 3).map(c => createCardInstance(c.baseId)), pendingLevelUps: 1, activeNodeId: 'n1', floorChoices: wordiest(1, 2) }), steps: ['.reward-cards .card'] },
   { name: 'botin-implantes', save: save('REWARD', { cardRewardChoices: shop.cards.slice(0, 3), implantRewardChoices: longest(Object.values(IMPLANTS_DATABASE), i => i.description, 3), activeNodeId: 'n1', floorChoices: wordiest(1, 2) }) },
+  { name: 'salida-implantes', save: save('REWARD', { floor: 1, cardRewardChoices: shop.cards.slice(0, 3), implantRewardChoices: longest(Object.values(IMPLANTS_DATABASE), i => i.description, 3), floorChoices: wordiest(1, 1), pendingLevelUps: 2 }) },
+  { name: 'salida-cartas', save: save('REWARD', { floor: 1, cardRewardChoices: longest(cards.filter(c => c.expansion && c.type !== 'MALWARE'), c => c.name, 3).map(c => createCardInstance(c.baseId)), floorChoices: wordiest(1, 1), pendingLevelUps: 2, lab: { REROLL: 3 } }), steps: ['.reward-cards .card'] },
   { name: 'nivel', save: save('LEVEL_UP', { pendingLevelUps: 2, talentChoices: longest(Object.values(TALENTS), t => t.description, 3), activeNodeId: 'n1', floorChoices: wordiest(1, 2) }) },
   { name: 'descanso', save: save('REST', { activeNodeId: 'n1', floorChoices: wordiest(1, 2) }) },
   { name: 'descanso-calibrar', save: save('REST', { activeNodeId: 'n1', floorChoices: wordiest(1, 2) }), steps: ['Calibrar', '.bench-deck .card'] },
@@ -129,6 +146,10 @@ const fixtures: LayoutFixture[] = [
   { name: 'combate-sin-energia', kind: 'combat', save: fight('s1_n_cyborg', 7, 'EXO_DREADNOUGHT', 1, s => { s.energy = 0; }) },
   { name: 'combate-jefe-escolta', kind: 'combat', save: fight('s2_boss_malakor', 6, 'NANO_MANCER') },
   ...lessons,
+  { name: 'combate-fosa', kind: 'combat', save: fight('s11_n_nest', 7, 'VOID_STALKER', 11, crushed) },
+  { name: 'combate-bucle', kind: 'combat', save: fight('s21_n_queue', 7, 'NANO_MANCER', 21, echoing) },
+  { name: 'combate-jefe-fosa', kind: 'combat', save: fight('s12_boss_listener', 6, 'EXO_DREADNOUGHT', 12, crushed) },
+  { name: 'combate-jefe-bucle', kind: 'combat', save: fight('s22_boss_first', 6, 'CYBER_OPERATIVE', 22, echoing) },
   { name: 'combate-ficha-enemigo', save: fight('s2_boss_malakor', 5), steps: ['.foe-name'] },
   { name: 'combate-registro', save: fight('s1_n_swarm', 5), steps: ['.pile.discard'] },
   { name: 'combate-carta-letal', save: fight('s1_n_patrol', 7, 'CYBER_OPERATIVE', 1, s => { s.playerHp = 2; }), steps: ['.hc [aria-label^="Inyección de Frecuencia"]', '.hc [aria-label^="Inyección de Frecuencia"]', '.ask h2'] },
@@ -136,6 +157,8 @@ const fixtures: LayoutFixture[] = [
   { name: 'combate-ganado', save: fight('s1_n_cyborg', 5, 'CYBER_OPERATIVE', 1, dying), steps: ['.weapon', '.spoils-in h2'] },
   { name: 'derrota', save: fight('s1_n_swarm', 5, 'CYBER_OPERATIVE', 1, s => { s.playerHp = 1; s.playerShield = 0; s.playerStatuses = {}; }), steps: ['.end-turn', '.ending h1'] },
   { name: 'victoria', save: fight('s3_boss_singularity', 5, 'CYBER_OPERATIVE', 3, dying), steps: ['.weapon', '.spoils-in .btn', '.ending h1'] },
+  { name: 'victoria-fosa', save: fight('s12_boss_listener', 5, 'CYBER_OPERATIVE', 12, dying), steps: ['.weapon', '.spoils-in .btn', '.ending h1'] },
+  { name: 'victoria-bucle', meta: open, save: fight('s22_boss_first', 5, 'CYBER_OPERATIVE', 22, dying), steps: ['.weapon', '.spoils-in .btn', '.ending h1'] },
   { name: 'detalle-carta', save: forge(), steps: ['.shop-cards .card.text-l'] }
 ];
 

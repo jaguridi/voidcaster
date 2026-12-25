@@ -120,5 +120,82 @@ export const IMPLANTS_DATABASE: Record<string, CyberwareImplant> = {
     trigger: 'ON_TAKE_DAMAGE',
     effectId: 'EMERGENCY_CLOAK',
     costInShop: 220
+  },
+  // --------------------------------------------------------------------------
+  // La Fosa
+  // --------------------------------------------------------------------------
+  PRESSURE_GAUGE: {
+    id: 'PRESSURE_GAUGE',
+    name: 'Manómetro Costal',
+    description: 'Cada vez que un enemigo implosiona, ganas 6 de Escudo.',
+    rarity: 'UNCOMMON',
+    icon: 'CircleGauge',
+    trigger: 'ON_CARD_PLAY',
+    value: 6,
+    effectId: 'IMPLOSION_SHIELD',
+    costInShop: 130,
+    expansion: 'FOSA'
+  },
+  BALLAST_TANK: {
+    id: 'BALLAST_TANK',
+    name: 'Tanque de Lastre',
+    description: 'Al iniciar cada combate, todos los enemigos reciben 3 de Presión.',
+    rarity: 'RARE',
+    icon: 'Anchor',
+    trigger: 'COMBAT_START',
+    value: 3,
+    effectId: 'START_PRESSURE',
+    costInShop: 170,
+    expansion: 'FOSA'
+  },
+  ABYSSAL_HEART: {
+    id: 'ABYSSAL_HEART',
+    name: 'Corazón Abisal',
+    description: 'Las implosiones enemigas infligen 8 de daño adicional.',
+    rarity: 'LEGENDARY',
+    icon: 'HeartPulse',
+    trigger: 'ON_CARD_PLAY',
+    value: 8,
+    effectId: 'IMPLOSION_DAMAGE',
+    costInShop: 210,
+    expansion: 'FOSA'
+  },
+  // --------------------------------------------------------------------------
+  // Turno de guardia
+  // --------------------------------------------------------------------------
+  POCKET_WATCH: {
+    id: 'POCKET_WATCH',
+    name: 'Reloj de Bolsillo',
+    description: 'La primera carta que juegas en cada combate, si es en el primer turno, gana Eco: se repite gratis al empezar el siguiente.',
+    rarity: 'RARE',
+    icon: 'Timer',
+    trigger: 'ON_CARD_PLAY',
+    effectId: 'FIRST_CARD_ECHO',
+    costInShop: 165,
+    expansion: 'BUCLE'
+  },
+  LOOP_RECORDER: {
+    id: 'LOOP_RECORDER',
+    name: 'Grabadora en Bucle',
+    description: 'Cada carta que se repite por Eco te da 4 de Escudo.',
+    rarity: 'UNCOMMON',
+    icon: 'Radio',
+    trigger: 'TURN_START',
+    value: 4,
+    effectId: 'ECHO_SHIELD',
+    costInShop: 130,
+    expansion: 'BUCLE'
+  },
+  SPARE_HOUR: {
+    id: 'SPARE_HOUR',
+    name: 'Hora de Repuesto',
+    description: 'En los turnos 3, 6, 9… empiezas con 1 de Energía adicional.',
+    rarity: 'RARE',
+    icon: 'BatteryCharging',
+    trigger: 'TURN_START',
+    value: 1,
+    effectId: 'THIRD_TURN_ENERGY',
+    costInShop: 175,
+    expansion: 'BUCLE'
   }
 };

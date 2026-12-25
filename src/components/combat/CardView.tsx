@@ -30,8 +30,9 @@ export interface CardViewProps {
   style?: React.CSSProperties;
 }
 
+// Whole words only: «EMP» must not light up inside «empezar».
 const HIGHLIGHT = new RegExp(
-  `(\\d+(?:[.,]\\d+)?%?|${[...Object.values(STATUS_LABEL), 'Perforante', 'Sifón', 'Ejecutar', 'Combo', 'Purga', 'Retener', 'Energía', 'Daño'].join('|')})`, 'gi');
+  `(\\d+(?:[.,]\\d+)?%?|\\b(?:${[...Object.values(STATUS_LABEL), 'Perforante', 'Sifón', 'Ejecutar', 'Combo', 'Purga', 'Retener', 'Eco', 'Energía', 'Daño'].join('|')})(?![a-záéíóúüñ]))`, 'gi');
 /** Numbers and game terms stand out so a card can be read at a glance. */
 export const richText = (text: string): React.ReactNode[] =>
   text.split(HIGHLIGHT).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part));

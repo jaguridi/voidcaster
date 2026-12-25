@@ -1,11 +1,11 @@
 import type { Card, CyberwareImplant, StatusEffectType, Talent, Weapon } from '../types/game';
 import { createRng, hashSeed } from '../engine/rng';
 
-export type CardTag = 'ATTACK' | 'PROTOCOL' | 'DEPLOYABLE' | 'SHIELD' | 'SACRIFICE' | 'PURGE' | 'BURN' | 'CORROSION' | 'SHOCK' | 'MULTIHIT' | 'AREA' | 'SIPHON';
+export type CardTag = 'ATTACK' | 'PROTOCOL' | 'DEPLOYABLE' | 'SHIELD' | 'SACRIFICE' | 'PURGE' | 'BURN' | 'CORROSION' | 'SHOCK' | 'MULTIHIT' | 'AREA' | 'SIPHON' | 'PRESSURE' | 'ECHO';
 export const TAG_LABELS: Record<CardTag, string> = {
   ATTACK: 'Ataque', PROTOCOL: 'Protocolo', DEPLOYABLE: 'Dron', SHIELD: 'Escudo',
   SACRIFICE: 'Sacrificio', PURGE: 'Purga', BURN: 'Quemadura', CORROSION: 'Corrosión',
-  SHOCK: 'EMP', MULTIHIT: 'Ráfaga', AREA: 'Área', SIPHON: 'Sifón'
+  SHOCK: 'EMP', MULTIHIT: 'Ráfaga', AREA: 'Área', SIPHON: 'Sifón', PRESSURE: 'Presión', ECHO: 'Eco'
 };
 /** One vocabulary for rules, build inspection and reward recommendations. */
 export function cardTags(card: Card): CardTag[] {
@@ -16,9 +16,9 @@ export function cardTags(card: Card): CardTag[] {
   if ((card.heal ?? 0) < 0) tags.add('SACRIFICE');
   if ((card.hits ?? 1) > 1) tags.add('MULTIHIT');
   if (card.target === 'ALL_ENEMIES') tags.add('AREA');
-  for (const tag of ['PURGE', 'SIPHON'] as const) if (card.keywords?.includes(tag)) tags.add(tag);
+  for (const tag of ['PURGE', 'SIPHON', 'ECHO'] as const) if (card.keywords?.includes(tag)) tags.add(tag);
   const statuses = [...(card.statusesApplied ?? []), ...(card.deployable?.targetStatusPerTurn ? [card.deployable.targetStatusPerTurn] : [])];
-  for (const st of statuses) if (st.type === 'BURN' || st.type === 'CORROSION' || st.type === 'SHOCK') tags.add(st.type);
+  for (const st of statuses) if (st.type === 'BURN' || st.type === 'CORROSION' || st.type === 'SHOCK' || st.type === 'PRESSURE') tags.add(st.type);
   return [...tags];
 }
 

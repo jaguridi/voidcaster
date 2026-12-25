@@ -6,6 +6,8 @@
 // comboBonus / customEffectId instead (SPEC §0.1, §1.3, §1.9).
 // ============================================================================
 
+import { FORCED_IMPLOSION_PER_STACK } from '../engine/dynamics';
+import { EXPANSION_CARDS } from './expansionCards';
 import {
   Card,
   CardKeyword,
@@ -33,7 +35,8 @@ export const STATUS_LABEL: Record<StatusEffectType, string> = {
   WEAK: 'Débil',
   REGENERATION: 'Regeneración',
   STUN: 'Aturdimiento',
-  THORNS: 'Espinas'
+  THORNS: 'Espinas',
+  PRESSURE: 'Presión'
 };
 
 const CONDITION_LABEL: Record<ConditionType, string> = {
@@ -42,7 +45,9 @@ const CONDITION_LABEL: Record<ConditionType, string> = {
   TARGET_CORRODED: 'el objetivo tiene Corrosión',
   TARGET_SHOCKED: 'el objetivo tiene EMP',
   TARGET_LOW_HP: 'el objetivo está bajo el {P}% de su HP',
-  SELF_LOW_HP: 'tu HP está bajo el {P}%'
+  SELF_LOW_HP: 'tu HP está bajo el {P}%',
+  TARGET_PRESSURED: 'el objetivo tiene Presión',
+  FIRST_CARD: 'es la primera carta del turno'
 };
 
 /**
@@ -69,7 +74,11 @@ const CUSTOM_EFFECT_LABEL: Record<CustomEffectId, string> = {
   SYSTEM_PURGE: 'Elimina 1 efecto negativo de ti',
   FIREWALL: 'Bloquea el próximo efecto negativo que intenten aplicarte',
   SCRAP_MAGNET: 'Saquea 12 créditos al instante',
-  FIREWALL_BURST: '' // handled inline (conditional draw)
+  FIREWALL_BURST: '', // handled inline (conditional draw)
+  IMPLODE: `El objetivo implosiona ya: ${FORCED_IMPLOSION_PER_STACK} de daño perforante por cada punto de Presión que tenga`,
+  TRANSFER_PRESSURE: 'Pasa toda tu Presión al objetivo',
+  REWIND: 'Recupera la mitad del HP que perdiste desde tu último turno',
+  RECALL: 'Devuelve a tu mano la última carta de tu descarte (nunca otra Rellamada)'
 };
 
 function joinSpanish(parts: string[]): string {
@@ -178,6 +187,7 @@ export function describeCard(card: Card): string {
   } else if (card.heal && card.heal < 0) {
     parts.push(`Pierdes ${-card.heal} de HP`);
   }
+  if (card.vent) parts.push(`Libera ${card.vent} de tu Presión`);
   if (card.healOnKill) parts.push(`Si mata al objetivo, cura ${card.healOnKill} de HP`);
 
   if (card.deployable) parts.push(deployableText(card.deployable));
@@ -210,6 +220,7 @@ export function describeCard(card: Card): string {
     parts.push(CUSTOM_EFFECT_LABEL[card.customEffectId]);
   }
 
+  if (hasKeyword(card, 'ECHO')) parts.push('Eco: se repite gratis en tu próximo turno');
   if (hasKeyword(card, 'PURGE')) parts.push('Purga: un solo uso por combate');
   if (hasKeyword(card, 'RETAIN')) parts.push('Retener: permanece en tu mano');
 
@@ -1665,7 +1676,7 @@ const CARD_SPECS: CardSpec[] = [
   }
 ];
 
-export const CARD_DATABASE: Record<string, Card> = CARD_SPECS.reduce(
+export const CARD_DATABASE: Record<string, Card> = [...CARD_SPECS, ...EXPANSION_CARDS].reduce(
   (acc, spec) => {
     acc[spec.baseId] = buildCard(spec);
     return acc;
@@ -1730,6 +1741,7 @@ export function upgradeCard(card: Card): Card {
   if (card.shield) upgraded.shield = card.shield + UPGRADE_SHIELD * weight;
   if (card.heal && card.heal > 0) upgraded.heal = card.heal + UPGRADE_HEAL;
   if (card.heal && card.heal < 0) upgraded.heal = Math.min(-1, card.heal + UPGRADE_HEAL);
+  if (card.vent) upgraded.vent = card.vent + UPGRADE_STATUS;
   if (card.healOnKill) upgraded.healOnKill = card.healOnKill + UPGRADE_HEAL;
   if (card.drawCards && card.drawCards < UPGRADE_DRAW_CAP) {
     upgraded.drawCards = card.drawCards + 1;

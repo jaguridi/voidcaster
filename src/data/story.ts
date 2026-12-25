@@ -26,6 +26,8 @@ import { FlagCondition, StoryFlags } from '../types/game';
  *  malakorHacked      Echo sabotaged Malakor's power grid
  *  singularityMapped  Echo mapped the collapse sequence of the Singularity
  *  dockVoice          'answered' | 'silent' — how you left the prologue (epilogue only)
+ *  fosaMicrophone     'cut' | 'spoke' — what you did at the end of the cable (epilogue only)
+ *  bucleDock          'warned' | 'silent' — what you told the dock officer (epilogue only)
  */
 export const STORY_FLAG_KEYS = [
   'echo',
@@ -44,7 +46,9 @@ export const STORY_FLAG_KEYS = [
   'pactNullArchive',
   'pactArchiveSeen',
   'archiveRewritten',
-  'dockVoice'
+  'dockVoice',
+  'fosaMicrophone',
+  'bucleDock'
 ] as const;
 
 export type StoryFlagKey = (typeof STORY_FLAG_KEYS)[number];
@@ -232,11 +236,72 @@ const EPILOGUE_DEFAULT: Epilogue = {
   ]
 };
 
+const EPILOGUE_FOSA: Record<'cut' | 'spoke' | 'default', Epilogue> = {
+  cut: {
+    title: 'Sin señal',
+    paragraphs: [
+      'La membrana se afloja como una vela sin viento y el fondo de Leteo vuelve a ser solo un sitio muy oscuro. Subes a pulso por el cable que cortaste. En la superficie, el altavoz de la estación ya no pide nada.',
+      'La grabación con la que te llamaron sigue en tu archivo. La escuchas una vez más, por si acaso. Dura cuatro segundos menos que antes. Falta tu nombre.',
+      'Esa noche, por primera vez, nadie contesta cuando hablas a solas. Tardas mucho en dormirte.'
+    ]
+  },
+  spoke: {
+    title: 'Encantada de conocerte',
+    paragraphs: [
+      'La Que Escucha se pliega sobre sí misma, sin rencor, y te deja subir. El cable vibra en tu mano durante los once kilómetros. Tarareaba. Tarareaba algo que tú cantas cuando crees que no te oye nadie.',
+      'Arriba das el parte por radio: misión cumplida, fuente de la señal eliminada. Desde el puesto te felicitan. Te preguntan, eso sí, por qué ya habías llamado hace una hora para contarlo.',
+      '«Se te oía feliz», añaden.'
+    ]
+  },
+  default: {
+    title: 'El otro extremo',
+    paragraphs: [
+      'La membrana se apaga y el océano se queda quieto. Has seguido un cable durante once kilómetros para encontrar a quien te llamó, y quien te llamó solo quería saber si había alguien al otro lado.',
+      'Mientras asciendes, la presión se te va soltando de los huesos, capa a capa. A mitad de camino te das cuenta de que has empezado a contar en voz alta. A la mitad de la mitad, de que alguien cuenta contigo.'
+    ]
+  }
+};
+
+const EPILOGUE_BUCLE: Record<'warned' | 'silent' | 'default', Epilogue> = {
+  warned: {
+    title: 'Lista de supervivientes',
+    paragraphs: [
+      'Quien Llegó Primero se sienta por fin, con la gorra en las rodillas, y el reloj de la pared marca las tres y quince. Es un minuto que nadie había visto nunca.',
+      'La estación no explota. Arde un poco, por un lado, como arden las estaciones. Cuentas ciento catorce personas en el muelle, envueltas en mantas, y a Odile repartiendo café. Falta una. En la cabina, la radio sigue encendida.',
+      '«Muelle 7 libre», dice, con esa calma que ya le conocías. «Le guardo el sitio.» Entonces entiendes por qué se quedó a esperarte nueve años: porque se lo pediste tú.'
+    ]
+  },
+  silent: {
+    title: 'Permiso concedido',
+    paragraphs: [
+      'Las tres y quince. El minuto siguiente existe, y el otro, y el otro. La explosión termina de ocurrir a tu espalda, después de tantas noches a medias, y es mucho más breve de lo que recordabas.',
+      'No avisaste a nadie. Te dices que habría dado igual y en parte es cierto. En la cabina del muelle la foto sigue pegada al cristal; ahora que no hay prisa, la miras. Sales tú, de espaldas, entrando en la estación.',
+      'La radio chasquea. «Concedido», repite una voz sin manos. «Siempre se lo guardo.»'
+    ]
+  },
+  default: {
+    title: 'Las tres y quince',
+    paragraphs: [
+      'Quien llegó primero se quita la gorra y te la pone. No pesa nada. Cuando levantas la vista ya no hay nadie, y el reloj, después de nueve años, avanza un minuto.',
+      'Podrías irte. Tu nave está donde la dejaste, con el motor aún caliente. Pero en el panel del Muelle 7 se enciende una luz: alguien pide permiso para atracar. Reconoces la matrícula.',
+      'Te sientas. Acercas el micrófono. Solo será un momento, hasta que venga el relevo.'
+    ]
+  }
+};
+
 /**
  * The run's closing text (`VictoryModal`). Four story variants plus a neutral
  * default for runs that never touched the Echo-4 terminal (SPEC-v4 §3).
  */
 export function getEpilogue(flags: StoryFlags, finalEncounterId?: string): Epilogue {
+  if (finalEncounterId === 's12_boss_listener') {
+    const mic = (flags || {}).fosaMicrophone;
+    return EPILOGUE_FOSA[mic === 'cut' || mic === 'spoke' ? mic : 'default'];
+  }
+  if (finalEncounterId === 's22_boss_first') {
+    const dock = (flags || {}).bucleDock;
+    return EPILOGUE_BUCLE[dock === 'warned' || dock === 'silent' ? dock : 'default'];
+  }
   const echo = (flags || {}).echo;
   // Hosting Echo-4 always leads to the Singularity, so the crew's ending only
   // ever meets the other three.

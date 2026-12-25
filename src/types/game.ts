@@ -20,7 +20,8 @@ export type CardKeyword =
   | 'SURGE'       // (declared, unused)
   | 'EXECUTE'     // Double damage if target HP below executeThreshold (default 30%)
   | 'SIPHON'      // Heals 30% of HP damage dealt
-  | 'PIERCE';     // Ignores shield
+  | 'PIERCE'      // Ignores shield
+  | 'ECHO';       // Repeats itself for free at the start of the next player turn
 
 export type StatusEffectType =
   | 'SHIELD'
@@ -34,7 +35,8 @@ export type StatusEffectType =
   | 'WEAK'          // Deals -25% damage; decays 1 per round
   | 'REGENERATION'  // Player: heal stacks at turn start, then -1
   | 'STUN'          // Enemy: skips next action per stack (bosses immune)
-  | 'THORNS';       // Player: attackers take this much pierce damage per connecting hit
+  | 'THORNS'        // Player: attackers take this much pierce damage per connecting hit
+  | 'PRESSURE';     // Never decays; at PRESSURE_LIMIT the bearer implodes (see engine/dynamics.ts)
 
 export interface StatusEffectState {
   type: StatusEffectType;
@@ -47,7 +49,9 @@ export type ConditionType =
   | 'TARGET_CORRODED'
   | 'TARGET_SHOCKED'
   | 'TARGET_LOW_HP'
-  | 'SELF_LOW_HP';
+  | 'SELF_LOW_HP'
+  | 'TARGET_PRESSURED'
+  | 'FIRST_CARD';   // no other card was played before this one this turn
 
 export interface ConditionalBonus {
   condition: ConditionType;
@@ -64,7 +68,14 @@ export type CustomEffectId =
   | 'SYSTEM_PURGE'    // remove one negative status from the player
   | 'FIREWALL'        // +1 debuff immunity charge
   | 'SCRAP_MAGNET'    // +12 credits gained this combat
-  | 'FIREWALL_BURST'; // drawCards only if the player owns >= 1 implant
+  | 'FIREWALL_BURST' // drawCards only if the player owns >= 1 implant
+  | 'IMPLODE'         // spends the target's PRESSURE: pierce damage per stack
+  | 'TRANSFER_PRESSURE' // moves the player's own PRESSURE to the target
+  | 'REWIND'          // heals half of the HP lost since the end of the last player turn
+  | 'RECALL';         // returns the last card of the discard pile to the hand
+
+/** Content that only exists in its own story, or for the subclasses that carry it elsewhere. */
+export type ExpansionId = 'FOSA' | 'BUCLE';
 
 // ----------------------------------------------------------------------------
 // v4: enchantments and deployables
@@ -112,6 +123,7 @@ export interface DeployedUnit {
 }
 
 export interface Weapon {
+  expansion?: ExpansionId;
   id: string;
   name: string;
   description: string;
@@ -162,6 +174,9 @@ export interface Card {
   healOnlyWhenLowHp?: boolean;
   /** Heal when this card's hits kill an enemy. */
   healOnKill?: number;
+  /** Removes this much of the player's own PRESSURE. */
+  vent?: number;
+  expansion?: ExpansionId;
   conditionalBonus?: ConditionalBonus;
   /** EXECUTE threshold as a fraction of max HP (default 0.3). */
   executeThreshold?: number;
@@ -178,7 +193,10 @@ export interface Card {
 }
 
 export interface CharacterClass {
+  /** Base class. Subclasses keep it, so talents, affinities and class options still apply. */
   id: string;
+  /** Set when a specialization replaces the passive, the weapon and the starting deck. */
+  subclass?: string;
   name: string;
   title: string;
   archetype: string;
@@ -219,6 +237,8 @@ export interface EnemyIntent {
   hits?: number;
   /** ATTACK ignores player shield. */
   pierce?: boolean;
+  /** ATTACK: extra damage per hit for every card the player played this turn. */
+  perCard?: number;
   /** ATTACK/DEBUFF: applied to the player. BUFF/CHARGE: applied to self (and allies if buffAllies). */
   statusType?: StatusEffectType;
   statusValue?: number;
@@ -257,7 +277,7 @@ export interface EnemyTemplate {
   isSummon?: boolean;
   rewards: { credits: number; xp: number };
   quote?: string;
-  /** Sector the enemy is designed for (1..3). */
+  /** Sector the enemy is designed for. */
   sectorTier: number;
   tags?: string[];
 }
@@ -303,6 +323,7 @@ export interface CyberwareImplant {
   value?: number;
   effectId: string;
   costInShop?: number;
+  expansion?: ExpansionId;
 }
 
 export type TalentEffectId =
@@ -336,7 +357,13 @@ export type TalentEffectId =
   | 'SIPHON_AMPLIFY'
   | 'SACRIFICE_OVERCLOCK'
   | 'LOW_HP_ENERGY'
-  | 'SACRIFICE_DISCOUNT';
+  | 'SACRIFICE_DISCOUNT'
+  // La Fosa
+  | 'PRESSURE_AMPLIFY'
+  | 'IMPLOSION_AREA'
+  // Turno de guardia
+  | 'ECHO_DRAW'
+  | 'ECHO_POWER';
 
 export interface Talent {
   id: string;
@@ -350,6 +377,7 @@ export interface Talent {
   /** 1 from level 2, 2 from level 4, 3 from level 6. */
   tier: 1 | 2 | 3;
   stackable?: boolean;
+  expansion?: ExpansionId;
 }
 
 // ----------------------------------------------------------------------------
@@ -404,7 +432,7 @@ export interface StoryEvent {
   speakerName?: string;
   speakerTitle?: string;
   speakerQuote?: string;
-  speakerAvatarId?: 'ai_core' | 'smuggler' | 'ripperdoc' | 'med_android' | 'void_entity' | 'broker' | 'dock_control';
+  speakerAvatarId?: 'ai_core' | 'smuggler' | 'ripperdoc' | 'med_android' | 'void_entity' | 'broker' | 'dock_control' | 'returned_diver' | 'canteen_cook' | 'dock_officer';
   speakerColor?: string;
   image: string;
   options: StoryEventOption[];
@@ -494,6 +522,10 @@ export interface MetaProgressionState {
   voidShards: number;
   totalShardsEarned: number;
   upgrades: Record<string, number>; // upgradeId -> level
+  /** Times each story has been finished. The first victory opens the expansions. */
+  completed?: Record<string, number>;
+  /** Runs started since 4.0. */
+  attempts?: number;
 }
 
 export interface CorruptionModifier {
@@ -517,6 +549,10 @@ export interface ActiveRunSaveData {
   /** Optional additive extension: older v2 saves restart their encounter once. */
   combatSnapshot?: import('../engine/CombatEngine').CombatSnapshot | null;
   restActionTaken?: boolean;
+  /** Laboratory levels the run left with; buying more never changes a run in progress. */
+  lab?: Record<string, number>;
+  rerollsUsed?: number;
+  lastBreathUsed?: boolean;
   screen: GameScreen;
   classId: string;
   selectedClass: CharacterClass;

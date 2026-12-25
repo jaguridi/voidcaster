@@ -9,7 +9,7 @@
 // `minFloor` keeps the heavier three-enemy fights out of floor 1.
 // ============================================================================
 
-import { EncounterDefinition, EncounterTier, Enemy, EnemyIntent, StoryFlags } from '../types/game';
+import { EncounterDefinition, EncounterTier, Enemy, StoryFlags } from '../types/game';
 import { Rng } from '../engine/rng';
 import {
   CORRUPTION_ATTACK,
@@ -19,6 +19,9 @@ import {
   CORRUPTION_HEALTH
 } from './corruption';
 import { ENEMY_DATABASE, createEnemyInstance } from './enemies';
+import { EXPANSION_ENCOUNTERS } from './expansionEncounters';
+import { Factors, hostilityOf, scaleEnemy } from './hostility';
+import { isFinalEncounter } from './stories';
 import { flagConditionHolds } from './story';
 
 const ENCOUNTERS: EncounterDefinition[] = [
@@ -388,7 +391,7 @@ const ENCOUNTERS: EncounterDefinition[] = [
     sectorId: 3,
     tier: 'BOSS',
     name: 'El Ojo del Vacío Absoluto',
-    description: 'El Núcleo de la Singularidad. Tres fases; la última telegrafía un colapso de 35 perforante.',
+    description: 'El Núcleo de la Singularidad. Tres fases; la última anuncia un colapso que ningún escudo detiene.',
     enemyIds: ['SINGULARITY_CORE']
   },
   {
@@ -426,7 +429,8 @@ const ENCOUNTERS: EncounterDefinition[] = [
     enemyIds: ['SINGULARITY_CORE_MAPPED'],
     variantOf: 's3_boss_singularity',
     requires: { key: 'singularityMapped', equals: true }
-  }
+  },
+  ...EXPANSION_ENCOUNTERS
 ];
 
 export const ENCOUNTER_DATABASE: Record<string, EncounterDefinition> = ENCOUNTERS.reduce(
@@ -491,25 +495,18 @@ export function getEncounterRewards(encounterId: string): { credits: number; xp:
 /** Elite health changes at this level and their opening OVERCLOCK arrives at the next one. */
 const CORRUPTION_ELITE_HP_LEVEL = 4;
 const CORRUPTION_ELITE_OVERCLOCK_LEVEL = 5;
-const FINAL_BOSS_IDS = ['SINGULARITY_CORE', 'SINGULARITY_CORE_MAPPED', 'CREW_CHOIR'];
 
-function scaleAttackValues(intents: EnemyIntent[], factor: number): void {
-  for (const intent of intents) {
-    if (intent.type === 'ATTACK' && typeof intent.value === 'number') {
-      const scaled = Math.round(intent.value * factor);
-      // Rewrite the number inside the trailing '(...)' detail only, so a label
-      // that happens to contain a digit is never corrupted.
-      const open = intent.description.lastIndexOf('(');
-      if (open >= 0) {
-        const head = intent.description.slice(0, open);
-        const tail = intent.description.slice(open).replace(String(intent.value), String(scaled));
-        intent.description = head + tail;
-      } else {
-        intent.description = intent.description.replace(String(intent.value), String(scaled));
-      }
-      intent.value = scaled;
-    }
-  }
+/**
+ * Attack and health factors of an ordinary enemy: how hostile its sector is, the difficulty level
+ * and the alert. Reinforcements called in mid-fight use the same ones.
+ */
+export function enemyFactors(sectorId: number, corruptionLevel: number, alert = 0, boss = false): Factors {
+  const level = Math.max(0, Math.min(5, corruptionLevel));
+  const base = hostilityOf(sectorId, boss);
+  return {
+    attack: base.attack * (CORRUPTION_ATTACK[level] ?? 1) * alertFactor(alert),
+    health: base.health * (CORRUPTION_HEALTH[level] ?? 1) * alertFactor(alert)
+  };
 }
 
 // ----------------------------------------------------------------------------
@@ -551,59 +548,26 @@ export function instantiateEncounter(
   const encounter = getEncounter(encounterId);
   const seenPerId: Record<string, number> = {};
 
+  const boss = encounter.tier === 'BOSS';
+  const factors = enemyFactors(encounter.sectorId, corruptionLevel, alert, boss);
+
   return encounter.enemyIds.map(enemyId => {
     seenPerId[enemyId] = (seenPerId[enemyId] || 0) + 1;
     const enemy = createEnemyInstance(enemyId, seenPerId[enemyId]);
+    const hostility = hostilityOf(encounter.sectorId, boss).health * alertFactor(alert);
 
-    const attackFactor = CORRUPTION_ATTACK[Math.min(corruptionLevel, 5)] ?? 1;
-    if (attackFactor > 1) {
-      scaleAttackValues(enemy.intentSequence, attackFactor);
-      if (enemy.phases) {
-        for (const phase of enemy.phases) {
-          scaleAttackValues(phase.intentSequence, attackFactor);
-        }
-      }
-      enemy.currentIntent = enemy.intentSequence[0];
-    }
-
-    // HP bonuses are computed from the template value, never stacked on top of
-    // each other: the elite and final-boss rules replace the global one.
-    const baseMaxHp = enemy.maxHp;
-    const hpFactor = CORRUPTION_HEALTH[Math.min(corruptionLevel, 5)] ?? 1;
-    if (hpFactor > 1) {
-      enemy.maxHp = Math.round(baseMaxHp * hpFactor);
-      enemy.hp = enemy.maxHp;
-    }
-
-    if (corruptionLevel >= CORRUPTION_ELITE_HP_LEVEL && enemy.isElite) {
-      enemy.maxHp = Math.round(baseMaxHp * CORRUPTION_ELITE_HEALTH);
-      enemy.hp = enemy.maxHp;
-    }
-
+    // From level 4 on, the elite bonus replaces the general one instead of stacking on it.
+    scaleEnemy(enemy, enemy.isElite && corruptionLevel >= CORRUPTION_ELITE_HP_LEVEL
+      ? { attack: factors.attack, health: hostility * CORRUPTION_ELITE_HEALTH }
+      : factors);
     if (corruptionLevel >= CORRUPTION_ELITE_OVERCLOCK_LEVEL && enemy.isElite) {
       enemy.statuses = { ...enemy.statuses, OVERCLOCK: CORRUPTION_ELITE_OVERCLOCK };
     }
-
-    if (corruptionLevel >= 5 && FINAL_BOSS_IDS.includes(enemy.id)) {
-      enemy.maxHp = Math.round(baseMaxHp * hpFactor) + CORRUPTION_FINAL_BOSS.hp;
+    if (corruptionLevel >= 5 && isFinalEncounter(encounter.id) && enemy.isBoss) {
+      enemy.maxHp += CORRUPTION_FINAL_BOSS.hp;
       enemy.hp = enemy.maxHp;
       enemy.shield += CORRUPTION_FINAL_BOSS.shield;
     }
-
-    // Alert is applied last, on top of whatever corruption produced (SPEC-v4 §4).
-    const alertMultiplier = alertFactor(alert);
-    if (alertMultiplier > 1) {
-      scaleAttackValues(enemy.intentSequence, alertMultiplier);
-      if (enemy.phases) {
-        for (const phase of enemy.phases) {
-          scaleAttackValues(phase.intentSequence, alertMultiplier);
-        }
-      }
-      enemy.currentIntent = enemy.intentSequence[0];
-      enemy.maxHp = Math.round(enemy.maxHp * alertMultiplier);
-      enemy.hp = enemy.maxHp;
-    }
-
     return enemy;
   });
 }

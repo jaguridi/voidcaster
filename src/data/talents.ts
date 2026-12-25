@@ -6,7 +6,8 @@
 // MAX_HP_UP). Descriptions state the exact numbers the engine applies.
 // ============================================================================
 
-import { Talent } from '../types/game';
+import { ExpansionId, Talent } from '../types/game';
+import { inPool } from './stories';
 import { Rng } from '../engine/rng';
 
 const TALENT_LIST: Talent[] = [
@@ -277,6 +278,50 @@ const TALENT_LIST: Talent[] = [
     effectId: 'SACRIFICE_OVERCLOCK',
     value: 3,
     tier: 3
+  },
+
+  // ==========================================================================
+  // EXPANSIONS — only offered where their content is in play
+  // ==========================================================================
+  {
+    id: 'TIRED_SEALS',
+    name: 'Juntas Fatigadas',
+    description: 'Cada Presión que aplicas a un enemigo lleva +1 adicional.',
+    icon: 'CircleGauge',
+    effectId: 'PRESSURE_AMPLIFY',
+    value: 1,
+    tier: 1,
+    expansion: 'FOSA'
+  },
+  {
+    id: 'SHOCK_WAVE',
+    name: 'Onda de Choque',
+    description: 'Cuando un enemigo implosiona, los demás reciben 8 de daño.',
+    icon: 'Waves',
+    effectId: 'IMPLOSION_AREA',
+    value: 8,
+    tier: 2,
+    expansion: 'FOSA'
+  },
+  {
+    id: 'PERFECT_TAKE',
+    name: 'Toma Perfecta',
+    description: 'Las cartas que se repiten por Eco infligen +3 de daño por impacto y generan +3 de Escudo, si ya hacían una u otra cosa.',
+    icon: 'TrendingUp',
+    effectId: 'ECHO_POWER',
+    value: 3,
+    tier: 1,
+    expansion: 'BUCLE'
+  },
+  {
+    id: 'MUSCLE_MEMORY',
+    name: 'Memoria Muscular',
+    description: 'El primer Eco de cada turno roba 1 carta.',
+    icon: 'Layers',
+    effectId: 'ECHO_DRAW',
+    value: 1,
+    tier: 2,
+    expansion: 'BUCLE'
   }
 ];
 
@@ -323,7 +368,8 @@ export function rollTalentChoices(
   classId: string,
   level: number,
   ownedTalentIds: string[],
-  count: number = 3
+  count: number = 3,
+  expansions: ExpansionId[] = []
 ): Talent[] {
   const maxTier = maxTierForLevel(level);
   const owned = new Set(ownedTalentIds);
@@ -331,6 +377,7 @@ export function rollTalentChoices(
   const pool = TALENT_LIST.filter(talent => {
     if (talent.classId && talent.classId !== classId) return false;
     if (talent.tier > maxTier) return false;
+    if (!inPool(talent, expansions)) return false;
     if (owned.has(talent.id) && !talent.stackable) return false;
     return true;
   });

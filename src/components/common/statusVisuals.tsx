@@ -1,7 +1,8 @@
 import { stackDecay } from '../../engine/statusDecay';
 import React from 'react';
 import { StatusEffectType } from '../../types/game';
-import { Shield, Flame, Zap, Droplets, EyeOff, Gauge, BatteryCharging, Crosshair, TrendingDown, HeartPulse, Ban, Grip } from 'lucide-react';
+import { Shield, Flame, Zap, Droplets, EyeOff, Gauge, BatteryCharging, Crosshair, TrendingDown, HeartPulse, Ban, Grip, CircleGauge } from 'lucide-react';
+import { IMPLOSION_DAMAGE, PRESSURE_LIMIT } from '../../engine/dynamics';
 import { IconComponent } from './LucideIcon';
 import { STATUS_LABEL } from '../../data/cards';
 
@@ -29,11 +30,12 @@ export const STATUS_VISUALS: Record<StatusEffectType, StatusVisual> = {
   WEAK: make('WEAK', TrendingDown, '#e0b48c', () => 'Inflige −25% de daño. Baja 1 por ronda.'),
   REGENERATION: make('REGENERATION', HeartPulse, '#93d9a8', v => `Recupera ${v} HP al empezar el turno. Después baja ${stackDecay(v)}.`),
   STUN: make('STUN', Ban, '#e6e2d8', v => `Pierde ${v === 1 ? 'su próxima acción' : `sus próximas ${v} acciones`}. Los jefes son inmunes.`),
-  THORNS: make('THORNS', Grip, '#8fdcc8', v => `Cada impacto recibido devuelve ${v} de daño perforante.`)
+  THORNS: make('THORNS', Grip, '#8fdcc8', v => `Cada impacto recibido devuelve ${v} de daño perforante.`),
+  PRESSURE: make('PRESSURE', CircleGauge, '#7fe9dc', v => `No baja sola. Al llegar a ${PRESSURE_LIMIT} se gasta e implosiona: ${IMPLOSION_DAMAGE} de daño que ignora el escudo. Faltan ${Math.max(0, PRESSURE_LIMIT - v)}.`)
 };
 
 /** Most tactically relevant statuses first. */
-const STATUS_ORDER: StatusEffectType[] = ['STUN', 'CLOAK', 'OVERCLOCK', 'VULNERABLE', 'WEAK', 'SHOCK', 'BURN', 'CORROSION', 'THORNS', 'REGENERATION', 'FOCUS', 'SHIELD'];
+const STATUS_ORDER: StatusEffectType[] = ['PRESSURE', 'STUN', 'CLOAK', 'OVERCLOCK', 'VULNERABLE', 'WEAK', 'SHOCK', 'BURN', 'CORROSION', 'THORNS', 'REGENERATION', 'FOCUS', 'SHIELD'];
 
 export const sortStatuses = (statuses: Partial<Record<StatusEffectType, number>> | undefined): Array<[StatusEffectType, number]> => {
   if (!statuses) return [];

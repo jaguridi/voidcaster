@@ -1,5 +1,5 @@
 import React from 'react';
-import { Star } from 'lucide-react';
+import { RefreshCw, Star } from 'lucide-react';
 import { useGame } from '../../engine/GameContext';
 import { TAG_LABELS, cardTags, matchingResonances } from '../../data/resonances';
 import { RARITY_COLOR, RARITY_LABEL } from '../../data/labels';
@@ -14,7 +14,7 @@ import { LOAN_HINT, LOAN_LINE, isPrologue } from '../../data/prologue';
 
 /** Spoils: an elite or boss implant first (when there is one), then one of three cards. */
 export const RewardModal: React.FC = () => {
-  const { cardRewardChoices, implantRewardChoices, claimImplantReward, claimCardReward, skipReward, pendingLevelUps, implants, currentSectorId, deck } = useGame();
+  const { cardRewardChoices, implantRewardChoices, claimImplantReward, claimCardReward, skipReward, pendingLevelUps, implants, currentSectorId, deck, isOpening, rerollsLeft, rerollCardReward } = useGame();
   const [picked, setPicked] = React.useState<string | null>(null);
   const dock = isPrologue(currentSectorId);
   const implantStep = implantRewardChoices.length > 0;
@@ -24,11 +24,12 @@ export const RewardModal: React.FC = () => {
 
   return (
     <main className="screen reward">
-      <Scene name={`map_${currentSectorId}`} sector={currentSectorId} shade="center" still />
-      <RunBar title="Botín" subtitle={implantStep ? 'Primero, el implante' : 'Una carta para tu mazo'} />
+      <Scene name={isOpening ? 'lab' : `map_${currentSectorId}`} sector={currentSectorId} shade="center" still />
+      <RunBar title={isOpening ? 'Antes de salir' : 'Botín'} subtitle={implantStep ? 'Primero, el implante' : 'Una carta para tu mazo'} />
       {implantStep ? (
         <section className="reward-in" key="implants">
           <h1>Elige un implante</h1>
+          {isOpening && <p>Cortesía del laboratorio: empiezas con él puesto.</p>}
           <div className="offers">{implantRewardChoices.map((imp, i) => (
             <article key={imp.id} className="offer rise" style={{ '--i': i, '--rar': RARITY_COLOR[imp.rarity] } as React.CSSProperties}>
               <div className="offer-art"><ArtImage sources={implantArt(imp.id)} alt="" lazy={false} fallback={<LucideIcon name={imp.icon} />} /></div>
@@ -39,7 +40,7 @@ export const RewardModal: React.FC = () => {
         </section>
       ) : (
         <section className="reward-in" key="cards">
-          <h1>{dock ? 'Elige un préstamo' : 'Añade una carta'}</h1>
+          <h1>{dock ? 'Elige un préstamo' : isOpening ? 'Coge algo de la taquilla' : 'Añade una carta'}</h1>
           {dock && <DockVoice voice={LOAN_LINE} hint={LOAN_HINT} />}
           <div className="reward-cards">{cardRewardChoices.map((card, i) => (
             <div key={card.id} className={`rise ${picked && picked !== card.id ? 'aside' : ''}`} style={{ '--i': i } as React.CSSProperties}>
@@ -52,6 +53,7 @@ export const RewardModal: React.FC = () => {
         </section>
       )}
       {!implantStep && <footer className="foot-bar">
+        {rerollsLeft > 0 && cardRewardChoices.length > 0 && !dock && <button className="btn-ghost" onClick={() => { setPicked(null); rerollCardReward(); }} data-tip={`Segunda opinión|Cambia estas cartas por otras. Te ${rerollsLeft === 1 ? 'queda 1 cambio' : `quedan ${rerollsLeft} cambios`} en esta incursión.`}><RefreshCw size={17} />Otras cartas ({rerollsLeft})</button>}
         <button className="btn-ghost" onClick={skipReward}>No añadir carta</button>
         <button className="btn" disabled={!chosen} onClick={() => chosen && claimCardReward(chosen)}>{chosen ? `Añadir ${chosen.name}` : 'Elige una carta'}</button>
       </footer>}

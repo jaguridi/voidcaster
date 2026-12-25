@@ -23,7 +23,19 @@ const KEYS: Record<number, Key> = {
     chords: [{ bass: 0, notes: [12, 15, 19, 26] }, { bass: -4, notes: [12, 15, 20, 24] }, { bass: 3, notes: [10, 15, 19, 22] }, { bass: -2, notes: [10, 14, 17, 22] }] },
   // Dyson: D, with a flat second and a tritone that never resolve.
   3: { root: 26, pad: 'triangle', kick: 'x.........x.....', snare: '........x.......', bass: 'x.....x...x...x.',
-    chords: [{ bass: 0, notes: [24, 27, 31, 35] }, { bass: 1, notes: [25, 29, 32, 36] }, { bass: 0, notes: [24, 27, 30, 34] }, { bass: 6, notes: [22, 25, 30, 34] }] }
+    chords: [{ bass: 0, notes: [24, 27, 31, 35] }, { bass: 1, notes: [25, 29, 32, 36] }, { bass: 0, notes: [24, 27, 30, 34] }, { bass: 6, notes: [22, 25, 30, 34] }] },
+  // The cable: E minor, one low pulse a bar like a sonar, and a lot of water between notes.
+  11: { root: 28, pad: 'triangle', kick: 'x...............', snare: '............x...', bass: 'x.......x.......',
+    chords: [{ bass: 0, notes: [12, 19, 22, 26] }, { bass: -4, notes: [12, 15, 20, 26] }, { bass: 0, notes: [10, 15, 19, 26] }, { bass: -2, notes: [10, 14, 17, 24] }] },
+  // The bottom: C, sinking by half steps. The chord on top stays; the floor under it does not.
+  12: { root: 24, pad: 'triangle', kick: 'x.........x.....', snare: '..............x.', bass: 'x.....x.........',
+    chords: [{ bass: 0, notes: [24, 27, 31, 38] }, { bass: -1, notes: [24, 27, 31, 38] }, { bass: -2, notes: [24, 27, 31, 36] }, { bass: -3, notes: [23, 27, 30, 36] }] },
+  // The canteen, nine years ago: G major sevenths, a tired waltz of the clock against four beats.
+  21: { root: 31, pad: 'sawtooth', kick: 'x.....x.....x...', snare: 'x...x...x...x...', bass: 'x..x..x.x..x..x.',
+    chords: [{ bass: 0, notes: [12, 16, 19, 23] }, { bass: -3, notes: [12, 16, 19, 24] }, { bass: 5, notes: [12, 16, 21, 24] }, { bass: -5, notes: [11, 14, 17, 21] }] },
+  // The same song a quarter past three: same chords, one note of each gone wrong.
+  22: { root: 31, pad: 'sawtooth', kick: 'x.....x...x.x...', snare: 'x..x..x..x..x..x', bass: 'x.x.x.x.x.x.x.x.',
+    chords: [{ bass: 0, notes: [12, 15, 19, 23] }, { bass: -3, notes: [12, 16, 18, 24] }, { bass: 6, notes: [12, 16, 21, 24] }, { bass: -5, notes: [11, 14, 17, 20] }] }
 };
 
 /** The station's call: the same eight notes on the title, over every boss and in both endings. */

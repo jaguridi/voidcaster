@@ -73,6 +73,7 @@
 .hero-delta { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; font: 700 .92rem/1.2 var(--display); background: rgba(6, 8, 12, .82); white-space: nowrap; } .hero-delta svg { width: 14px; height: 14px; } .hero-delta.dmg { color: #ff9b86; } .hero-delta.shd { color: #a9e4f5; } .hero-delta.hea { color: #a5efba; }
 .hero-plate .st-row { margin-top: 5px; justify-content: flex-start; }
 .units { position: absolute; right: -6%; top: 14%; display: grid; gap: 8px; z-index: 3; } .unit { display: grid; place-items: center; position: relative; width: 46px; height: 46px; color: #a5efba; background: rgba(6, 20, 12, .85); border: 1px solid #4f9d6a; animation: hover 3.4s ease-in-out infinite; } .unit svg { width: 22px; height: 22px; } .unit b { position: absolute; right: -5px; bottom: -6px; min-width: 19px; text-align: center; font: 800 .82rem/19px var(--display); color: #06180c; background: #93d9a8; }
+.unit.echo { color: #ffe3a1; background: rgba(38, 26, 6, .85); border-color: #c99a3f; } .intent .per-card { color: #ffb3a4; }
 
 /* ---- Bottom HUD ---- */
 .combat-hud { position: relative; z-index: 50; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 18px; align-items: end; padding: 0 18px 14px; pointer-events: none; }
@@ -157,7 +158,7 @@ kbd { font: 600 .74rem/1 var(--display); } .weapon kbd { position: absolute; rig
   .foe .st-row { gap: 3px; } .foe .st { padding: 0 4px; gap: 2px; min-width: 0; font-size: .82rem; }
   .combat-tools .cr { display: none; }
   .hero { grid-row: 2; height: auto; flex-direction: row; align-items: stretch; gap: 10px; width: 100%; padding: 4px 4px 0; } .hero-cut, .hero-fig > .foe-shadow { display: none; } .hero-fig { height: 74px; width: 62px; min-width: 62px; } .hero-portrait, .hero-portrait.only-small { display: block; width: 62px; height: 74px; } .hero-plate { flex: 1; width: auto; min-height: 0; margin: 0; } .hero-plate .hpbar { height: 21px; }
-  .units { right: auto; left: -2px; top: -34px; grid-auto-flow: column; } .unit { width: 32px; height: 32px; } .unit svg { width: 17px; height: 17px; }
+  .units { right: auto; left: 0; top: auto; bottom: 2px; grid-template-columns: 1fr 1fr; gap: 6px 4px; } .unit { width: 28px; height: 28px; } .unit b { right: -4px; bottom: -5px; min-width: 15px; font-size: .74rem; line-height: 1.2; } .unit svg { width: 17px; height: 17px; }
   .hint { top: 54px; } .turn-flash { font-size: 1.9rem; } .spoils-row { gap: 10px 22px; } .spoils-row .res { font-size: 1.25rem; } .spoils-in { padding-bottom: 24px; }
   .dossier-body { grid-template-columns: 1fr; } .dossier-art img { max-height: 26vh; } .boss-intro-text { left: 5vw; right: 5vw; max-width: none; bottom: 9vh; } .boss-intro-fig { right: -8vw; bottom: 18vh; height: 72vh; max-width: 116vw; }
 }
@@ -173,8 +174,14 @@ kbd { font: 600 .74rem/1 var(--display); } .weapon kbd { position: absolute; rig
   .foe-plate, .hero-plate { min-height: 46px; padding-bottom: 0; } .foe-name { font-size: .84rem; line-height: 1.08; } .foe-name svg, .hide-s { display: none; } .combat-place span { white-space: nowrap; } .hpbar { height: 17px; }
   .orb { width: 58px; height: 58px; padding-top: 14px; } .orb b { font-size: 1.6rem; } .orb small { font-size: .8rem; } .weapon { width: 50px; height: 50px; } .weapon kbd, .end-turn kbd, .card-key { display: none; }
   .hud-left { gap: 4px 8px; } .hud-right { gap: 4px; } .pile { min-height: 34px; font-size: .95rem; } .pile i { width: 19px; height: 26px; } .end-turn { min-width: 0; width: 124px; min-height: 46px; padding: 0 10px; font-size: 1rem; }
-  .hero-fig { height: min(calc(100cqh - 96px), 40cqw); } .hero-name { white-space: normal; min-width: 0; } .hero-delta { flex: none; } .hint { top: 4px; } .notice { top: 42px; padding: 5px 16px; font-size: .98rem; } .boss .foe-name { font-size: .88rem; } .hero-name { font-size: .88rem; } .hero-delta { font-size: .82rem; padding-inline: 5px; }
+  .hero-fig { height: min(calc(100cqh - 96px), 40cqw); } .units { top: 4%; gap: 9px; } .unit { width: 34px; height: 34px; } .hero-name { white-space: normal; min-width: 0; } .hero-delta { flex: none; } .hint { top: 4px; } .notice { top: 42px; padding: 5px 16px; font-size: .98rem; } .boss .foe-name { font-size: .88rem; } .hero-name { font-size: .88rem; } .hero-delta { font-size: .82rem; padding-inline: 5px; }
   .boss-intro-text { bottom: 6vh; } .dossier-art img { max-height: 60vh; }
 }
 /* ---- Big monitors: the table grows with the room instead of leaving it empty ---- */
 @media (min-width: 1800px) and (min-height: 1000px) { .combat { --hand-card: clamp(196px, 19.5dvh, 270px); } .orb, .weapon, .end-turn, .pile { zoom: 1.2; } .foe-plate { width: clamp(128px, 92%, 340px); } .hero-plate { width: clamp(170px, 86%, 350px); } .hpbar { height: 24px; } .st { height: 30px; } .combat-tools .icon-btn svg, .st svg { zoom: 1.2; } }
+@media (max-width: 360px) { .foe .intent { font-size: 1.05rem; padding: 2px 5px 2px 4px; gap: 3px; } .foe .intent svg { width: 16px; height: 16px; } .foe .intent span { font-size: .82rem; } .foe .intent em { font-size: .92rem; } .hero-line { min-height: 22px; } .hero-name { font-size: .88rem; white-space: normal; min-width: 0; line-height: 1; } .hero-delta { flex: none; font-size: .84rem; padding-inline: 5px; } }
+/* Five or more conditions on one enemy: tighter chips instead of a row that runs under something else. */
+/* Sideways there is no room for a second line of conditions above the hand. */
+@media (max-height: 480px) { .foe .st-row:has(.st:nth-child(4)) { gap: 2px; } .foe .st-row:has(.st:nth-child(4)) .st { height: 21px; padding: 0 2px; gap: 1px; font-size: .78rem; } .foe .st-row:has(.st:nth-child(4)) .st svg { width: 12px; height: 12px; } }
+@media (max-width: 760px), (max-height: 480px) { .foe .st-row:has(.st:nth-child(5)) { gap: 2px; } .foe .st-row:has(.st:nth-child(5)) .st { height: 21px; padding: 0 2px; gap: 1px; font-size: .78rem; } .foe .st-row:has(.st:nth-child(5)) .st svg { width: 12px; height: 12px; } }
+@media (max-height: 480px) { .foe .st-row:has(.st:nth-child(5)) .st { padding: 0 1px; font-size: .74rem; } .foe .st-row:has(.st:nth-child(5)) .st svg { width: 10px; height: 10px; } }

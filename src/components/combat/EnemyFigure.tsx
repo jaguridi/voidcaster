@@ -1,5 +1,5 @@
 import React from 'react';
-import { Ban, Bug, Droplets, Gauge, HeartPulse, Info, Shield, ShieldOff, Swords, TrendingUp, UserPlus } from 'lucide-react';
+import { Ban, Bug, Droplets, Gauge, HeartPulse, Info, Layers, Shield, ShieldOff, Swords, TrendingUp, UserPlus } from 'lucide-react';
 import type { Enemy, IntentType } from '../../types/game';
 import type { IntentPreview } from '../../engine/CombatEngine';
 import { StatusRow, STATUS_VISUALS } from '../common/statusVisuals';
@@ -41,6 +41,7 @@ export const IntentBadge: React.FC<{ preview: IntentPreview }> = ({ preview: p }
             : p.type === 'HEAL' ? <b>+{p.healAmount ?? 0}</b>
               : p.type === 'MALWARE' ? <b>×{p.statusValue || p.total || 1}</b>
                 : <span>{p.type === 'SUMMON' ? p.summonName ?? kind.label : kind.label}</span>}
+      {attack && !!p.perCard && <em className="per-card"><Layers />+{p.perCard}</em>}
       {attack && p.pierce && <ShieldOff className="intent-sub" />}
       {status && p.type !== 'MALWARE' && <em style={{ color: status.color }}><status.Icon />{p.statusValue}</em>}
       {attack && (p.shieldGain ?? 0) > 0 && <em style={{ color: '#92d8ec' }}><Shield />{p.shieldGain}</em>}

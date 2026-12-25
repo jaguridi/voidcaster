@@ -30,9 +30,8 @@ const TOUCH = ['320x568', '360x640', '375x667', '375x812', '390x700', '412x915',
 const MOUSE = ['700x900', '900x700', '1024x600', '1280x600', '1280x720', '1366x650', '1440x900', '1536x730', '1920x950', '2560x1300'];
 const sizes = [...TOUCH.map(s => [s, true]), ...MOUSE.map(s => [s, false])].filter(([s]) => !sizeOnly || sizeOnly.split(',').includes(s)).map(([s, touch]) => { const [w, h] = s.split('x').map(Number); return { w, h, touch, label: `${s} ${touch ? 'táctil' : 'ratón'}` }; });
 
-fs.mkdirSync(path.join(root, '.cache'), { recursive: true });
 // Parallel runs can share one file of screens: --fixtures file (made with scripts/layout-fixtures.ts).
-const given = arg('fixtures', ''), fixtureFile = given || path.join(root, '.cache', `layout-fixtures-${process.pid}.json`);
+const given = arg('fixtures', ''), fixtureFile = given || path.join(os.tmpdir(), `voidcaster-screens-${process.pid}.json`);
 if (!given) {
   const made = spawnSync(process.execPath, [path.join(root, 'scripts/run-ts.cjs'), path.join(root, 'scripts/layout-fixtures.ts'), fixtureFile], { encoding: 'utf8' });
   if (made.status) { console.error(made.stderr); process.exit(2); }
@@ -195,6 +194,8 @@ const PAGE = `(() => {
     const el = /^[.\\[]/.test(what) ? top.querySelector(what) : (all => all.find(b => b.textContent.trim().startsWith(what)) ?? all.find(b => b.textContent.includes(what)))([...top.querySelectorAll('button,[role=tab]')]);
     if (!el) return false; el.click(); return true;
   };
+  // How long the last finger stayed put, as the page saw it. A card opens at 460 ms.
+  { let x, y, t = 0, rest = 0; addEventListener('pointerdown', e => { x = e.clientX; y = e.clientY; t = performance.now(); rest = 0; }, true); addEventListener('pointermove', e => { if (!rest && Math.hypot(e.clientX - x, e.clientY - y) >= 9) rest = performance.now() - t; }, true); V.rested = () => rest || performance.now() - t; }
   // The first frames of a fight compile its effects; a finger should not land in that hiccup.
   V.calm = () => new Promise(done => { let good = 0, last = performance.now(), end = last + 6000; const tick = now => { good = now - last < 45 ? good + 1 : 0; last = now; if (good > 12 || now > end) done(true); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
   V.settled = () => document.fonts.status === 'loaded' && [...document.images].filter(i => i.loading !== 'lazy').every(i => i.complete);
@@ -215,12 +216,30 @@ async function openTab() {
 }
 
 const touch = (tab, type, points) => tab.cdp('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y]) => ({ x, y })) });
+/**
+ * On a loaded computer this finger can rest for half a second before it moves, and the game is
+ * right to take that for a long press. Such a swipe closes the card it opened and starts again.
+ */
 async function swipe(tab, [x0, y0], [x1, y1], steps = 8, hold = 0) {
-  await touch(tab, 'touchStart', [[x0, y0]]);
-  for (let i = 1; i <= steps; i++) { await touch(tab, 'touchMove', [[x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps]]); await sleep(16); }
-  if (hold) await sleep(hold);
-  await touch(tab, 'touchEnd', []);
+  const open = await tab.run(`!!document.querySelector('.inspector')`); // The card detail is also a screen of its own.
+  for (let tries = 0; tries < 5; tries++) {
+    await touch(tab, 'touchStart', [[x0, y0]]);
+    for (let i = 1; i <= steps; i++) {
+      await touch(tab, 'touchMove', [[x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps]]);
+      await sleep(16);
+    }
+    if (hold) await sleep(hold);
+    await touch(tab, 'touchEnd', []);
+    if (open || !await heldTooLong(tab)) return;
+  }
 }
+const heldTooLong = async tab => {
+  await sleep(60);
+  if (!await tab.run(`!!document.querySelector('.inspector') && __v.rested() > 400`)) return false;
+  await tab.run(`document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  await tab.until(`!document.querySelector('.inspector')`, 1500);
+  return true;
+};
 
 /** Waits until the cards stop moving. */
 async function still(tab) {
@@ -269,9 +288,12 @@ async function auditHand(tab, size, note) {
     const p = await tab.run(`__v.card(${JSON.stringify(ids[Math.floor(ids.length / 2)])})?.point`) ?? [(mid[0] + mid[1]) / 2, mid[2]];
     const seen = new Set([await look()]), front = new Set();
     const rest = Math.min(...JSON.parse([...seen][0]).map(c => c[1]));
+    for (let tries = 0; tries < 5; tries++) {
     await touch(tab, 'touchStart', [p]); await sleep(40);
     for (let i = 1; i <= 8; i++) { await touch(tab, 'touchMove', [[p[0] - i * Math.min(26, (p[0] - 12) / 8), p[1]]]); await sleep(20); const now = await look(); if (i > 3) seen.add(now); JSON.parse(now).forEach((c, k) => { if (c[1] > rest * 1.1) front.add(k); }); }
     await touch(tab, 'touchEnd', []);
+    if (seen.size >= 3 || front.size >= 2 || !await heldTooLong(tab)) break;
+    }
     // Either the row travels with the finger or the card under it comes forward.
     if (seen.size < 3 && front.size < 2) problems.push({ kind: 'scroll', at: 'mano', text: 'deslizar de lado sobre las cartas', detail: 'no se mueven' });
   }
@@ -332,7 +354,7 @@ async function check(tab, size, f) {
   const enter = async () => {
     await tab.go(`${origin}/blank`);
     const prefs = { motion: false, muted: true, volume: 0, music: 0, tutorialSeen: true, ...f.prefs };
-    await tab.run(`localStorage.clear(); localStorage.setItem('voidcaster_preferences_v1', ${JSON.stringify(JSON.stringify(prefs))}); ${f.save ? `localStorage.setItem('voidcaster_saved_run_v2', ${JSON.stringify(JSON.stringify(f.save))});` : ''}`);
+    await tab.run(`localStorage.clear(); localStorage.setItem('voidcaster_preferences_v1', ${JSON.stringify(JSON.stringify(prefs))}); ${f.meta ? `localStorage.setItem('voidcaster_meta_state_v1', ${JSON.stringify(JSON.stringify(f.meta))});` : ''} ${f.save ? `localStorage.setItem('voidcaster_saved_run_v2', ${JSON.stringify(JSON.stringify(f.save))});` : ''}`);
     await tab.go(`${origin}/`);
     await tab.until(`!!document.querySelector('.title-menu')`);
     const steps = [...(f.save && f.steps?.[0] !== 'stay' ? ['Continuar'] : []), ...(f.steps ?? []).filter(s => s !== 'stay')];

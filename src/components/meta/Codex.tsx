@@ -2,7 +2,9 @@ import React from 'react';
 import { ENEMY_DATABASE } from '../../data/enemies';
 import { CARD_DATABASE } from '../../data/cards';
 import { GLOSSARY } from '../../data/glossary';
-import { PROLOGUE_SECTOR, SECTORS } from '../../data/sectors';
+import { EXPANSION_SECTORS, PROLOGUE_SECTOR, SECTORS, sectorPlace } from '../../data/sectors';
+import { standardHealth } from '../../data/hostility';
+import { storyOfSector } from '../../data/stories';
 import { ENERGY_LABEL } from '../../data/labels';
 import type { Card, EnergyType } from '../../types/game';
 import { ENEMY_VARIANT, metEnemies } from '../../engine/codex';
@@ -26,12 +28,12 @@ export const Codex: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         <button role="tab" aria-selected={tab === 'cards'} onClick={() => setTab('cards')}>Cartas</button>
         <button role="tab" aria-selected={tab === 'terms'} onClick={() => setTab('terms')}>Reglas y estados</button>
       </div>
-      {tab === 'enemies' && [PROLOGUE_SECTOR, ...SECTORS].map(s => (
-        <section key={s.id}><h3>{s.name.replace(/^Sector [IVX]+: /, '')}</h3>
+      {tab === 'enemies' && [PROLOGUE_SECTOR, ...SECTORS, ...EXPANSION_SECTORS].map(s => (
+        <section key={s.id}><h3>{storyOfSector(s.id).expansion && `${storyOfSector(s.id).name}: `}{sectorPlace(s.id)}</h3>
           <div className="bestiary">{enemies.filter(e => e.sectorTier === s.id).map(e => {
             const met = seen.has(e.id);
             return <article key={e.id} className={met ? '' : 'unknown'}><div><ArtImage sources={enemyArt(e.id)} alt="" /></div>
-              <b>{met ? e.name : 'Sin identificar'}</b><small>{met ? `${e.maxHp} HP${e.isBoss ? ', jefe' : e.isElite ? ', élite' : ''}` : 'Aún no lo has visto'}</small></article>;
+              <b>{met ? e.name : 'Sin identificar'}</b><small>{met ? `${standardHealth(e)} HP${e.isBoss ? ', jefe' : e.isElite ? ', élite' : ''}` : 'Aún no lo has visto'}</small></article>;
           })}</div></section>
       ))}
       {tab === 'cards' && <>

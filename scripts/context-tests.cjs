@@ -66,8 +66,10 @@ test('Reward double activation grants exactly one card', () => {
 });
 test('Meta upgrades charge their real price, enforce funds and cap levels', () => {
   storage.set('voidcaster_meta_state_v1', JSON.stringify({ voidShards: 500, totalShardsEarned: 500, upgrades: {} }));
-  mount(); assert.equal(value.buyMetaUpgrade('RESERVE_CELL', 0), true); assert.equal(value.buyMetaUpgrade('RESERVE_CELL', 0), true);
-  assert.equal(value.buyMetaUpgrade('RESERVE_CELL', 0), false); render(); assert.equal(value.metaState.voidShards, 362); assert.equal(value.metaState.upgrades.RESERVE_CELL, 2);
+  mount(); assert.equal(value.buyMetaUpgrade('RESERVE_CELL'), true); render(); const first = 500 - value.metaState.voidShards;
+  assert.equal(value.buyMetaUpgrade('RESERVE_CELL'), true); render(); const second = 500 - first - value.metaState.voidShards; assert.ok(first > 0 && second > first);
+  assert.equal(value.buyMetaUpgrade('RESERVE_CELL'), false); assert.equal(value.buyMetaUpgrade('NOPE'), false); render(); assert.equal(value.metaState.upgrades.RESERVE_CELL, 2);
+  storage.set('voidcaster_meta_state_v1', JSON.stringify({ voidShards: first - 1, totalShardsEarned: 0, upgrades: {} })); mount(); assert.equal(value.buyMetaUpgrade('RESERVE_CELL'), false);
 });
 test('Corrupt saves are reported and preserved for recovery', () => {
   storage.set('voidcaster_saved_run_v2', '{"version":2}'); mount(); assert.ok(value.saveWarning); assert.equal(storage.get('voidcaster_saved_run_v2'), '{"version":2}');
@@ -120,5 +122,59 @@ test('Losing at the dock starts the fight again with full HP and costs nothing',
   assert.equal(value.playerHp, value.playerMaxHp); assert.equal(value.combatState.turnNumber, 1); assert.equal(value.metaState.voidShards, shards);
   assert.equal(save().combatSnapshot.state.result, null);
   mount().resumeSavedRun(); render(); assert.equal(value.screen, 'COMBAT'); assert.equal(value.combatState.isCombatOver, false);
+}));
+// ---- Expansions and the laboratory ----
+const META = 'voidcaster_meta_state_v1';
+const withMeta = meta => { storage.delete('voidcaster_saved_run_v2'); storage.delete('voidcaster_history_v1'); storage.set(META, JSON.stringify({ voidShards: 0, totalShardsEarned: 0, upgrades: {}, completed: {}, ...meta })); mount(); };
+const metaNow = () => JSON.parse(storage.get(META));
+test('Expansions and specializations stay closed until a story is finished', () => {
+  withMeta({}); value.startRun('CYBER_OPERATIVE', 0, 21, { story: 'FOSA', subclass: 'HARPOONER' }); render();
+  assert.equal(value.currentSectorId, 1); assert.equal(value.selectedClass.subclass, undefined);
+  for (const [story, first] of [['CORE', 1], ['FOSA', 11], ['BUCLE', 21]]) {
+    withMeta({ completed: { CORE: 1 } }); value.startRun('CYBER_OPERATIVE', 0, 21, { story, subclass: 'HARPOONER' }); render();
+    assert.equal(value.currentSectorId, first); assert.equal(value.selectedClass.subclass, 'HARPOONER');
+  }
+});
+test('A victory recorded before 4.0 opens the expansions', () => {
+  storage.delete(META); storage.set('voidcaster_history_v1', JSON.stringify([{ date: '2026-01-01', seed: 1, className: 'Cyber-Operativo', victory: true, sector: 3 }])); mount();
+  value.startRun('NANO_MANCER', 0, 22, { story: 'BUCLE' }); render(); assert.equal(value.currentSectorId, 21);
+});
+test('An expansion fight resumes with its rules, hand and pending actions', () => {
+  for (const story of ['FOSA', 'BUCLE']) {
+    withMeta({ completed: { CORE: 1 } }); value.startRun('EXO_DREADNOUGHT', 0, 23, { story }); render(); enter('COMBAT');
+    const before = value.combatEngine.getSnapshot(), seen = JSON.stringify(value.combatEngine.getIntentPreviews()), alarm = value.combatEngine.turnsToAlarm();
+    mount().resumeSavedRun(); render(); assert.equal(value.screen, 'COMBAT');
+    const after = value.combatEngine.getSnapshot(); assert.deepEqual(after.state.hand.map(c => c.id), before.state.hand.map(c => c.id)); assert.deepEqual(after.state.playerStatuses, before.state.playerStatuses);
+    assert.equal(JSON.stringify(value.combatEngine.getIntentPreviews()), seen); assert.equal(value.combatEngine.turnsToAlarm(), alarm); assert.equal(alarm === null, story === 'FOSA');
+  }
+});
+test('The laboratory decides how a run starts, and only from the next run on', () => {
+  withMeta({}); value.startRun('CYBER_OPERATIVE', 0, 24); render(); const plain = { hp: value.playerMaxHp, credits: value.credits }; assert.equal(value.screen, 'SECTOR_MAP');
+  withMeta({ voidShards: 5000, upgrades: { HULL_REINFORCEMENT: 5, STARTING_CREDITS: 3, IMPLANT_BAY: 2, LOCKER_CARD: 2, TRAINING: 1, REROLL: 2 } });
+  value.startRun('CYBER_OPERATIVE', 0, 24); render(); assert.equal(value.playerMaxHp, plain.hp + 25); assert.equal(value.credits, plain.credits + 75);
+  assert.equal(value.screen, 'REWARD'); assert.equal(value.implantRewardChoices.length, 3); assert.equal(value.cardRewardChoices.length, 3);
+  value.claimImplantReward(value.implantRewardChoices[0].id); render(); assert.equal(value.implants.length, 1);
+  const cards = value.cardRewardChoices.map(c => c.baseId).join(); value.rerollCardReward(); render(); assert.equal(value.rerollsLeft, 1); assert.notEqual(value.cardRewardChoices.map(c => c.baseId).join(), cards);
+  const swapped = value.cardRewardChoices.map(c => c.baseId).join(); mount().resumeSavedRun(); render(); assert.equal(value.rerollsLeft, 1); assert.equal(value.cardRewardChoices.map(c => c.baseId).join(), swapped);
+  value.buyMetaUpgrade('REROLL'); render(); assert.equal(value.rerollsLeft, 1, 'a purchase does not change the run in progress');
+  const size = value.deck.length; value.claimCardReward(value.cardRewardChoices[0]); render(); assert.equal(value.deck.length, size + 1); assert.equal(value.screen, 'LEVEL_UP');
+  value.chooseTalent(value.talentChoices[0].id); render(); assert.equal(value.screen, 'SECTOR_MAP'); assert.equal(value.currentFloor, 1); assert.ok(!value.floorChoices.some(n => n.isCompleted));
+  withMeta({ upgrades: { TRAINING: 1 } }); value.startRun('CYBER_OPERATIVE', 0, 24); render(); assert.equal(value.screen, 'LEVEL_UP');
+});
+test('A save from before 4.0 keeps playing without the laboratory', () => {
+  withMeta({ upgrades: { HULL_REINFORCEMENT: 5, REROLL: 3 } }); value.startRun('VOID_STALKER', 0, 25); render(); const old = save(); delete old.lab; delete old.lastBreathUsed; delete old.rerollsUsed;
+  storage.set('voidcaster_saved_run_v2', JSON.stringify(old)); mount().resumeSavedRun(); render(); assert.equal(value.screen, 'SECTOR_MAP'); assert.equal(value.rerollsLeft, 0); assert.equal(value.playerMaxHp, old.playerMaxHp);
+});
+test('Defeat pays shards once and leaves them in the purse', () => timed(() => {
+  withMeta({ voidShards: 7 }); value.startRun('NANO_MANCER', 0, 26); render(); enter('COMBAT');
+  for (let i = 0; i < 80 && value.screen === 'COMBAT' && value.combatState.result === null; i++) { value.endTurn(); settle(); render(); }
+  settle(); render(); assert.equal(value.combatState?.result ?? 'DEFEAT', 'DEFEAT'); if (value.screen === 'COMBAT') { value.proceedAfterCombat(); settle(); render(); }
+  assert.equal(value.screen, 'GAME_OVER'); assert.ok(value.lastShards.total >= 20); assert.equal(value.metaState.voidShards, 7 + value.lastShards.total);
+  const paid = metaNow().voidShards; render(); mount(); assert.equal(value.metaState.voidShards, paid); assert.equal(storage.get('voidcaster_saved_run_v2') ?? null, null);
+}));
+test('Finishing an expansion is remembered and pays its victory', () => timed(() => {
+  withMeta({ completed: { CORE: 1 } }); value.startRun('CYBER_OPERATIVE', 0, 27, { story: 'FOSA' }); render();
+  restoreFixture({ sectorId: 12, floor: 6, floorChoices: value.floorChoices.map((n, i) => ({ ...n, floor: 6, isCompleted: i === 0 })), activeNodeId: null, screen: 'SECTOR_MAP' });
+  value.advanceToNextFloor(); render(); assert.equal(value.screen, 'VICTORY'); assert.deepEqual(metaNow().completed, { CORE: 1, FOSA: 1 }); assert.ok(value.lastShards.victory > 0);
 }));
 console.log(`Controller regressions: ${pass} passed`);

@@ -10,7 +10,9 @@ const ENEMY_ALIAS: Record<string, string> = {
   warlord_malakor_hacked: 'warlord_malakor',
   singularity_core_mapped: 'singularity_core',
   hull_hatchling: 'vent_crawler',
-  choir_voice: 'void_wraith'
+  choir_voice: 'void_wraith',
+  lamprey_fry: 'hull_lamprey',
+  learned_voice: 'drowned_echo'
 };
 const slug = (id: string): string => String(id || '').trim().toLowerCase();
 const enemySlug = (id: string): string => ENEMY_ALIAS[slug(id)] ?? slug(id);
@@ -46,5 +48,5 @@ export const sectorBackdrop = (sectorId: number): string[] =>
 export const enemyCutout = (enemyId: string): string | undefined => raster(`enemies/${enemySlug(enemyId)}`);
 export const enemyAspect = (enemyId: string): number => aspect(`enemies/${enemySlug(enemyId)}`);
 export const operatorCutout = (avatarImage: string): string | undefined => raster(`operators/${slug(avatarImage)}`);
-/** Full-screen scenes: title, map_1..3, rest, forge, victory, defeat, levelup, pact. */
+/** Full-screen scenes: title, map_<sector>, story_<expansion>, victory, defeat, rest, forge, lab, levelup, pact. */
 export const scene = (name: string): string | undefined => raster(`scenes/${slug(name)}`);

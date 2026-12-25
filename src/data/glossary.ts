@@ -4,6 +4,10 @@
 // card inspector can look them up directly. Text must match SPEC §1.7–§1.8.
 // ============================================================================
 
+import {
+  ALARM_EVERY, ALARM_REWIND, FORCED_IMPLOSION_PER_STACK, IMPLOSION_DAMAGE, MAX_ECHOES, PRESSURE_LIMIT, VENT_PER_ENERGY
+} from '../engine/dynamics';
+
 export interface GlossaryEntry {
   id: string;
   name: string;
@@ -192,6 +196,50 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     tag: 'Daño Reflejado',
     color: '#fb7185',
     description: 'Cada impacto enemigo que te conecta devuelve al atacante daño perforante igual a las acumulaciones. Dura todo el combate y no decae.'
+  },
+
+  // ==========================================================================
+  // EXPANSIONS
+  // ==========================================================================
+  PRESSURE: {
+    id: 'PRESSURE',
+    name: 'Presión',
+    category: 'STATUS',
+    tag: 'La Fosa',
+    color: '#7fe9dc',
+    description: `Se acumula y nunca baja sola. Al llegar a ${PRESSURE_LIMIT} se gasta e implosiona: ${IMPLOSION_DAMAGE} de daño que ignora el Escudo. Funciona igual en los enemigos y en ti. La Energía que no gastas en tu turno saca ${VENT_PER_ENERGY} de tu Presión por cada punto.`
+  },
+  IMPLODE: {
+    id: 'IMPLODE',
+    name: 'Implosión forzada',
+    category: 'MECHANIC',
+    tag: 'La Fosa',
+    color: '#7fe9dc',
+    description: `Algunas cartas hacen implosionar al objetivo sin esperar al límite: gastan toda su Presión e infligen ${FORCED_IMPLOSION_PER_STACK} de daño perforante por punto. Lo que mejora las implosiones también las mejora a ellas.`
+  },
+  ECHO: {
+    id: 'ECHO',
+    name: 'Eco',
+    category: 'KEYWORD',
+    tag: 'Turno de guardia',
+    color: '#ffd166',
+    description: `La carta se repite al empezar tu próximo turno, sobre el mismo objetivo si sigue vivo. La repetición no cuesta Energía ni HP, no cuenta como carta jugada y no deja otro Eco. Pueden esperar ${MAX_ECHOES} a la vez.`
+  },
+  ALARM: {
+    id: 'ALARM',
+    name: 'Alarma',
+    category: 'MECHANIC',
+    tag: 'Turno de guardia',
+    color: '#ff5a4f',
+    description: `Al terminar los turnos ${ALARM_EVERY}, ${ALARM_EVERY * 2}, ${ALARM_EVERY * 3}… la noche vuelve a empezar: tú y cada enemigo que siga en pie recuperáis el ${Math.round(ALARM_REWIND * 100)}% del HP perdido desde la alarma anterior. Quien ha muerto, muerto está.`
+  },
+  MIRROR: {
+    id: 'MIRROR',
+    name: 'Imitación',
+    category: 'MECHANIC',
+    tag: 'Enemigos',
+    color: '#ff5a4f',
+    description: 'Algunos ataques enemigos crecen con cada carta que juegas ese turno. El número de su intención se actualiza mientras juegas: a veces conviene parar antes.'
   },
 
   // ==========================================================================

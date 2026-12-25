@@ -11,6 +11,6 @@ export const ENERGY_COLOR: Record<EnergyType, string> = {
 };
 export const RARITY_COLOR: Record<CardRarity, string> = { COMMON: '#a9b0b6', UNCOMMON: '#8fd3e8', RARE: '#efbf6c', LEGENDARY: '#ff8a5c' };
 export const KEYWORD_LABEL: Record<CardKeyword, string> = {
-  RETAIN: 'Retener', PURGE: 'Purga', OVERCHARGE: 'Sobrecarga', COMBO: 'Combo', SURGE: 'Oleada', EXECUTE: 'Ejecutar', SIPHON: 'Sifón', PIERCE: 'Perforante'
+  RETAIN: 'Retener', PURGE: 'Purga', OVERCHARGE: 'Sobrecarga', COMBO: 'Combo', SURGE: 'Oleada', EXECUTE: 'Ejecutar', SIPHON: 'Sifón', PIERCE: 'Perforante', ECHO: 'Eco'
 };
 export const TARGET_LABEL: Record<TargetType, string> = { ENEMY: 'Un enemigo', ALL_ENEMIES: 'Todos los enemigos', SELF: 'Tú' };
