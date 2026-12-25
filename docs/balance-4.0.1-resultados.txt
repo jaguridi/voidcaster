@@ -1,0 +1,122 @@
+Voidcaster 4.0.1: porcentaje de victorias, jugador medio, dificultad 0 (scripts/deck-matrix.cjs, semilla 500000, mazos equilibrados elegidos por prueba).
+Semilla no usada durante el diseño. Columnas: % de victorias, la misma cifra sumando dificultades, % de cartas del plan, cartas del mazo al acabar.
+
+=== Subclases del Nano-Mancer ANTES (reglas de la 4.0, simulador corregido), laboratorio completo, 240 partidas por casilla
+## CORE
+~ ABYSSAL_BREEDER                15    15    0%  15.5
+~ CLOCKMAKER                     17    17    0%  15.6
+caídas: s2 p1 0%  s2 p3 1%  s2 p4 0%  s2 p6 20%  s3 p1 28%  s3 p2 4%  s3 p3 2%  s3 p4 5%  s3 p6 24%   (179 s)
+## FOSA
+~ ABYSSAL_BREEDER                47    47    0%  14.6
+~ CLOCKMAKER                     40    40    0%  14.3
+caídas: s12 p3 1%  s12 p4 0%  s12 p6 55%   (199 s)
+## BUCLE
+~ ABYSSAL_BREEDER                29    29    0%  14.6
+~ CLOCKMAKER                     35    35    0%  14.7
+caídas: s22 p1 1%  s22 p2 0%  s22 p3 1%  s22 p4 2%  s22 p6 64%   (237 s)
+
+
+=== DESPUÉS. nano: 240 partidas por casilla; otras: 80; lab: 40 por clase
+## CORE nano
+NANO_MANCER balanced             31    31    0%  15.9
+~ ABYSSAL_BREEDER                25    25    0%  15.8
+~ CLOCKMAKER                     29    29    0%  15.9
+= NANO_MANCER                    31    31    0%  15.9
+= MAZOS CON CRITERIO             31    31    0%  15.9
+caídas: s2 p3 0%  s2 p6 6%  s3 p1 19%  s3 p2 5%  s3 p3 2%  s3 p4 7%  s3 p6 30%   (349 s)
+## FOSA nano
+NANO_MANCER balanced             65    65    0%  14.8
+~ ABYSSAL_BREEDER                74    74    0%  15.0
+~ CLOCKMAKER                     56    56    0%  14.5
+= NANO_MANCER                    65    65    0%  14.8
+= MAZOS CON CRITERIO             65    65    0%  14.8
+caídas: s12 p1 0%  s12 p3 1%  s12 p4 0%  s12 p6 34%   (197 s)
+## BUCLE nano
+NANO_MANCER balanced             51    51    0%  14.8
+~ ABYSSAL_BREEDER                48    48    0%  14.7
+~ CLOCKMAKER                     50    50    0%  14.9
+= NANO_MANCER                    51    51    0%  14.8
+= MAZOS CON CRITERIO             51    51    0%  14.8
+caídas: s22 p1 0%  s22 p2 0%  s22 p3 0%  s22 p6 48%   (295 s)
+## CORE otras
+CYBER_OPERATIVE balanced         45    45    0%  15.8
+EXO_DREADNOUGHT balanced         23    23    0%  15.6
+VOID_STALKER balanced            37    37    0%  16.2
+~ HARPOONER                      34    34    0%  15.6
+~ CHRONOSHOOTER                  44    44    0%  15.8
+~ BATHYNAUT                      18    18    0%  15.2
+~ SHIFT_WARDEN                   23    23    0%  15.6
+~ DROWNED                        30    30    0%  15.9
+~ REOFFENDER                     44    44    0%  16.3
+= CYBER_OPERATIVE                45    45    0%  15.8
+= EXO_DREADNOUGHT                23    23    0%  15.6
+= VOID_STALKER                   37    37    0%  16.2
+= MAZOS CON CRITERIO             35    35    0%  15.9
+caídas: s1 p6 0%  s2 p1 0%  s2 p2 0%  s2 p3 0%  s2 p4 1%  s2 p6 10%  s3 p1 19%  s3 p2 4%  s3 p3 4%  s3 p4 6%  s3 p6 22%   (229 s)
+## FOSA otras
+CYBER_OPERATIVE balanced         55    55    0%  14.6
+EXO_DREADNOUGHT balanced         46    46    0%  14.1
+VOID_STALKER balanced            59    59    0%  15.0
+~ HARPOONER                      51    51    0%  14.5
+~ CHRONOSHOOTER                  51    51    0%  14.5
+~ BATHYNAUT                      46    46    0%  13.7
+~ SHIFT_WARDEN                   55    55    0%  14.5
+~ DROWNED                        61    61    0%  15.2
+~ REOFFENDER                     64    64    0%  14.7
+= CYBER_OPERATIVE                55    55    0%  14.6
+= EXO_DREADNOUGHT                46    46    0%  14.1
+= VOID_STALKER                   59    59    0%  15.0
+= MAZOS CON CRITERIO             53    53    0%  14.6
+caídas: s12 p1 0%  s12 p3 1%  s12 p4 0%  s12 p6 45%   (236 s)
+## BUCLE otras
+CYBER_OPERATIVE balanced         43    43    0%  14.8
+EXO_DREADNOUGHT balanced         27    27    0%  14.4
+VOID_STALKER balanced            53    53    0%  14.8
+~ HARPOONER                      25    25    0%  14.5
+~ CHRONOSHOOTER                  53    53    0%  15.1
+~ BATHYNAUT                      13    13    0%  14.2
+~ SHIFT_WARDEN                   44    44    0%  14.5
+~ DROWNED                        36    36    0%  14.4
+~ REOFFENDER                     68    68    0%  14.8
+= CYBER_OPERATIVE                43    43    0%  14.8
+= EXO_DREADNOUGHT                27    27    0%  14.4
+= VOID_STALKER                   53    53    0%  14.8
+= MAZOS CON CRITERIO             41    41    0%  14.6
+caídas: s21 p6 0%  s22 p1 3%  s22 p3 1%  s22 p4 2%  s22 p6 54%   (256 s)
+## CORE lab 0
+= MAZOS CON CRITERIO              1     1    0%  10.4
+caídas: s1 p3 1%  s1 p4 23%  s1 p6 40%  s2 p1 25%  s2 p2 2%  s2 p6 4%  s3 p1 1%  s3 p2 1%  s3 p4 1%   (28 s)
+## CORE lab 0.25
+= MAZOS CON CRITERIO              8     8    0%  13.8
+caídas: s1 p4 6%  s1 p6 19%  s2 p1 29%  s2 p2 3%  s2 p3 1%  s2 p4 3%  s2 p6 23%  s3 p1 4%  s3 p2 4%  s3 p3 1%  s3 p6 2%   (45 s)
+## CORE lab 0.5
+= MAZOS CON CRITERIO             16    16    0%  15.1
+caídas: s1 p4 1%  s1 p6 1%  s2 p1 16%  s2 p2 5%  s2 p3 4%  s2 p4 4%  s2 p6 23%  s3 p1 16%  s3 p2 3%  s3 p3 1%  s3 p4 4%  s3 p6 8%   (91 s)
+## CORE lab 0.75
+= MAZOS CON CRITERIO             31    31    0%  15.8
+caídas: s2 p2 1%  s2 p4 2%  s2 p6 15%  s3 p1 18%  s3 p2 3%  s3 p3 4%  s3 p4 6%  s3 p6 21%   (64 s)
+## FOSA lab 0
+= MAZOS CON CRITERIO              1     1    0%   9.7
+caídas: s11 p1 3%  s11 p4 16%  s11 p6 56%  s12 p1 18%  s12 p4 1%  s12 p6 4%   (12 s)
+## FOSA lab 0.25
+= MAZOS CON CRITERIO              5     5    0%  13.0
+caídas: s11 p3 1%  s11 p4 7%  s11 p6 30%  s12 p1 21%  s12 p2 1%  s12 p3 5%  s12 p4 3%  s12 p6 28%   (33 s)
+## FOSA lab 0.5
+= MAZOS CON CRITERIO             19    19    0%  13.9
+caídas: s11 p4 2%  s11 p6 10%  s12 p1 23%  s12 p2 1%  s12 p3 6%  s12 p4 1%  s12 p6 39%   (37 s)
+## FOSA lab 0.75
+= MAZOS CON CRITERIO             44    44    0%  14.5
+caídas: s11 p6 1%  s12 p1 3%  s12 p3 3%  s12 p4 2%  s12 p6 48%   (61 s)
+## BUCLE lab 0
+= MAZOS CON CRITERIO              1     1    0%   9.4
+caídas: s21 p1 17%  s21 p2 1%  s21 p3 3%  s21 p4 8%  s21 p6 54%  s22 p1 13%  s22 p6 3%   (27 s)
+## BUCLE lab 0.25
+= MAZOS CON CRITERIO              1     1    0%  12.1
+caídas: s21 p3 4%  s21 p4 8%  s21 p6 40%  s22 p1 26%  s22 p3 1%  s22 p4 3%  s22 p6 19%   (49 s)
+## BUCLE lab 0.5
+= MAZOS CON CRITERIO             11    11    0%  13.6
+caídas: s21 p4 2%  s21 p6 18%  s22 p1 21%  s22 p2 3%  s22 p3 2%  s22 p4 4%  s22 p6 40%   (53 s)
+## BUCLE lab 0.75
+= MAZOS CON CRITERIO             27    27    0%  14.7
+caídas: s21 p6 1%  s22 p1 6%  s22 p4 7%  s22 p6 59%   (69 s)
+

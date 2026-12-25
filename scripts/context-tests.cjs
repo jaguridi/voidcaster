@@ -161,6 +161,12 @@ test('The laboratory decides how a run starts, and only from the next run on', (
   value.chooseTalent(value.talentChoices[0].id); render(); assert.equal(value.screen, 'SECTOR_MAP'); assert.equal(value.currentFloor, 1); assert.ok(!value.floorChoices.some(n => n.isCompleted));
   withMeta({ upgrades: { TRAINING: 1 } }); value.startRun('CYBER_OPERATIVE', 0, 24); render(); assert.equal(value.screen, 'LEVEL_UP');
 });
+test('A resumed run quotes the passive as it works today', () => {
+  withMeta({ completed: { CORE: 1 } }); value.startRun('NANO_MANCER', 0, 26, { subclass: 'CLOCKMAKER' }); render();
+  const today = value.selectedClass.passiveDescription, deck = value.selectedClass.startingDeck;
+  restoreFixture({ selectedClass: { ...save().selectedClass, passiveDescription: 'texto de otra versión' } });
+  assert.equal(value.selectedClass.passiveDescription, today); assert.equal(value.selectedClass.subclass, 'CLOCKMAKER'); assert.deepEqual(value.selectedClass.startingDeck, deck);
+});
 test('A save from before 4.0 keeps playing without the laboratory', () => {
   withMeta({ upgrades: { HULL_REINFORCEMENT: 5, REROLL: 3 } }); value.startRun('VOID_STALKER', 0, 25); render(); const old = save(); delete old.lab; delete old.lastBreathUsed; delete old.rerollsUsed;
   storage.set('voidcaster_saved_run_v2', JSON.stringify(old)); mount().resumeSavedRun(); render(); assert.equal(value.screen, 'SECTOR_MAP'); assert.equal(value.rerollsLeft, 0); assert.equal(value.playerMaxHp, old.playerMaxHp);

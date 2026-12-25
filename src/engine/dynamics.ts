@@ -31,6 +31,10 @@ export const TIGHT_LINE_PRESSURE = 2;
 export const DOUBLE_TAKE_ATTACK = 2;
 export const PRESSURE_HULL = 3;
 export const ETERNAL_GUARD_SHIELD = 14;
-export const SYMBIOSIS_PRESSURE = 3;
+/** Both, so the colony also feeds on the Corrosion talents of its class. */
+export const SYMBIOSIS_PRESSURE = 2;
+export const SYMBIOSIS_CORROSION = 2;
+export const SYMBIOSIS_HEAL = 1;
+export const WINDING_ENERGY = 1;
 export const FLOODED_LUNGS_PRESSURE = 2;
 export const PREVIOUS_DEATH = { below: 0.3, heal: 10, cloak: 1 };

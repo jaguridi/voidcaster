@@ -688,6 +688,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       : JSON.parse(
           JSON.stringify(CHARACTER_CLASSES.find(c => c.id === data.classId) || CHARACTER_CLASSES[0])
         );
+    // Combat always follows today's rules, so a saved run must quote today's text.
+    const { passiveName, passiveDescription } = resolveClass(cls.id, cls.subclass);
+    Object.assign(cls, { passiveName, passiveDescription });
 
     setSelectedClass(cls);
     selectedClassRef.current = cls;

@@ -3,7 +3,7 @@
 import { CombatEngine, CombatSnapshot } from '../src/engine/CombatEngine';
 import {
   ALARM_EVERY, CombatRules, ETERNAL_GUARD_SHIELD, FLOODED_LUNGS_PRESSURE, FORCED_IMPLOSION_PER_STACK, IMPLOSION_DAMAGE, MAX_ECHOES,
-  PRESSURE_HULL, PRESSURE_LIMIT, PREVIOUS_DEATH, SYMBIOSIS_PRESSURE, TIGHT_LINE_PRESSURE, VENT_PER_ENERGY
+  PRESSURE_HULL, PRESSURE_LIMIT, PREVIOUS_DEATH, SYMBIOSIS_CORROSION, SYMBIOSIS_HEAL, SYMBIOSIS_PRESSURE, WINDING_ENERGY, TIGHT_LINE_PRESSURE, VENT_PER_ENERGY
 } from '../src/engine/dynamics';
 import { createRng } from '../src/engine/rng';
 import { equipClass, lastBreathHp, openingOffers, shardReport, startingDeck } from '../src/engine/runRules';
@@ -224,10 +224,12 @@ group('las ocho subclases', () => {
   eq('Centinela: conserva escudo hasta su tope', f.s().playerShield, ETERNAL_GUARD_SHIELD);
 
   const unit = { name: 'Dron', icon: 'Bot', turns: 2, damagePerTurn: 3 };
-  f = fight({ cls: ['NANO_MANCER', 'ABYSSAL_BREEDER'] });
+  f = fight({ cls: ['NANO_MANCER', 'ABYSSAL_BREEDER'], hp: 50 });
   play(f, card({ type: 'DEPLOYABLE', target: 'SELF', deployable: unit }));
   turn(f);
   eq('Criador: su dron aplica Presión', f.e().statuses.PRESSURE, SYMBIOSIS_PRESSURE);
+  eq('Criador: y Corrosión', f.e().statuses.CORROSION, SYMBIOSIS_CORROSION);
+  eq('Criador: y le devuelve HP', f.s().playerHp, 50 + SYMBIOSIS_HEAL);
 
   f = fight({ cls: ['NANO_MANCER', 'CLOCKMAKER'] });
   play(f, card({ type: 'DEPLOYABLE', target: 'SELF', deployable: unit }));
@@ -235,6 +237,10 @@ group('las ocho subclases', () => {
   eq('Relojero: sin gastar turnos', f.s().deployables[0]?.turnsLeft, 2);
   turn(f); turn(f);
   eq('Relojero: y luego sus dos turnos', f.e().hp, 191);
+  f = fight({ cls: ['NANO_MANCER', 'CLOCKMAKER'] });
+  const before = f.s().energy;
+  play(f, card({ type: 'DEPLOYABLE', target: 'SELF', energyCost: 1, deployable: unit }));
+  eq('Relojero: el despliegue devuelve Energía', f.s().energy, before - 1 + WINDING_ENERGY);
 
   f = fight({ cls: ['VOID_STALKER', 'DROWNED'], enemies: [foe(), foe()] });
   play(f, card({ heal: -3 }));

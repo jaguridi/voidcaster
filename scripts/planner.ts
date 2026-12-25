@@ -1,6 +1,7 @@
 // "Expert" bot: plans each turn by playing it out on copies of the real engine, enemy phase included.
 // It never peeks: every copy reshuffles the draw pile and uses its own RNG, so unknown draws stay unknown.
 import { CombatEngine, type CombatState } from '../src/engine/CombatEngine';
+import { SYMBIOSIS_CORROSION, SYMBIOSIS_HEAL, SYMBIOSIS_PRESSURE } from '../src/engine/dynamics';
 import { createRng, type Rng } from '../src/engine/rng';
 import { stackTotal } from '../src/engine/statusDecay';
 import type { Card, Enemy } from '../src/types/game';
@@ -58,7 +59,7 @@ export function evaluate(s: CombatState): number {
   v -= tri(p.BURN) * 0.9 + tri(p.CORROSION) * 0.7 + (p.WEAK ?? 0) * 2.5 + (p.VULNERABLE ?? 0) * 3 + (p.SHOCK ?? 0) * 2.5 + (p.STUN ?? 0) * 12 + (p.PRESSURE ?? 0) * 1.1;
   v += s.playerShield * 0.6 - s.discardPile.concat(s.drawPile).filter(c => c.type === 'MALWARE').length * 1.5;
   for (const { spec, turnsLeft } of s.deployables) {
-    v += turnsLeft * ((spec.damagePerTurn ?? 0) * 0.42 + (spec.shieldPerTurn ?? 0) * 0.6 + (spec.healPerTurn ?? 0) * 0.9 + (spec.targetStatusPerTurn?.value ?? 0) * 0.9);
+    v += turnsLeft * ((spec.damagePerTurn ?? 0) * 0.42 + (spec.shieldPerTurn ?? 0) * 0.6 + (spec.healPerTurn ?? 0) * 0.9 + (spec.targetStatusPerTurn?.value ?? 0) * 0.9 + (s.characterClass.subclass === 'ABYSSAL_BREEDER' ? SYMBIOSIS_PRESSURE * 0.6 + SYMBIOSIS_CORROSION * 0.9 + SYMBIOSIS_HEAL * 0.9 : 0));
   }
   return v;
 }

@@ -53,8 +53,8 @@ liberan junto con las expansiones y valen en las tres historias.
 | Cyber-Operativo | Cronotirador | 75 | El segundo Ataque de cada turno gana Eco |
 | Exo-Dreadnought | Batinauta | 92 | Cada impacto que golpea su Escudo aplica 3 de Presión al atacante |
 | Exo-Dreadnought | Centinela | 90 | Conserva hasta 14 de Escudo entre turnos |
-| Nano-Mancer | Criador Abisal | 86 | Sus unidades desplegadas aplican además 3 de Presión al actuar |
-| Nano-Mancer | Relojero | 86 | Sus unidades actúan también al desplegarse |
+| Nano-Mancer | Criador Abisal | 86 | Sus unidades, al actuar, aplican además 2 de Presión y 2 de Corrosión, y le curan 1 de HP |
+| Nano-Mancer | Relojero | 86 | Sus unidades actúan también al desplegarse, y cada despliegue le devuelve 1 de Energía |
 | Acechador del Vacío | Ahogado | 68 | Cada vez que paga HP con una carta, todos los enemigos reciben 2 de Presión |
 | Acechador del Vacío | Reincidente | 70 | Una vez por combate, por debajo del 30 % de HP, cura 10 y gana 1 de Camuflaje |
 
@@ -63,35 +63,59 @@ Contenido nuevo: 30 cartas, 34 enemigos, 4 sectores, 16 eventos, 6 implantes, 8 
 ## 5. Dificultad medida
 
 Simulador con el motor real, mazos construidos con criterio, dificultad 0. El jugador **medio** elige bien pero comete errores; el
-**experto** calcula cada turno. Porcentaje de victorias:
+**experto** calcula cada turno. Porcentaje de victorias, medido de nuevo en la 4.0.1 (ver abajo por qué):
 
-| Laboratorio | La Singularidad | La Fosa | Turno de guardia |
+| Laboratorio, clases base | La Singularidad | La Fosa | Turno de guardia |
 | --- | --- | --- | --- |
-| nada | 2 | 0 | 0 |
-| 25 % | 5 | 4 | 3 |
-| 50 % | 16 | 13 | 11 |
-| 75 % | 27 | 34 | 23 |
-| completo | 40 | 47 | 37 |
-| completo, nivel 5 | 15 | 27 | 20 |
-| completo, con subclases | 28 | 45 | 33 |
-| experto, sin nada | 16 | 8 | 12 |
-| experto, completo | 60 | 68 | 73 |
+| nada | 1 | 1 | 1 |
+| 25 % | 8 | 5 | 1 |
+| 50 % | 16 | 19 | 11 |
+| 75 % | 31 | 44 | 27 |
+| completo | 41 | 54 | 46 |
+| completo, con subclases | 31 | 57 | 42 |
 
-Cada celda del jugador medio son 100 partidas (60 en el nivel 5); las del experto, entre 40 y 80. Con 100 partidas, una cifra
-puede moverse unos 10 puntos por azar.
+Las filas parciales son 160 partidas por casilla; las completas, 480 con clases base y 960 con subclases, promediando las cuatro
+clases por igual. Una segunda medición de La Fosa completa con otras semillas (320 partidas) dio 62: la cifra real anda probablemente entre 54 y 62.
 
-**Cada subclase**, jugador medio, laboratorio completo, 30 o 40 partidas por casilla (el azar puede mover 15 puntos):
+Sin repetir desde la 4.0, con el simulador anterior: nivel 5 con todo instalado 15 / 27 / 20; experto sin nada 16 / 8 / 12; experto
+con todo 60 / 68 / 73.
 
-| Subclase | La Singularidad | La Fosa | Turno de guardia |
+**Cada subclase**, jugador medio, laboratorio completo. Nano-Mancer con 240 partidas por casilla (±6 puntos); el resto con 80 (±11):
+
+| Clase o subclase | La Singularidad | La Fosa | Turno de guardia |
 | --- | --- | --- | --- |
-| Arponero | 40 | 50 | 30 |
-| Cronotirador | 53 | 50 | 37 |
-| Batinauta | 17 | 37 | 20 |
-| Centinela | 23 | 27 | 27 |
-| Criador Abisal | 13 | 53 | 30 |
-| Relojero | 8 | 40 | 48 |
-| Ahogado | 23 | 65 | 30 |
-| Reincidente | 43 | 37 | 40 |
+| *Cyber-Operativo* | 56 | 61 | 50 |
+| Arponero | 34 | 51 | 25 |
+| Cronotirador | 44 | 51 | 53 |
+| *Exo-Dreadnought* | 30 | 38 | 25 |
+| Batinauta | 18 | 46 | 13 |
+| Centinela | 23 | 55 | 44 |
+| *Nano-Mancer* | 40 | 64 | 56 |
+| Criador Abisal | 25 | 74 | 48 |
+| Relojero | 29 | 56 | 50 |
+| *Acechador del Vacío* | 36 | 53 | 54 |
+| Ahogado | 30 | 61 | 36 |
+| Reincidente | 44 | 64 | 68 |
+
+### Revisión 4.0.1: las subclases del Nano-Mancer
+
+La 4.0 dejó una duda: si eran débiles o el simulador las jugaba mal. Eran débiles. El jugador experto, que calcula sobre el motor real y no usa
+esas reglas aproximadas, también perdía 21 puntos con ellas (35 % las dos, 56 % la clase base; 80 partidas cada una).
+
+| Mismo simulador, mismas semillas | La Singularidad | La Fosa | Turno de guardia |
+| --- | --- | --- | --- |
+| Criador Abisal, antes → ahora | 15 → 25 | 47 → 74 | 29 → 48 |
+| Relojero, antes → ahora | 17 → 29 | 40 → 56 | 35 → 50 |
+| Nano-Mancer base | 40 | 64 | 56 |
+
+- **Causa.** Sus peleas del sector 3 duraban unos dos turnos más. La pasiva propia no valía más que la que sustituye, y el mazo inicial era peor.
+- **Criador Abisal.** Sus unidades aplican 2 de Presión y 2 de Corrosión (antes, 3 de Presión), así que vuelve a aprovechar los talentos de su
+  clase, y le curan 1 de HP cada vez que actúan. En el mazo inicial, una Pila de Energía sustituye a la Vejiga de Esporas.
+- **Relojero.** Cada despliegue le devuelve 1 de Energía. El mazo no cambia.
+- **Simulador.** No contaba la Presión del arma ni la implosión que remata, no sabía lo que hacen estas pasivas y elegía los talentos e implantes de
+  Presión y Eco aunque el mazo no los usara. Corregirlo casi no movió a las subclases en La Singularidad, pero sí La Fosa:
+  **la 4.0 publicó 47 % con el laboratorio completo y es más fácil que eso.** No se ha tocado su dificultad.
+- Las variantes se compararon con las mismas 3.624 peleas cada una; el resultado final se midió con semillas no usadas para elegir.
 
 **Una campaña entera.** 24 jugadores medios simulados, 30 intentos cada uno de La Singularidad, gastando las esquirlas entre intentos:
 
@@ -106,7 +130,7 @@ puede moverse unos 10 puntos por azar.
 
 La mitad gana por primera vez en el intento 15 (el 25 % más rápido, en el 12; el 25 % más lento, en el 18). Ninguno ganó en los tres primeros.
 
-Resultados completos: [balance-4.0-resultados.txt](balance-4.0-resultados.txt). Para repetirlos:
+Resultados completos: [balance-4.0.1-resultados.txt](balance-4.0.1-resultados.txt) y, de la 4.0, [balance-4.0-resultados.txt](balance-4.0-resultados.txt). La campaña es de la 4.0. Para repetirlos:
 
 ```sh
 npm run sim:campaign -- --players 24 --attempts 30 --story CORE
@@ -118,7 +142,7 @@ node scripts/deck-matrix.cjs --story CORE --runs 25 --draft trial --decks balanc
 
 ## 6. Comprobaciones
 
-- Ensayos: contenido 52, expansiones 150, motor 337, reglas 2.0 35, prólogo 3.094 y controlador 21, sin fallos.
+- Ensayos: contenido 52, expansiones 153, motor 337, reglas 2.0 35, prólogo 3.094 y controlador 22, sin fallos.
 - Arte: 322 de 322 imágenes en su sitio.
 - Pantallas: 93 pantallas en 24 tamaños (2.232 combinaciones), sin textos cortados ni tapados. La última pasada completa dio un solo aviso, causado por la propia
   auditoría; corregida, esa pantalla se repitió tres veces en los 24 tamaños sin avisos.
@@ -135,6 +159,8 @@ node scripts/deck-matrix.cjs --story CORE --runs 25 --draft trial --decks balanc
 
 - Un simulador no se aburre ni aprende. Mide si se puede ganar, no si es divertido; hace falta jugarlo.
 - El original es bastante más difícil que en la 3.3: sin laboratorio, el jugador medio baja del 60 % al 2 %. Es lo que se pidió.
-- En la historia original las subclases rinden menos que las clases base (28 % frente a 40 %), sobre todo las del Nano-Mancer. No está comprobado si es la subclase o que el simulador no planifica la Presión ni los ecos.
-- El Ahogado en La Fosa (65 %) es la combinación más favorable medida.
+- En la historia original las subclases rinden todavía menos que las clases base (31 % frente a 41 %). Sus ofertas incluyen además el contenido de su expansión, y a la clase base añadirle el de La Fosa le cuesta unos 8 puntos (37 a 29, 320 partidas); pero quitárselo a las subclases del Nano-Mancer no las mejoró con claridad, así que no se ha cambiado.
+- El Batinauta es ahora la subclase más floja (18 / 46 / 13).
+- La combinación más favorable medida es el Criador Abisal en La Fosa (74 %).
+- El jugador simulado cambia casi siempre un arma de escudo o estado por una de daño; las armas de ese tipo pueden valer más de lo que muestran estas cifras.
 - Las figuras y fondos nuevos se revisaron uno a uno; la interfaz, en Chrome. No se ha probado en teléfonos físicos ni en Safari.

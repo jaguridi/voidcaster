@@ -27,7 +27,8 @@ import { stackDecay } from './statusDecay';
 import { scaleEnemy } from '../data/hostility';
 import {
   ALARM_REWIND, CombatRules, DOUBLE_TAKE_ATTACK, ETERNAL_GUARD_SHIELD, FLOODED_LUNGS_PRESSURE, FORCED_IMPLOSION_PER_STACK,
-  IMPLOSION_DAMAGE, MAX_ECHOES, PRESSURE_HULL, PRESSURE_LIMIT, PREVIOUS_DEATH, SYMBIOSIS_PRESSURE, TIGHT_LINE_PRESSURE, VENT_PER_ENERGY
+  IMPLOSION_DAMAGE, MAX_ECHOES, PRESSURE_HULL, PRESSURE_LIMIT, PREVIOUS_DEATH, SYMBIOSIS_CORROSION, SYMBIOSIS_HEAL, SYMBIOSIS_PRESSURE,
+  TIGHT_LINE_PRESSURE, VENT_PER_ENERGY, WINDING_ENERGY
 } from './dynamics';
 import { getPreferences } from './preferences';
 import { ENEMY_DATABASE, createEnemyInstance } from '../data/enemies';
@@ -1332,7 +1333,8 @@ export class CombatEngine {
     this.sound.deploy();
     this.fx.cue({ kind: 'deploy' });
     if (this.classId() === 'CLOCKMAKER') {
-      this.addLog('Pasiva [Cuerda Completa]: ya estaba en marcha.');
+      this.state.energy += WINDING_ENERGY;
+      this.addLog(`Pasiva [Cuerda Completa]: ya estaba en marcha. +${WINDING_ENERGY} de Energía.`);
       this.actUnit(unit);
     }
   }
@@ -1411,8 +1413,14 @@ export class CombatEngine {
     }
 
     if (this.classId() === 'ABYSSAL_BREEDER') {
+      const healed = this.healPlayer(SYMBIOSIS_HEAL);
+      if (healed > 0) this.addLog(`Pasiva [Simbiosis]: recuperas ${healed} HP.`);
       const target = this.resolveTarget();
-      if (target && this.isAlive(target)) this.applyStatusToEnemy(target, 'PRESSURE', SYMBIOSIS_PRESSURE, 'PASSIVE');
+      if (target && this.isAlive(target)) {
+        // Corrosion first: the Pressure may set off an implosion and end the target.
+        this.applyStatusToEnemy(target, 'CORROSION', SYMBIOSIS_CORROSION, 'PASSIVE');
+        this.applyStatusToEnemy(target, 'PRESSURE', SYMBIOSIS_PRESSURE, 'PASSIVE');
+      }
     }
   }
 

@@ -48,7 +48,7 @@ import { assertIsolated, expertTurn } from './planner';
 
 import { CHARACTER_CLASSES } from '../src/data/classes';
 import { CARD_DATABASE, createCardInstance, upgradeCard } from '../src/data/cards';
-import { FORCED_IMPLOSION_PER_STACK, IMPLOSION_DAMAGE, PRESSURE_LIMIT, VENT_PER_ENERGY } from '../src/engine/dynamics';
+import { FORCED_IMPLOSION_PER_STACK, IMPLOSION_DAMAGE, PRESSURE_LIMIT, SYMBIOSIS_CORROSION, SYMBIOSIS_HEAL, SYMBIOSIS_PRESSURE, VENT_PER_ENERGY, WINDING_ENERGY } from '../src/engine/dynamics';
 import { generateFloorChoices } from '../src/data/sectors';
 import {
   enemyFactors,
@@ -305,6 +305,7 @@ export interface CardUtilityContext {
   primaryEnergy?: EnergyType;
   loadout?: () => ResonanceLoadout;
   archetype?: Archetype;
+  subclass?: string;
 }
 
 /**
@@ -313,14 +314,17 @@ export interface CardUtilityContext {
  * defence, with the same weights the rest of `cardUtility` uses, so a
  * DEPLOYABLE card is comparable with an attack or a shield card. The unit never
  * acts on the turn it is played, hence `turns` actions but a caller-side tempo
- * discount when the bot scores it inside a fight.
+ * discount when the bot scores it inside a fight. The two Nano-Mancer subclasses
+ * change what a unit is worth: Symbiosis adds Pressure, Corrosion and healing to every
+ * action, and the Clockmaker's units act once more, on the spot, and give Energy back.
  */
-function deployableValue(card: Card): number {
+function deployableValue(card: Card, subclass?: string): number {
   const spec = card.deployable;
   if (!spec) return 0;
-  const turns = Math.max(1, spec.turns);
+  const turns = Math.max(1, spec.turns) + (subclass === 'CLOCKMAKER' ? 1 : 0);
 
   let value = (spec.damagePerTurn ?? 0) * turns;
+  if (subclass === 'ABYSSAL_BREEDER') value += ((ENEMY_STATUS_VALUE.PRESSURE ?? 1) * SYMBIOSIS_PRESSURE + (ENEMY_STATUS_VALUE.CORROSION ?? 1) * SYMBIOSIS_CORROSION + HEAL_WEIGHT * SYMBIOSIS_HEAL) * turns;
   value += (spec.shieldPerTurn ?? 0) * turns * SHIELD_WEIGHT;
   value += (spec.healPerTurn ?? 0) * turns * HEAL_WEIGHT;
   if (spec.targetStatusPerTurn) {
@@ -371,7 +375,7 @@ export function cardUtility(card: Card, ctx: CardUtilityContext = {}): number {
   raw += (card.drawCards ?? 0) * DRAW_WEIGHT;
   raw += (card.energyGain ?? 0) * ENERGY_WEIGHT;
   raw += (card.healOnKill ?? 0) * 1.5;
-  raw += deployableValue(card);
+  raw += deployableValue(card, ctx.subclass) + (card.deployable && ctx.subclass === 'CLOCKMAKER' ? WINDING_ENERGY * ENERGY_WEIGHT : 0);
 
   const heal = card.heal ?? 0;
   if (heal > 0) raw += heal * HEAL_WEIGHT * (card.healOnlyWhenLowHp ? 0.6 : 1);
@@ -494,10 +498,32 @@ const CLASS_TALENT_SCORE: Record<string, Record<string, number>> = {
   }
 };
 
-function talentScore(talent: Talent, classId: string, archetype?: Archetype): number {
+/**
+ * How much of the deck feeds the expansion mechanics. Their talents and implants only pay off
+ * with sources behind them, and nobody takes "+1 Pressure" with a deck that applies none.
+ */
+interface Support { pressure: number; echo: number }
+
+function supportOf(deck: Card[], weapon: Weapon, subclass?: string): Support {
+  const count = (f: (c: Card) => boolean) => deck.filter(f).length;
+  const units = count(c => !!c.deployable);
+  const passive = subclass === 'HARPOONER' || subclass === 'BATHYNAUT' ? 2 : subclass === 'ABYSSAL_BREEDER' ? units : subclass === 'DROWNED' ? count(isSacrifice) : 0;
+  return {
+    pressure: count(c => hasEnemyStatus(c, ['PRESSURE']) || c.deployable?.targetStatusPerTurn?.type === 'PRESSURE') + (weapon.statusType === 'PRESSURE' ? 1.5 : 0) + passive,
+    echo: count(c => (c.keywords?.includes('ECHO') ?? false) && ((c.damage ?? 0) > 0 || (c.shield ?? 0) > 0)) + (subclass === 'CHRONOSHOOTER' ? 2 : 0)
+  };
+}
+
+const PRESSURE_EFFECTS = ['PRESSURE_AMPLIFY', 'IMPLOSION_AREA', 'IMPLOSION_SHIELD', 'IMPLOSION_DAMAGE', 'START_PRESSURE'];
+const ECHO_EFFECTS = ['ECHO_POWER', 'ECHO_DRAW', 'ECHO_SHIELD'];
+/** Full marks from four sources up. */
+const supportFactor = (effectId: string, s: Support): number =>
+  PRESSURE_EFFECTS.includes(effectId) ? Math.min(1, s.pressure / 4) : ECHO_EFFECTS.includes(effectId) ? Math.min(1, s.echo / 4) : 1;
+
+function talentScore(talent: Talent, classId: string, support: Support, archetype?: Archetype): number {
   if (archetype?.wants.includes(talent.effectId)) return 95;
   const classTable = CLASS_TALENT_SCORE[classId] ?? {};
-  return classTable[talent.effectId] ?? GENERIC_TALENT_SCORE[talent.effectId] ?? 30;
+  return (classTable[talent.effectId] ?? GENERIC_TALENT_SCORE[talent.effectId] ?? 30) * supportFactor(talent.effectId, support);
 }
 
 const IMPLANT_SCORE: Record<string, number> = {
@@ -511,7 +537,7 @@ const IMPLANT_SCORE: Record<string, number> = {
   PLASMA_RECIRCULATOR: 44,
   EMP_SUPERCONDUCTOR: 40,
   PIRATE_DATA_SNIFFER: 30,
-  POCKET_WATCH: 90,
+  POCKET_WATCH: 68, // one free card per fight
   SPARE_HOUR: 74,
   BALLAST_TANK: 66,
   ABYSSAL_HEART: 60,
@@ -526,11 +552,11 @@ const IMPLANT_CLASS_BONUS: Record<string, Record<string, number>> = {
   CYBER_OPERATIVE: { TACTICAL_AUTO_LOADER: 5 }
 };
 
-function implantScore(implant: CyberwareImplant, classId: string, archetype?: Archetype): number {
+function implantScore(implant: CyberwareImplant, classId: string, support: Support, archetype?: Archetype): number {
   if (archetype?.wants.includes(implant.effectId)) return 110;
   const base = IMPLANT_SCORE[implant.id] ?? 35;
   const bonus = (IMPLANT_CLASS_BONUS[classId] ?? {})[implant.id] ?? 0;
-  return base + bonus;
+  return (base + bonus) * supportFactor(implant.effectId, support);
 }
 
 // ============================================================================
@@ -682,12 +708,19 @@ function applyCardToProxy(card: Card, proxy: EnemyProxy, ctx: PlanContext): numb
       const burst = Math.min(proxy.hp, proxy.pressure * FORCED_IMPLOSION_PER_STACK);
       proxy.hp -= burst; hpDamage += burst; proxy.pressure = 0;
     }
-    for (; proxy.pressure >= PRESSURE_LIMIT && proxy.hp > 0; proxy.pressure -= PRESSURE_LIMIT) {
-      const burst = Math.min(proxy.hp, IMPLOSION_DAMAGE);
-      proxy.hp -= burst; hpDamage += burst;
-    }
+    hpDamage += implodeProxy(proxy);
   }
 
+  return hpDamage;
+}
+
+/** Pressure that reached its limit goes off at once, and can be the killing blow. */
+function implodeProxy(proxy: EnemyProxy): number {
+  let hpDamage = 0;
+  for (; proxy.pressure >= PRESSURE_LIMIT && proxy.hp > 0; proxy.pressure -= PRESSURE_LIMIT) {
+    const burst = Math.min(proxy.hp, IMPLOSION_DAMAGE);
+    proxy.hp -= burst; hpDamage += burst;
+  }
   return hpDamage;
 }
 
@@ -742,7 +775,11 @@ function statusValueOf(card: Card, area: number): number {
 
 function applyWeaponToProxy(engine: CombatEngine, proxy: EnemyProxy, ctx: PlanContext): number {
   const weapon = engine.getState().weapon;
-  if (!weapon.damage) return 0;
+  if (!weapon.damage) {
+    if (weapon.statusType !== 'PRESSURE') return 0;
+    proxy.pressure += weapon.statusValue ?? 0;
+    return implodeProxy(proxy);
+  }
   let dmg = weapon.damage;
   if (ctx.overclock > 0) {
     dmg += ctx.overclock;
@@ -754,12 +791,13 @@ function applyWeaponToProxy(engine: CombatEngine, proxy: EnemyProxy, ctx: PlanCo
     proxy.shock = Math.max(0, proxy.shock - 1);
   }
   if (ctx.weak) dmg *= 0.75;
-  const hp = applyHitToProxy(proxy, Math.max(0, Math.round(dmg)), weapon.pierce ?? false);
+  let hp = applyHitToProxy(proxy, Math.max(0, Math.round(dmg)), weapon.pierce ?? false);
   if (proxy.hp > 0 && weapon.statusType && weapon.statusValue) {
     if (weapon.statusType === 'SHOCK') proxy.shock += weapon.statusValue;
     else if (weapon.statusType === 'BURN') proxy.burn += weapon.statusValue;
     else if (weapon.statusType === 'CORROSION') proxy.corrosion += weapon.statusValue;
     else if (weapon.statusType === 'VULNERABLE') proxy.vulnerable += weapon.statusValue;
+    else if (weapon.statusType === 'PRESSURE') { proxy.pressure += weapon.statusValue; hp += implodeProxy(proxy); }
   }
   return hp;
 }
@@ -840,7 +878,7 @@ function findLethalPackage(engine: CombatEngine, plan: TurnPlan): BotAction[] | 
   const lowHp = s.playerHp < s.playerMaxHp * 0.35;
 
   const attackCards = s.hand.filter(
-    c => isDamaging(c) && engine.canPlayCard(c) && !(lowHp && isSacrifice(c)) && survivesSacrifice(c, s.playerHp)
+    c => (isDamaging(c) || hasEnemyStatus(c, ['PRESSURE'])) && engine.canPlayCard(c) && !(lowHp && isSacrifice(c)) && survivesSacrifice(c, s.playerHp)
   );
 
   for (const enemy of plan.order) {
@@ -887,7 +925,7 @@ function findLethalPackage(engine: CombatEngine, plan: TurnPlan): BotAction[] | 
       const dmg = applyCardToProxy(card, probe, probeCtx);
       return { card, cost, dpe: dmg / Math.max(0.5, cost) };
     });
-    if (engine.canUseWeapon() && (s.weapon.damage ?? 0) > 0) {
+    if (engine.canUseWeapon() && ((s.weapon.damage ?? 0) > 0 || s.weapon.statusType === 'PRESSURE')) {
       const probe = { ...proxy };
       const probeCtx = { ...baseCtx };
       const dmg = applyWeaponToProxy(engine, probe, probeCtx);
@@ -944,6 +982,9 @@ function shieldValueOf(engine: CombatEngine, card: Card): number {
 function decideSingleAction(engine: CombatEngine, plan: TurnPlan, shieldEnergySpent: { value: number }): BotAction | null {
   const s = engine.getState();
   const lowHp = s.playerHp < s.playerMaxHp * 0.35;
+  const subclass = s.characterClass.subclass;
+  // The Clockmaker loses nothing by swapping out a unit on its last turn: the new one acts now.
+  const hasRoomToDeploy = s.deployables.length < MAX_DEPLOYED || (subclass === 'CLOCKMAKER' && s.deployables[0].turnsLeft <= 1);
   const target = plan.order[0];
   const targetId = target ? target.instanceId : undefined;
 
@@ -1022,16 +1063,15 @@ function decideSingleAction(engine: CombatEngine, plan: TurnPlan, shieldEnergySp
   if (target) {
     const ctx = makePlanContext(engine);
     const multiEnemy = s.enemies.length >= 2;
-    const hasRoomToDeploy = s.deployables.length < MAX_DEPLOYED;
     const scored = allowed
       .filter(c => isDamaging(c) || (hasRoomToDeploy && !!c.deployable))
       .map(card => {
         const probe = proxyOf(target);
         const probeCtx = { ...ctx };
         const dmg = applyCardToProxy(card, probe, probeCtx);
-        const cost = engine.getCardEffectiveCost(card);
+        const cost = engine.getCardEffectiveCost(card) - (card.deployable && subclass === 'CLOCKMAKER' ? WINDING_ENERGY : 0);
         const area = card.target === 'ALL_ENEMIES' && multiEnemy ? 1.7 : 1;
-        const deployed = hasRoomToDeploy ? deployableValue(card) * DEPLOY_TEMPO_DISCOUNT : 0;
+        const deployed = hasRoomToDeploy ? deployableValue(card, subclass) * (subclass === 'CLOCKMAKER' ? 0.8 : DEPLOY_TEMPO_DISCOUNT) : 0;
         const value =
           (dmg * area + statusValueOf(card, area) + shieldValueOf(engine, card) * 0.5) * (card.keywords?.includes('ECHO') ? 1.6 : 1) + deployed;
         return { card, cost, score: value / Math.max(0.5, cost) };
@@ -1066,7 +1106,7 @@ function decideSingleAction(engine: CombatEngine, plan: TurnPlan, shieldEnergySp
     .filter(c => {
       if ((c.heal ?? 0) > 0 && s.playerHp > s.playerMaxHp * 0.85) return false; // no healing at full HP
       // A third unit retires the oldest one: never deploy into a full field.
-      if (c.deployable && s.deployables.length >= MAX_DEPLOYED) return false;
+      if (c.deployable && !hasRoomToDeploy) return false;
       return true;
     })
     .sort((a, b) => cardUtility(b) - cardUtility(a));
@@ -1323,7 +1363,7 @@ export function simulateRun(cfg: SimConfig): RunResult {
     seed,
     sectorId: story.sectors[0],
     floor: 1,
-    utilityCtx: { primaryEnergy: cls.primaryEnergy, archetype },
+    utilityCtx: { primaryEnergy: cls.primaryEnergy, archetype, subclass: cls.subclass },
     draft: cfg.draft ?? 'score',
     flags: {},
     alert: 0,
@@ -1730,7 +1770,8 @@ function gainLevels(state: RunState, nodeId: string): void {
   const level = Math.min(MAX_LEVEL, getLevelForXp(state.xp));
   const gained = Math.max(0, level - state.level);
   state.level = level;
-  const score = (t: Talent) => talentScore(t, state.classId, state.utilityCtx.archetype);
+  const support = stateSupport(state);
+  const score = (t: Talent) => talentScore(t, state.classId, support, state.utilityCtx.archetype);
   for (let pending = gained; pending > 0; pending--) {
     const choices = rollTalentChoices(nodeRng(state, nodeId, `talents:${level}:${pending}`), state.classId, level, state.talents.map(t => t.id), 3, state.expansions);
     if (choices.length === 0) continue;
@@ -1744,8 +1785,11 @@ function gainLevels(state: RunState, nodeId: string): void {
   }
 }
 
+const stateSupport = (state: RunState): Support => supportOf(state.deck, state.cls.weapon, state.cls.subclass);
+
 const bestImplant = (state: RunState, choices: CyberwareImplant[]): CyberwareImplant => {
-  const score = (i: CyberwareImplant) => implantScore(i, state.classId, state.utilityCtx.archetype);
+  const support = stateSupport(state);
+  const score = (i: CyberwareImplant) => implantScore(i, state.classId, support, state.utilityCtx.archetype);
   return [...choices].sort((a, b) => score(b) - score(a))[0];
 };
 
@@ -1970,7 +2014,7 @@ function runMerchantNode(state: RunState, node: SectorNode, result: RunResult): 
   // 2. Best affordable implant.
   const implants = [...inventory.implants]
     .filter(i => !state.implants.some(owned => owned.id === i.id))
-    .sort((a, b) => implantScore(b, state.classId, state.utilityCtx.archetype) - implantScore(a, state.classId, state.utilityCtx.archetype));
+    .sort((a, b) => implantScore(b, state.classId, stateSupport(state), state.utilityCtx.archetype) - implantScore(a, state.classId, stateSupport(state), state.utilityCtx.archetype));
   for (const implant of implants) {
     const cost = priceOf(implant.costInShop ?? 75, state.corruption);
     if (state.credits >= cost) {

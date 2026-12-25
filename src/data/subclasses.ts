@@ -2,7 +2,8 @@
 // affinity and class options still apply; it swaps the passive, the weapon and the deck.
 import type { CharacterClass, ExpansionId, Weapon } from '../types/game';
 import {
-  DOUBLE_TAKE_ATTACK, ETERNAL_GUARD_SHIELD, FLOODED_LUNGS_PRESSURE, PRESSURE_HULL, PREVIOUS_DEATH, SYMBIOSIS_PRESSURE, TIGHT_LINE_PRESSURE
+  DOUBLE_TAKE_ATTACK, ETERNAL_GUARD_SHIELD, FLOODED_LUNGS_PRESSURE, PRESSURE_HULL, PREVIOUS_DEATH, SYMBIOSIS_CORROSION, SYMBIOSIS_HEAL, SYMBIOSIS_PRESSURE,
+  TIGHT_LINE_PRESSURE, WINDING_ENERGY
 } from '../engine/dynamics';
 import { CHARACTER_CLASSES } from './classes';
 import { WEAPONS } from './weapons';
@@ -107,9 +108,9 @@ export const SUBCLASSES: Subclass[] = [
     maxHp: 86,
     startingShield: 8,
     weapon: WEAPONS.SPORE_SAC,
-    startingDeck: ['NANITE_SWARM', 'NANITE_SWARM', 'SPORE_BLADDER', 'BATHYAL_BUOY', 'DEFENSE_DRONE', 'NANITE_REPAIR_CLOUD', 'ICE_BREAKER_HACK'],
+    startingDeck: ['NANITE_SWARM', 'NANITE_SWARM', 'BATHYAL_BUOY', 'DEFENSE_DRONE', 'NANITE_REPAIR_CLOUD', 'ICE_BREAKER_HACK', 'ENERGY_CELL'],
     passiveName: 'Simbiosis',
-    passiveDescription: `Cada una de tus unidades desplegadas aplica además ${SYMBIOSIS_PRESSURE} de Presión al objetivo cada vez que actúa.`,
+    passiveDescription: `Cada vez que una de tus unidades desplegadas actúa, aplica además ${SYMBIOSIS_PRESSURE} de Presión y ${SYMBIOSIS_CORROSION} de Corrosión al objetivo, y te cura ${SYMBIOSIS_HEAL} de HP.`,
     icon: 'Bug',
     avatarImage: 'abyssal_breeder',
     glowColor: '#6fe3b4'
@@ -126,7 +127,7 @@ export const SUBCLASSES: Subclass[] = [
     weapon: WEAPONS.WINDING_KEY,
     startingDeck: ['NANITE_SWARM', 'NANITE_SWARM', 'SCHEDULED_TASK', 'CLOCKWORK_DRONE', 'DEFENSE_DRONE', 'ROLLBACK', 'NANITE_REPAIR_CLOUD'],
     passiveName: 'Cuerda Completa',
-    passiveDescription: 'Tus unidades desplegadas actúan también en el momento de desplegarlas, sin gastar turnos.',
+    passiveDescription: `Tus unidades desplegadas actúan también en el momento de desplegarlas, sin gastar turnos, y cada despliegue te devuelve ${WINDING_ENERGY} de Energía.`,
     icon: 'Timer',
     avatarImage: 'clockmaker',
     glowColor: '#d9b46a'
